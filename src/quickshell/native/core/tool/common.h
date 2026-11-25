@@ -16,11 +16,15 @@ void becomeWatcher();
 void sleepMs(int ms);
 double nowSeconds();
 
+// one request to Hyprland's command socket, e.g. "j/monitors" or "cursorpos"; empty when unreachable
+std::string hyprRequest(const std::string &request);
+
 int sysinfoCommand(int argc, char **argv);
 int monitorsCommand(int argc, char **argv);
 int locksCommand(int argc, char **argv);
 int brightnessCommand(int argc, char **argv);
 int gammaCommand(int argc, char **argv);
 int reserveCommand(int argc, char **argv);
+int cursorCommand(int argc, char **argv);
 
 } // namespace core

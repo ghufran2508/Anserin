@@ -13,6 +13,7 @@ QtObject {
         {id: "system", name: "System", icon: "󰍛"},
         {id: "media", name: "Media", icon: "󰎈"},
         {id: "weather", name: "Weather", icon: "󰖐"},
+        {id: "toy", name: "Toy", icon: "󰊗"},
         {id: "other", name: "Other", icon: "󰕮"}
     ]
 
@@ -21,6 +22,7 @@ QtObject {
         if (["cpu", "ram", "disk", "temp", "battery"].indexOf(id) >= 0) return "system";
         if (["music", "visualizer"].indexOf(id) >= 0) return "media";
         if (id === "timer") return "clock";
+        if (id === "eyes") return "toy";
         return id === "weather" ? "weather" : "other";
     }
 
@@ -880,6 +882,16 @@ QtObject {
             defaultVariant: "default",
             variants: {
                 "default": { file: "faces/youtube/YoutubeFace.qml", icon: "1", label: I18n.t("widgets.variants.default") }
+            }
+        },
+        "eyes": {
+            name: "Eyes",
+            icon: String.fromCodePoint(0xF0208),
+            defaultWidth: 260,
+            defaultHeight: 160,
+            defaultVariant: "default",
+            variants: {
+                "default": { file: "faces/toy/EyesFace.qml", icon: "1", label: "Classic" }
             }
         }
     })

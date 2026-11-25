@@ -42,6 +42,7 @@ singleton MprisController 1.0 singletons/audio/MprisController.qml
 singleton Sounds 1.0 singletons/audio/Sounds.qml
 singleton FileManager 1.0 singletons/system/FileManager.qml
 singleton CoreTools 1.0 singletons/system/CoreTools.qml
+singleton CursorTracker 1.0 singletons/system/CursorTracker.qml
 singleton SurfaceField 1.0 singletons/system/SurfaceField.qml
 singleton Lyrics 1.0 singletons/audio/Lyrics.qml
 
