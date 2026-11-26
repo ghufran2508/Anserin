@@ -21,6 +21,7 @@ FocusScope {
     property url before: ""
     property url after: ""
     readonly property bool isChange: before.toString() !== "" && after.toString() !== ""
+    property bool cancellable: isChange
     readonly property bool active: shown > 0.001 || openAnim.running
     readonly property real u: Math.max(0.7, height / 900)
     readonly property color accent: ThemeBackend.mauve
@@ -48,7 +49,7 @@ FocusScope {
     visible: active
     Keys.onReturnPressed: finish(true)
     Keys.onEnterPressed: finish(true)
-    Keys.onEscapePressed: if (isChange) finish(false)
+    Keys.onEscapePressed: if (cancellable) finish(false)
 
     MultiEffect {
         anchors.fill: parent
@@ -162,7 +163,7 @@ FocusScope {
                 anchors.right: parent.right
                 spacing: 10 * root.u
                 ClickButton {
-                    visible: root.isChange
+                    visible: root.cancellable
                     height: 36 * root.u
                     cornerRadius: height / 2
                     horizontalPadding: 22 * root.u

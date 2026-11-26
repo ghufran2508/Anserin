@@ -5,7 +5,7 @@ return function(options)
     local api = {enabled = false, manages = function() return false end}
     local session = os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or ""
     local saved = {session = session, mode = options.mode, apps = options.apps, enabled = true, workspaces = {}}
-    local placements, suspended, boxes, closing = {}, {}, {}, {}
+    local placements, suspended, boxes, closing, staging = {}, {}, {}, {}, {}
     local target_orders = {}
     local drag, timer
     local update_resize_binding
@@ -65,10 +65,12 @@ return function(options)
 
     local function eligible(window)
         return window and window.mapped and not window.hidden and not window.pinned and not window.floating
-            and window.workspace and window.workspace.id > 0 and window.monitor and not closing[window.stable_id]
+            and window.workspace and type(window.workspace.id) == "number" and window.workspace.id > 0
+            and window.monitor and not closing[window.stable_id]
     end
     local function is_suspended(workspace)
-        return suspended[workspace.id] or (_G.MoInfiniteDesktop and MoInfiniteDesktop.is_active(workspace.monitor.id, workspace.id))
+        if not workspace or type(workspace.id) ~= "number" or workspace.id <= 0 then return false end
+        return suspended[workspace.id] or (workspace.monitor and _G.MoInfiniteDesktop and MoInfiniteDesktop.is_active(workspace.monitor.id, workspace.id))
     end
     local function hovered(exclude)
         local cursor = hl.get_cursor_pos()
@@ -87,7 +89,7 @@ return function(options)
     end
     local function recalculate(ctx)
         local first = ctx.targets[1] and ctx.targets[1].window
-        if not first or not first.workspace then return end
+        if not first or not first.workspace or not first.workspace.id or first.workspace.id <= 0 then return end
         local workspace = first.workspace
         if is_suspended(workspace) then return end
         for id, window in pairs(closing) do if not window.mapped then closing[id] = nil end end
@@ -112,7 +114,16 @@ return function(options)
                 placements[id] = {anchor = hit and hit.stable_id}
             end
         end
-        Model.sync(state, live, order, options.mode, options.apps, placements, seeding, ctx.area)
+        local keep_live = {}
+        local now_ts = os.time()
+        for id, w in pairs(live) do
+            keep_live[id] = w
+            if staging[id] then staging[id] = nil end
+        end
+        for id, exp in pairs(staging) do
+            if exp >= now_ts then keep_live[id] = true else staging[id] = nil end
+        end
+        Model.sync(state, live, order, options.mode, options.apps, placements, seeding, ctx.area, keep_live)
         for _, id in ipairs(order) do placements[id] = nil end
         local active = hl.get_active_window()
         if active and live[active.stable_id] then state.focus = active.stable_id end
@@ -165,6 +176,39 @@ return function(options)
     function api.resume(workspace)
         suspended[workspace.id] = nil
         activate(); refresh()
+    end
+    -- Stage Dock layout-protection hooks: keep workspace pages, splits and ratios completely untouched!
+    function api.stage_swap_begin(ws_id, old_id, new_id)
+        if not ws_id or not old_id or not new_id then return false end
+        local state = saved.workspaces[ws_id]
+        if not state or not state.pages then return false end
+        local replaced = false
+        local function swap_id(tree)
+            if not tree then return end
+            if tree.id then
+                if tree.id == old_id then tree.id = new_id; replaced = true end
+            else
+                swap_id(tree.first); swap_id(tree.second)
+            end
+        end
+        for _, page in ipairs(state.pages) do swap_id(page.tree) end
+        if replaced then
+            if state.focus == old_id then state.focus = new_id end
+            staging[new_id] = os.time() + 2
+            save()
+        end
+        return replaced
+    end
+    function api.stage_swap_end(new_id)
+        if new_id then staging[new_id] = nil end
+        refresh()
+    end
+    function api.stage_clear_all()
+        staging = {}
+        refresh()
+    end
+    function api.stage_return(new_id, anchor_id)
+        if new_id then placements[new_id] = { anchor = anchor_id, stage_return = true } end
     end
     local function focus_window(id)
         for _, window in ipairs(hl.get_windows()) do
@@ -236,13 +280,16 @@ return function(options)
         refresh(); return true
     end
     hl.on("window.open_early", function(window)
-        if window then local hit = hovered(window.stable_id); placements[window.stable_id] = {anchor = hit and hit.stable_id} end
+        if window and not (placements[window.stable_id] and placements[window.stable_id].stage_return) then
+            local hit = hovered(window.stable_id)
+            placements[window.stable_id] = {anchor = hit and hit.stable_id}
+        end
     end)
     hl.on("window.close", function(window)
         if not window or not window.stable_id then return end
         closing[window.stable_id], placements[window.stable_id] = window, nil
         local workspace = window.workspace
-        local state = workspace and saved.workspaces[workspace.id]
+        local state = workspace and type(workspace.id) == "number" and workspace.id > 0 and saved.workspaces[workspace.id]
         if not state or is_suspended(workspace) then return end
         local page_index, closing_page = Model.page(state, window.stable_id)
         local focused = hl.get_active_window()

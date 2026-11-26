@@ -91,6 +91,19 @@ Column {
         surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent
         textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
     }
+    component SShortcut: SmartShortcutTile {
+        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
+        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
+        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
+        uiFont: page.app.uiFont; iconFont: page.app.iconFont
+        onListeningChanged: if (page.app) page.app.shortcutListening = listening
+    }
+    component SAction: SmartActionTile {
+        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
+        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
+        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
+        uiFont: page.app.uiFont; iconFont: page.app.iconFont
+    }
     component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
 
     // Clean 4-slot (2x2) interactive Dock position picker matching PositionGrid6's exact visual language (zero blank holes!)
@@ -281,6 +294,89 @@ Column {
                 SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘓"; title: "Auto-hide"; geoShape: "star5"; checked: page.d("autohide"); onToggled: (v) => { page.setDock("autohide", v); page.app.sfx.playToggle(v); } }
             }
             SSlider { visible: page.d("autohide") || page.d("smartAutohide"); icon: "󰔛"; title: "Auto-hide delay"; value: page.dockTimeoutFrac; valueText: Math.round((250 + page.dockTimeoutFrac * 4750) / 50) * 50 + " ms"; onMoved: (v) => page.dockTimeoutFrac = v }
+        }
+    }
+
+    // Stage Dock (macOS Stage Manager-style tilted left strip, global across workspaces via special:anserin-stage)
+    SCard {
+        title: "Stage Dock"; icon: "󰖯"; statusText: StageDockManager.enabled ? (StageDockManager.stagedWindows.length > 0 ? (StageDockManager.stagedWindows.length + " PARKED") : "ACTIVE") : "OFF"
+
+        SToggle {
+            width: parent.width; icon: "󰖯"; title: "Enable Stage Dock"; geoShape: "cookie12"
+            checked: StageDockManager.enabled
+            onToggled: (v) => {
+                StageDockManager.setOption("enabled", v);
+                page.app.sfx.playToggle(v);
+            }
+        }
+
+        Column {
+            visible: StageDockManager.enabled
+            width: parent.width
+            spacing: 9
+
+            TileGrid {
+                SToggle {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    icon: "󰐃"; title: "Pin strip on screen"; geoShape: "clover4"
+                    checked: StageDockManager.pinned
+                    onToggled: (v) => {
+                        StageDockManager.setOption("pinned", v);
+                        page.app.sfx.playToggle(v);
+                    }
+                }
+                SToggle {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1
+                    icon: "󰐊"; title: "Live previews"; geoShape: "star5"
+                    checked: StageDockManager.liveMode
+                    onToggled: (v) => {
+                        StageDockManager.requestLiveMode(v);
+                        page.app.sfx.playToggle(v);
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: StageDockManager.liveMode
+                width: parent.width
+                height: liveWarnRow.implicitHeight + 14
+                radius: Math.max(10, page.app.cornerRadius - 3)
+                color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.13)
+                border.width: 1
+                border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.34)
+                Row {
+                    id: liveWarnRow
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    anchors.margins: 10
+                    spacing: 8
+                    Text {
+                        text: "󰀦"
+                        font.family: page.app.iconFont; font.pixelSize: 14
+                        color: page.app.cAccent
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        width: parent.width - 24
+                        wrapMode: Text.WordWrap
+                        text: "Live previews use extra CPU/GPU while the dock is open (0% when folded)."
+                        font.family: page.app.uiFont; font.pixelSize: 10
+                        color: page.app.cText
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+
+            SShortcut {
+                width: parent.width
+                icon: "󰌌"
+                title: "Park active window"
+                shortcut: StageDockManager.shortcut
+                onRecorded: (combo) => {
+                    StageDockManager.setOption("shortcut", combo);
+                    page.app.sfx.playLock();
+                    if (page.app) page.app.showToast("Stage shortcut: " + combo);
+                }
+            }
         }
     }
 }

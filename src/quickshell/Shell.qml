@@ -399,6 +399,41 @@ ShellRoot {
         sourceComponent: Dock {}
     }
 
+    // Stage Dock (macOS Stage Manager-style tilted left strip): mounted ONLY while enabled
+    // (+ 1.5 s grace for exit animation, then unloads its PanelWindow/GL context and trims freed heap pages).
+    Item {
+        id: stageDockHost
+        readonly property bool wantOpen: !performanceMode && StageDockManager.enabled
+        property bool keepAlive: false
+        Component.onCompleted: if (wantOpen) keepAlive = true
+        onWantOpenChanged: {
+            if (wantOpen) {
+                stageDockUnloadTimer.stop();
+                keepAlive = true;
+            } else if (keepAlive) {
+                stageDockUnloadTimer.restart();
+            }
+        }
+        Timer {
+            id: stageDockUnloadTimer
+            interval: 1500
+            repeat: false
+            onTriggered: {
+                if (!stageDockHost.wantOpen) {
+                    stageDockHost.keepAlive = false;
+                    Qt.callLater(function() {
+                        gc();
+                        if (typeof Sounds !== "undefined") Sounds.trimMemory();
+                    });
+                }
+            }
+        }
+        Loader {
+            active: stageDockHost.wantOpen || stageDockHost.keepAlive
+            source: active ? "dock/StageDock.qml" : ""
+        }
+    }
+
     Loader {
         active: !performanceMode
         sourceComponent: Idle {}

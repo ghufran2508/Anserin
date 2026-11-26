@@ -48,21 +48,23 @@ function M.reorder(state, before, after)
     for _, page in ipairs(state.pages) do replace(page.tree) end
 end
 
-function M.sync(state, live, order, mode, apps, placements, seeding, area)
+function M.sync(state, live, order, mode, apps, placements, seeding, area, keep_live)
+    local prune_live = keep_live or live
     for i = #state.pages, 1, -1 do
         local page = state.pages[i]
-        page.tree = M.prune(page.tree, live)
+        page.tree = M.prune(page.tree, prune_live)
         if not page.tree then table.remove(state.pages, i) end
     end
     for _, id in ipairs(order) do
         if not M.page(state, id) then
             local window, placement = live[id], placements[id] or {}
             local existing = seeding or placement.existing == true
+            local stage_return = placement.stage_return == true
             local terminal = window.class == "kitty"
             local scrolling = terminal and mode ~= "hyprland" or not terminal and apps
             local anchor = placement.anchor
             local index, page
-            if terminal and mode == "hybrid" and anchor and live[anchor] and live[anchor].class == "kitty" then
+            if terminal and mode == "hybrid" and not stage_return and anchor and live[anchor] and live[anchor].class == "kitty" then
                 index, page = M.page(state, anchor)
             elseif not scrolling or (existing and terminal and mode == "hybrid") then
                 if not existing then index, page = M.page(state, anchor or state.focus) end
@@ -85,9 +87,9 @@ function M.sync(state, live, order, mode, apps, placements, seeding, area)
                     end
                 end
                 local source = live[anchor]
-                local box = positions and positions[anchor].box
-                local width, height = source.size.x, source.size.y
-                if box then width, height = box.w, box.h end
+                local box = positions and positions[anchor] and positions[anchor].box
+                local width = (box and box.w) or (source and source.size and source.size.x) or (area and area.w) or 1
+                local height = (box and box.h) or (source and source.size and source.size.y) or (area and area.h) or 1
                 page.tree = M.insert(page.tree, anchor, id, width >= height)
             else
                 page = {tree = {id = id}, native = not scrolling or (existing and terminal and mode == "hybrid")}

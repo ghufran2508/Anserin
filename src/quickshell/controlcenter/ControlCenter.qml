@@ -151,9 +151,13 @@ Item {
         target: Wallpaper
         function onLockPickInlineChanged() { if (!Wallpaper.lockPickInline && root.visible) root.waitForPointer = true; }
     }
+    Connections {
+        target: StageDockManager
+        function onLiveWarningPendingChanged() { if (!StageDockManager.liveWarningPending && root.visible) root.waitForPointer = true; }
+    }
     readonly property bool shortcutListening: root.visible && Boolean(controlLoader.item && controlLoader.item.shortcutListening)
     onShortcutListeningChanged: if (typeof masterWindow !== "undefined" && masterWindow && masterWindow.shortcutListening !== undefined) masterWindow.shortcutListening = shortcutListening
-    readonly property bool holdOpen: isDraggingVol || isDraggingBri || isDraggingMic || Wallpaper.lockPickInline || waitForPointer || shortcutListening || (typeof masterWindow !== "undefined" && masterWindow.openModalCount > 0)
+    readonly property bool holdOpen: isDraggingVol || isDraggingBri || isDraggingMic || Wallpaper.lockPickInline || StageDockManager.liveWarningPending || waitForPointer || shortcutListening || (typeof masterWindow !== "undefined" && masterWindow.openModalCount > 0)
 
     function popupOpen() {
         const ov = Overlay.overlay;
