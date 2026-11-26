@@ -13,7 +13,7 @@ Item {
     implicitWidth: s(96); implicitHeight: s(96)
     ExSpring { id: shown; token: "spatialDefault"; eps: 0.0005; target: Math.max(0, Math.min(1, root.value)) }
     property real phase: 0
-    NumberAnimation on phase { from: 0; to: Math.PI * 2; duration: 2400; loops: Animation.Infinite; running: root.visible }
+    NumberAnimation on phase { from: 0; to: Math.PI * 2; duration: 2400; loops: Animation.Infinite; running: root.visible && shown.value > 0.01 }
     Canvas {
         anchors.fill: parent
         renderTarget: Canvas.FramebufferObject

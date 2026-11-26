@@ -1,5 +1,6 @@
 Dock 1.0 dock/Dock.qml
 Dim 1.0 Dim.qml
+LazyOverlay 1.0 LazyOverlay.qml
 Main 1.0 Main.qml
 RecordTonearm 1.0 media/RecordTonearm.qml
 ThemeLayoutPreview 1.0 guide/theme/ThemeLayoutPreview.qml
@@ -86,8 +87,6 @@ singleton SideMusicController 1.0 singletons/widgetcontrols/SideMusicController.
 singleton TrayMenuController 1.0 singletons/widgetcontrols/TrayMenuController.qml
 singleton WidgetSync 1.0 singletons/widgetcontrols/WidgetSync.qml
 singleton DesktopMenuController singletons/widgetcontrols/DesktopMenuController.qml
-
-WelcomeTab 1.0 guide/WelcomeTab.qml
 
 singleton AppTheming 1.0 singletons/theme/AppTheming.qml
 singleton SddmTheming 1.0 singletons/theme/SddmTheming.qml

@@ -102,12 +102,6 @@ Column {
         page.app.sfx.playClick();
     }
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-
     // ==================== LIST VIEW ====================
     Column {
         visible: page.openPost === null
@@ -115,6 +109,7 @@ Column {
         transform: Translate { x: updSlide.value }
 
         SCard {
+            app: page.app
             title: "Anserin Update"; icon: "󰚰"
             statusText: page.hasUpdate ? ("v" + page.installedVer + " → v" + page.latestVer) : ("v" + page.installedVer + " LATEST")
 
@@ -192,6 +187,7 @@ Column {
 
         // Last Release card
         SCard {
+            app: page.app
             visible: page.lastRel !== null
             title: "Last release"; icon: "󰓎"
             statusText: page.lastRel ? ("v" + page.lastRel.version + " · " + page.formatDate(page.lastRel.date)) : ""
@@ -222,6 +218,7 @@ Column {
 
         // Release History card
         SCard {
+            app: page.app
             visible: page.allVersions.length > 0
             title: "Release history"; icon: "󰋚"
             statusText: page.pickedVer ? ("v" + page.pickedVer.version + " · " + page.formatDate(page.pickedVer.date)) : ""

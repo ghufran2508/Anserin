@@ -49,26 +49,8 @@ Column {
     readonly property int wpDirIdxOpt: Math.max(0, fxDirValues.indexOf(fxSettings[fxDirKey]))
     function replayTransition() { Qt.callLater(transitionPreview.play); }
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SSlider: SmartSliderTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; accent: page.app.cAccent; accent2: page.app.cAccent2
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        active: visible; onStepped: page.app.sfx.playTick(); onLockedFull: page.app.sfx.playLock()
-    }
-    component SChoice: SmartChoiceTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
-
     SCard {
+        app: page.app
         title: "Page layout"; icon: "󰏘"; statusText: page.pageLayoutIdx === 1 ? "ORBIT" : "LIST"
         BoardStyles {
             width: parent.width
@@ -90,23 +72,26 @@ Column {
     }
 
     SCard {
+        app: page.app
         visible: page.pageLayoutIdx === 1
         title: "Orbit"; icon: "󰖩"
-        SChoice { width: parent.width; icon: "󰸉"; title: "Center image"; options: ["Square", "Round", "Round + ring"]; currentIndex: page.orbitImgIdx; onPicked: (i) => { Config.setSetting("theme.orbitImageStyle", page.orbitImageStyles[i]); page.app.sfx.playSwitch(); } }
+        SChoice { app: page.app; width: parent.width; icon: "󰸉"; title: "Center image"; options: ["Square", "Round", "Round + ring"]; currentIndex: page.orbitImgIdx; onPicked: (i) => { Config.setSetting("theme.orbitImageStyle", page.orbitImageStyles[i]); page.app.sfx.playSwitch(); } }
         TileGrid {
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰏘"; title: "Ring color"; options: ["White", "Theme"]; currentIndex: page.orbitRingColorIdx; onPicked: (i) => { Config.setSetting("theme.orbitBorderColor", i === 0 ? "white" : "theme"); page.app.sfx.playSwitch(); } }
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Links"; options: ["Flow", "Lightning"]; currentIndex: page.orbitLinkIdx; onPicked: (i) => { Config.setSetting("theme.orbitConnectionStyle", i === 1 ? "wifi" : "link"); page.app.sfx.playSwitch(); } }
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Background"; options: ["Panel", "Transparent"]; currentIndex: page.orbitBgIdx; onPicked: (i) => { Config.setSetting("theme.orbitBackground", i === 1 ? "transparent" : "wifi"); page.app.sfx.playSwitch(); } }
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Rings"; options: ["Pulse", "Lightning"]; currentIndex: page.orbitRingsIdx; onPicked: (i) => { Config.setSetting("theme.orbitRingStyle", i === 1 ? "wifi" : "original"); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰏘"; title: "Ring color"; options: ["White", "Theme"]; currentIndex: page.orbitRingColorIdx; onPicked: (i) => { Config.setSetting("theme.orbitBorderColor", i === 0 ? "white" : "theme"); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Links"; options: ["Flow", "Lightning"]; currentIndex: page.orbitLinkIdx; onPicked: (i) => { Config.setSetting("theme.orbitConnectionStyle", i === 1 ? "wifi" : "link"); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Background"; options: ["Panel", "Transparent"]; currentIndex: page.orbitBgIdx; onPicked: (i) => { Config.setSetting("theme.orbitBackground", i === 1 ? "transparent" : "wifi"); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Rings"; options: ["Pulse", "Lightning"]; currentIndex: page.orbitRingsIdx; onPicked: (i) => { Config.setSetting("theme.orbitRingStyle", i === 1 ? "wifi" : "original"); page.app.sfx.playSwitch(); } }
         }
     }
 
     SCard {
+        app: page.app
         title: "Wallpaper"; icon: "󰸉"; statusText: page.wpLayoutIdx === 0 ? "CAROUSEL" : "GRID"
         WallpaperLayoutCards { width: parent.width; rootObj: page.app.shim }
     }
 
     SCard {
+        app: page.app
         title: "Transition"; icon: "󰐊"; statusText: ["FADE", "WIPE", "CIRCLE", "SWIPE", "PAINT"][page.wpFxIdx]
         Rectangle {
             width: parent.width; height: transitionPreview.implicitHeight
@@ -130,9 +115,10 @@ Column {
                 }
             }
         }
-        SChoice { width: parent.width; icon: "󰸉"; title: "Effect"; options: ["Fade", "Wipe", "Circle", "Swipe", "Paint"]; currentIndex: page.wpFxIdx; onPicked: (i) => { page.setEffect(i); page.replayTransition(); page.app.sfx.playSwitch(); } }
-        SSlider { icon: "󰔛"; title: "Duration"; value: page.wpDurFrac; valueText: page.durMs + " ms"; onMoved: (v) => { page.wpDurFrac = v; durSave.restart(); } }
+        SChoice { app: page.app; width: parent.width; icon: "󰸉"; title: "Effect"; options: ["Fade", "Wipe", "Circle", "Swipe", "Paint"]; currentIndex: page.wpFxIdx; onPicked: (i) => { page.setEffect(i); page.replayTransition(); page.app.sfx.playSwitch(); } }
+        SSlider { app: page.app; icon: "󰔛"; title: "Duration"; value: page.wpDurFrac; valueText: page.durMs + " ms"; onMoved: (v) => { page.wpDurFrac = v; durSave.restart(); } }
         SChoice {
+            app: page.app
             visible: page.wpFxIdx !== 0 && page.wpFxIdx !== 4; width: parent.width
             icon: "󰁔"; title: "Direction"
             options: page.wpFxIdx === 1 ? ["Random", "Horizontal", "Vertical"]

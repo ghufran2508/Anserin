@@ -26,7 +26,10 @@ Scope {
         shortcut: "SUPER + D"
     })
     readonly property var settings: Config.getSetting("stageDock", defaults) || defaults
-    readonly property bool enabled: Boolean(settings.enabled)
+    readonly property bool configuredEnabled: Boolean(settings.enabled)
+    readonly property bool performanceMode: Boolean((Config.getSetting("general", {}) || {}).performance)
+    readonly property bool pausedByPerformance: configuredEnabled && performanceMode
+    readonly property bool enabled: configuredEnabled && !performanceMode
     readonly property bool pinned: Boolean(settings.pinned)
     readonly property bool liveMode: Boolean(settings.liveMode)
     readonly property string shortcut: String(settings.shortcut || "SUPER + D")
@@ -34,6 +37,7 @@ Scope {
     // Address + screen rect of the card currently hovered in the expanded Stage Dock strip
     // (read by SUPER + X in desktop-profile.lua to close, and by SUPER + D in parkActive() to return!)
     property string hoveredAddress: ""
+    property string hoveredScreenName: ""
     property var hoveredCardRect: null
 
     // Ordered list of parked windows inside `special:anserin-stage`:
@@ -184,7 +188,7 @@ Scope {
             setOption("liveMode", false);
             return;
         }
-        if (liveMode) return;
+        if (!enabled || liveMode) return;
         liveWarningPending = true;
     }
 
@@ -199,24 +203,47 @@ Scope {
 
     function findMonitorRect(monId) {
         try {
-            const fm = Hyprland.focusedMonitor;
             const screens = Quickshell.screens || [];
-            if (fm) {
+            const matchScreenByName = function(name) {
+                const want = String(name || "");
+                if (!want) return null;
                 for (let i = 0; i < screens.length; i++) {
                     const sc = screens[i];
-                    if (sc && sc.name === fm.name) {
-                        return { name: String(sc.name || ""), x: sc.x, y: sc.y, w: sc.width, h: sc.height };
+                    if (sc && String(sc.name || "") === want) {
+                        return { name: want, x: sc.x, y: sc.y, w: sc.width, h: sc.height };
                     }
                 }
-                const s = (fm.scale && fm.scale > 0) ? fm.scale : 1.0;
+                return null;
+            };
+            const rectFromHyprMon = function(m) {
+                if (!m) return null;
+                const scHit = matchScreenByName(m.name);
+                if (scHit) return scHit;
+                const s = (m.scale && m.scale > 0) ? m.scale : 1.0;
                 return {
-                    name: String(fm.name || ""),
-                    x: fm.x || 0,
-                    y: fm.y || 0,
-                    w: Math.round((fm.width || 1920) / s),
-                    h: Math.round((fm.height || 1080) / s)
+                    name: String(m.name || ""),
+                    x: m.x || 0,
+                    y: m.y || 0,
+                    w: Math.round((m.width || 1920) / s),
+                    h: Math.round((m.height || 1080) / s)
                 };
+            };
+
+            if (typeof monId === "string" && monId !== "") {
+                const byName = matchScreenByName(monId);
+                if (byName) return byName;
+            } else if (typeof monId === "number" && monId >= 0) {
+                const mons = Hyprland.monitors ? Hyprland.monitors.values : [];
+                for (let i = 0; i < mons.length; i++) {
+                    if (mons[i] && mons[i].id === monId) {
+                        const hit = rectFromHyprMon(mons[i]);
+                        if (hit) return hit;
+                    }
+                }
             }
+
+            const fmHit = rectFromHyprMon(Hyprland.focusedMonitor);
+            if (fmHit) return fmHit;
             if (screens.length > 0 && screens[0]) {
                 const sc = screens[0];
                 return { name: String(sc.name || ""), x: sc.x, y: sc.y, w: sc.width, h: sc.height };
@@ -286,6 +313,7 @@ Scope {
             y: my + inset + anchorY,
             w: cardW,
             h: cardH,
+            monName: mn,
             planeCenterY: my + inset + anchorY + panelH * 0.5
         };
     }
@@ -304,7 +332,7 @@ Scope {
         };
     }
 
-    function pushFlight(mode, addr, imgUrl, fromRect, toRect, durationMs, zOrder, planeCenterY, grabRef) {
+    function pushFlight(mode, addr, imgUrl, fromRect, toRect, durationMs, zOrder, planeCenterY, grabRef, monName) {
         const fid = ++_flightSeq;
         const norm = normalizeAddr(addr);
         if (mode === "park" && norm !== "") setParkInFlight(norm, true);
@@ -312,10 +340,12 @@ Scope {
             ? planeCenterY
             : (mode === "park" && toRect && toRect.planeCenterY ? toRect.planeCenterY
                : (fromRect && fromRect.planeCenterY ? fromRect.planeCenterY : 450));
+        const targetMon = String(monName || (fromRect && fromRect.monName) || (toRect && toRect.monName) || "");
         const item = {
             id: fid,
             mode: mode,
             addr: norm,
+            monName: targetMon,
             imgUrl: imgUrl || "",
             grabRef: grabRef || null,
             fromRect: fromRect,
@@ -655,7 +685,9 @@ Scope {
     function syncShortcut() {
         const wantPark = root.enabled ? root.shortcut.trim() : "";
         if (wantPark === _boundShortcut) return;
-        const qsCmd = "quickshell -p " + (Caching.qsDir || "") + "/Shell.qml ipc call stage park";
+        if (wantPark !== "" && !Caching.qsDir) return;
+        const safeQsDir = String(Caching.qsDir || "").replace(/'/g, "'\\''");
+        const qsCmd = "quickshell -p '" + safeQsDir + "/Shell.qml' ipc call stage park";
         let code = "";
         if (_boundShortcut !== "" && _boundShortcut !== wantPark) {
             code += "pcall(hl.unbind, " + luaStr(_boundShortcut) + "); ";
@@ -668,6 +700,14 @@ Scope {
         _boundShortcut = wantPark;
         if (code !== "") {
             Hyprland.dispatch("function() " + code + " end");
+        }
+    }
+
+    Connections {
+        target: Caching
+        ignoreUnknownSignals: true
+        function onQsDirChanged() {
+            if (root.enabled) root.syncShortcut();
         }
     }
 
@@ -698,10 +738,16 @@ Scope {
         } else if (_wasEnabled) {
             _wasEnabled = false;
             hoveredAddress = "";
+            hoveredScreenName = "";
             hoveredCardRect = null;
             peekTimer.stop();
             peekPulse = false;
             captureTimeout.stop();
+            snapWatchdog.stop();
+            if (snapOp.running) snapOp.running = false;
+            _pendingOp = "";
+            _pendingSwapAddr = "";
+            _pendingCardRect = null;
             captureJob = null;
             _pendingCaptureCtx = null;
             _busyOp = false;
@@ -787,7 +833,8 @@ Scope {
                 const cached = _snapCache[outNorm] || null;
                 if (cached && cached.snapUrl && info && info.rect && info.rect.w > 20 && info.rect.h > 20) {
                     const dest = cardRect || computeSlotZeroRect(info.mon);
-                    const fid = pushFlight("park", outNorm, cached.snapUrl, info.rect, dest, 420, 10, dest.planeCenterY, cached.grabRef);
+                    const monName = (info.mon && info.mon.name) ? String(info.mon.name) : "";
+                    const fid = pushFlight("park", outNorm, cached.snapUrl, info.rect, dest, 420, 10, dest.planeCenterY, cached.grabRef, monName);
                     scheduleOnGhostReady(fid, function() { root._executePark(outNorm); });
                     return;
                 }
@@ -795,7 +842,22 @@ Scope {
             _executePark(outNorm);
         } else if (op === "swap") {
             if (outNorm !== "" && info && !info.floating) markFloatedByStage(outNorm, true);
-            _executeSwap(swapAddr, outNorm, cardRect, info ? info.rect : null, info ? info.mon : null);
+            _executeSwap(swapAddr, outNorm, cardRect, info ? info.rect : null, info ? info.mon : null, Boolean(info && info.floating));
+        }
+    }
+
+    Timer {
+        id: snapWatchdog
+        interval: 2000
+        repeat: false
+        onTriggered: {
+            if (snapOp.running) snapOp.running = false;
+            if (root._busyOp && root.captureJob === null) {
+                root._pendingOp = "";
+                root._pendingSwapAddr = "";
+                root._pendingCardRect = null;
+                root._busyOp = false;
+            }
         }
     }
 
@@ -803,10 +865,18 @@ Scope {
     Process {
         id: snapOp
         command: ["hyprctl", "-j", "activewindow"]
+        onExited: (exitCode) => {
+            if (exitCode !== 0 && root._busyOp && root.captureJob === null && root._pendingOp !== "") {
+                snapWatchdog.stop();
+                root._pendingOp = "";
+                root._pendingSwapAddr = "";
+                root._pendingCardRect = null;
+                root._busyOp = false;
+            }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
-                let aw = null;
-                try { aw = JSON.parse(this.text.trim() || "null"); } catch (e) {}
+                snapWatchdog.stop();
                 const op = root._pendingOp;
                 const swapAddr = root._pendingSwapAddr;
                 const cardRect = root._pendingCardRect;
@@ -814,14 +884,26 @@ Scope {
                 root._pendingSwapAddr = "";
                 root._pendingCardRect = null;
 
-                const monRect = root.findMonitorRect(aw ? aw.monitor : -1);
+                if (!root.enabled) {
+                    root._busyOp = false;
+                    return;
+                }
+
+                let aw = null;
+                try { aw = JSON.parse(this.text.trim() || "null"); } catch (e) {}
+
+                const monHint = (cardRect && cardRect.monName) ? String(cardRect.monName) : (aw ? aw.monitor : -1);
+                const monRect = root.findMonitorRect(monHint);
                 const rawAddr = (aw && aw.address) ? root.normalizeAddr(aw.address) : "";
                 const wsName = (aw && aw.workspace && aw.workspace.name) ? String(aw.workspace.name) : "";
                 const swapNorm = root.normalizeAddr(swapAddr || "");
+                const fsVal = aw ? aw.fullscreen : 0;
+                const isFs = (fsVal === true) || (typeof fsVal === "number" && fsVal >= 2);
+                const isPinned = Boolean(aw && aw.pinned);
 
-                const validOut = rawAddr !== "" && wsName !== root.specialName && (swapNorm === "" || rawAddr !== swapNorm);
+                const validOut = rawAddr !== "" && wsName !== root.specialName && !isFs && !isPinned && (swapNorm === "" || rawAddr !== swapNorm);
                 const outNorm = validOut ? rawAddr : "";
-                let info = { addr: outNorm, mon: monRect };
+                let info = { addr: outNorm, mon: monRect, floating: false };
                 if (validOut) {
                     const at = Array.isArray(aw.at) ? aw.at : [0, 0];
                     const sz = Array.isArray(aw.size) ? aw.size : [0, 0];
@@ -863,13 +945,14 @@ Scope {
     }
 
     function _runSnapThen(op, swapAddr, cardRect) {
-        if (_busyOp || snapOp.running || captureJob !== null) return;
+        if (!enabled || _busyOp || snapOp.running || captureJob !== null) return;
         flushPendingHandoffs();
         _busyOp = true;
         _opStartMs = Date.now();
         _pendingOp = op;
         _pendingSwapAddr = swapAddr || "";
         _pendingCardRect = cardRect || null;
+        snapWatchdog.restart();
         snapOp.running = true;
     }
 
@@ -901,8 +984,7 @@ Scope {
                    + "  if c and c.address then local a = tostring(c.address):lower(); if a == want or ('0x' .. a) == want then w = c; break end end "
                    + "end; ")
                 : "w = hl.get_active_window(); ")
-            + "if w and w.mapped and (not w.workspace or w.workspace.name ~= " + luaStr(specialName) + ") then "
-            + "  if type(_G._anserinStageDodgedFloats) == 'table' and w.address then _G._anserinStageDodgedFloats[tostring(w.address):lower()] = nil end; "
+            + "if w and w.mapped and (not w.workspace or w.workspace.name ~= " + luaStr(specialName) + ") and (w.fullscreen ~= true and (type(w.fullscreen) ~= 'number' or w.fullscreen < 2)) and not w.pinned then "
             + "  pcall(function() hl.dispatch(hl.dsp.window.tag({ window = w, tag = '+anserin-stage-noanim' })) end); "
             + "  if not w.floating then "
             + "    pcall(function() hl.dispatch(hl.dsp.window.tag({ window = w, tag = '+anserin-stage-tiled' })) end); "
@@ -917,7 +999,7 @@ Scope {
     }
 
     // Continuous, responsive macOS Stage Manager cross-flight swap (Option A in-place + Option 1A layout protection):
-    function _executeSwap(address, outgoingAddr, cardRect, outRect, monRect) {
+    function _executeSwap(address, outgoingAddr, cardRect, outRect, monRect, outFloating) {
         const addr = normalizeAddr(address);
         if (!addr) return;
         const outNorm = normalizeAddr(outgoingAddr);
@@ -926,6 +1008,11 @@ Scope {
 
         const slotRect = cardRect || computeSlotZeroRect(monRect);
         const pcy = (slotRect && slotRect.planeCenterY) ? slotRect.planeCenterY : computeSlotZeroRect(monRect).planeCenterY;
+        const monName = (cardRect && cardRect.monName) ? String(cardRect.monName) : ((monRect && monRect.name) ? String(monRect.name) : "");
+
+        const entry = takeSnapEntry(addr);
+        const shouldUnfloat = takeFloatedByStage(addr) || (entry ? !entry.floating : false);
+        const isTiledSwap = (outNorm !== "") && !Boolean(outFloating) && shouldUnfloat;
 
         const doParkOut = function() {
             if (outNorm === "") return;
@@ -938,12 +1025,13 @@ Scope {
                 + "  if same(c, outWant) then outW = c end; "
                 + "  if same(c, inWant) then inW = c end; "
                 + "end; "
-                + "if outW and outW.mapped and (not outW.workspace or outW.workspace.name ~= " + luaStr(specialName) + ") then "
-                + "  if type(_G._anserinStageDodgedFloats) == 'table' and outW.address then _G._anserinStageDodgedFloats[tostring(outW.address):lower()] = nil end; "
+                + "if outW and outW.mapped and (not outW.workspace or outW.workspace.name ~= " + luaStr(specialName) + ") and (outW.fullscreen ~= true and (type(outW.fullscreen) ~= 'number' or outW.fullscreen < 2)) and not outW.pinned then "
                 + "  pcall(function() hl.dispatch(hl.dsp.window.tag({ window = outW, tag = '+anserin-stage-noanim' })) end); "
-                + "  if inW and outW.workspace and type(outW.workspace.id) == 'number' and outW.workspace.id > 0 and _G.AnserinScrollable and _G.AnserinScrollable.stage_swap_begin and outW.stable_id and inW.stable_id then "
-                + "    pcall(_G.AnserinScrollable.stage_swap_begin, outW.workspace.id, outW.stable_id, inW.stable_id); "
-                + "  end; "
+                + (isTiledSwap
+                    ? ("  if inW and not outW.floating and outW.workspace and type(outW.workspace.id) == 'number' and outW.workspace.id > 0 and _G.AnserinScrollable and _G.AnserinScrollable.stage_swap_begin and outW.stable_id and inW.stable_id then "
+                       + "    pcall(_G.AnserinScrollable.stage_swap_begin, outW.workspace.id, outW.stable_id, inW.stable_id); "
+                       + "  end; ")
+                    : "")
                 + "  if not outW.floating then "
                 + "    pcall(function() hl.dispatch(hl.dsp.window.tag({ window = outW, tag = '+anserin-stage-tiled' })) end); "
                 + "    hl.dispatch(hl.dsp.window.float({ window = outW, action = 'toggle' })); "
@@ -956,15 +1044,13 @@ Scope {
         if (outNorm !== "") {
             const outCached = _snapCache[outNorm] || null;
             if (outCached && outCached.snapUrl && outRect && outRect.w > 20 && outRect.h > 20) {
-                const pfid = pushFlight("park", outNorm, outCached.snapUrl, outRect, slotRect, 430, 10, pcy, outCached.grabRef);
+                const pfid = pushFlight("park", outNorm, outCached.snapUrl, outRect, slotRect, 430, 10, pcy, outCached.grabRef, monName);
                 scheduleOnGhostReady(pfid, doParkOut);
             } else {
                 doParkOut();
             }
         }
 
-        const entry = takeSnapEntry(addr);
-        const shouldUnfloat = takeFloatedByStage(addr) || (entry ? !entry.floating : false);
         if (entry && entry.snapUrl) {
             const floatRect = entry.floating ? entry.rect : null;
             let toRect = null;
@@ -977,11 +1063,11 @@ Scope {
             } else {
                 toRect = computeFallbackExpandRect(monRect);
             }
-            pushFlight("expand", addr, entry.snapUrl, slotRect, toRect, 420, 20, pcy, entry.grabRef);
-            scheduleHandoff(addr, true, 315, outNorm !== "", floatRect, shouldUnfloat, toRect);
+            pushFlight("expand", addr, entry.snapUrl, slotRect, toRect, 420, 20, pcy, entry.grabRef, monName);
+            scheduleHandoff(addr, true, 315, isTiledSwap, floatRect, shouldUnfloat, toRect);
         } else {
             const floatRect = (entry && entry.floating) ? entry.rect : null;
-            _commitRestoreWindow(addr, true, outNorm !== "", floatRect, shouldUnfloat, outRect);
+            _commitRestoreWindow(addr, true, isTiledSwap, floatRect, shouldUnfloat, outRect);
         }
 
         if (typeof Sounds !== "undefined") Sounds.playSfx("reusables/clickbutton/click.wav");
@@ -995,6 +1081,7 @@ Scope {
             const addr = hoveredAddress;
             const rect = hoveredCardRect;
             hoveredAddress = "";
+            hoveredScreenName = "";
             hoveredCardRect = null;
             ejectWindow(addr, rect);
             return;
@@ -1018,6 +1105,7 @@ Scope {
         if (!addr) return;
         if (hoveredAddress === addr) {
             hoveredAddress = "";
+            hoveredScreenName = "";
             hoveredCardRect = null;
         }
         dropParkOrder(addr);
@@ -1044,6 +1132,7 @@ Scope {
         if (!addr) return;
         if (hoveredAddress === addr) {
             hoveredAddress = "";
+            hoveredScreenName = "";
             hoveredCardRect = null;
         }
         flushPendingHandoffs();
@@ -1051,7 +1140,8 @@ Scope {
 
         const entry = takeSnapEntry(addr);
         const shouldUnfloat = takeFloatedByStage(addr) || (entry ? !entry.floating : false);
-        const monRect = findMonitorRect(-1);
+        const monRect = findMonitorRect(cardRect && cardRect.monName ? String(cardRect.monName) : -1);
+        const monName = (cardRect && cardRect.monName) ? String(cardRect.monName) : String(monRect.name || "");
         const floatRect = (entry && entry.floating) ? entry.rect : null;
         if (entry && entry.snapUrl && cardRect) {
             let toRect = null;
@@ -1062,7 +1152,7 @@ Scope {
             } else {
                 toRect = computeFallbackExpandRect(monRect);
             }
-            pushFlight("expand", addr, entry.snapUrl, cardRect, toRect, 400, 20, cardRect.planeCenterY, entry.grabRef);
+            pushFlight("expand", addr, entry.snapUrl, cardRect, toRect, 400, 20, cardRect.planeCenterY, entry.grabRef, monName);
             scheduleHandoff(addr, true, 300, false, floatRect, shouldUnfloat, toRect);
         } else {
             _commitRestoreWindow(addr, true, false, floatRect, shouldUnfloat, null);

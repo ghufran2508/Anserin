@@ -48,9 +48,14 @@ Net readNet()
         name.erase(0, name.find_first_not_of(' '));
         if (name == "lo") continue;
         std::istringstream ss(line.substr(colon + 1));
-        unsigned long long rx, x, tx;
-        ss >> rx; for (int k = 0; k < 7; ++k) ss >> x; ss >> tx;
-        n.rx += rx; n.tx += tx;
+        unsigned long long rx = 0, x = 0, tx = 0;
+        if (ss >> rx) {
+            for (int k = 0; k < 7; ++k) ss >> x;
+            if (ss >> tx) {
+                n.rx += rx;
+                n.tx += tx;
+            }
+        }
     }
     return n;
 }
@@ -90,15 +95,22 @@ int readTemp()
         const std::string base = "/sys/class/thermal/thermal_zone" + std::to_string(i);
         const std::string type = readFile(base + "/type");
         if (type.empty()) break;
-        if (type == "x86_pkg_temp") return int(readLong(base + "/temp") / 1000);
+        if (type == "x86_pkg_temp") {
+            const long long t = readLong(base + "/temp");
+            if (t > 0) return int(t / 1000);
+        }
     }
     return best;
 }
 
 std::string sample(const Cpu &c0, const Cpu &c1, const Net &n0, const Net &n1, double seconds)
 {
-    const double dt = std::max(0.001, double(c1.total - c0.total));
-    const double cpu = std::round((1.0 - double(c1.idle - c0.idle) / dt) * 100.0);
+    const unsigned long long dTotal = c1.total >= c0.total ? (c1.total - c0.total) : 0;
+    const unsigned long long dIdle = c1.idle >= c0.idle ? (c1.idle - c0.idle) : 0;
+    const double dt = std::max(0.001, double(dTotal));
+    const double cpu = dTotal > 0 ? std::round((1.0 - double(std::min(dIdle, dTotal)) / dt) * 100.0) : 0.0;
+    const double dRx = n1.rx >= n0.rx ? double(n1.rx - n0.rx) : 0.0;
+    const double dTx = n1.tx >= n0.tx ? double(n1.tx - n0.tx) : 0.0;
     double ramPercent, ramGb;
     readMem(ramPercent, ramGb);
     struct statvfs fs{};
@@ -112,7 +124,7 @@ std::string sample(const Cpu &c0, const Cpu &c1, const Net &n0, const Net &n1, d
         "{\"cpu\":%d,\"ramPercent\":%d,\"ramGb\":%.1f,\"temp\":%d,\"netRx\":%.1f,\"netTx\":%.1f,"
         "\"diskPercent\":%d,\"diskUsedGb\":%.1f,\"diskTotalGb\":%.1f}",
         int(std::max(0.0, std::min(100.0, cpu))), int(ramPercent), ramGb, readTemp(),
-        double(n1.rx - n0.rx) / seconds, double(n1.tx - n0.tx) / seconds,
+        dRx / seconds, dTx / seconds,
         diskTotal > 0 ? int(std::round(diskUsed * 100 / diskTotal)) : 0,
         std::round(diskUsed * 10) / 10, std::round(diskTotal * 10) / 10);
     return buf;

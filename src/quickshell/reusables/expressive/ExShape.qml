@@ -38,16 +38,16 @@ Item {
         const out = [];
         const t = Math.max(0, Math.min(1.2, blend.value));
         const r0 = Math.min(width, height) / 2;
-        const rot = root.spin * Math.PI / 180;
         for (let i = 0; i <= 120; i++) {
             const a = i / 120 * 2 * Math.PI;
             const r = r0 * (root.radius(root._from, a) * (1 - t) + root.radius(root._to, a) * t);
-            out.push(Qt.point(width / 2 + r * Math.cos(a + rot), height / 2 + r * Math.sin(a + rot)));
+            out.push(Qt.point(width / 2 + r * Math.cos(a), height / 2 + r * Math.sin(a)));
         }
         return out;
     }
     Shape {
         anchors.fill: parent
+        rotation: root.spin
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             fillColor: root.color

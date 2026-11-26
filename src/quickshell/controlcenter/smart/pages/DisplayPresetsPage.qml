@@ -35,27 +35,11 @@ Column {
     readonly property string nextPresetName: ConfigProfiles.nextName || ("config-" + (ConfigProfiles.styleProfiles.length + 1))
     readonly property string presetStatus: saver.captureError || ConfigProfiles.error || (saver.busy ? "Working…" : ConfigProfiles.message)
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SAction: SmartActionTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SField: SmartFieldTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-
     SCard {
+        app: page.app
         title: "Save preset"; icon: "󰆓"
         SField {
+            app: page.app
             icon: "󰆓"; title: "Preset name"; text: page.newPresetName; placeholder: page.nextPresetName; actionText: "Save"
             onEdited: (v) => page.newPresetName = v
             onSubmitted: (v) => {
@@ -64,12 +48,13 @@ Column {
                 page.app.sfx.playQuick();
             }
         }
-        SAction { width: parent.width; icon: "󰋺"; title: "Import preset (.json)"; actionText: "Import"; onTriggered: { page.app.sfx.playClick(); importPicker.openWithOptionalPath(""); } }
+        SAction { app: page.app; width: parent.width; icon: "󰋺"; title: "Import preset (.json)"; actionText: "Import"; onTriggered: { page.app.sfx.playClick(); importPicker.openWithOptionalPath(""); } }
         Text { visible: page.presetStatus !== ""; width: parent.width; leftPadding: 4; wrapMode: Text.WordWrap
                text: page.presetStatus; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub }
     }
 
     SCard {
+        app: page.app
         title: "Presets"; icon: "󰆓"; statusText: ConfigProfiles.styleProfiles.length + " SAVED"
         GridLayout {
             id: presetGrid

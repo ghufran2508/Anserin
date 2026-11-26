@@ -45,7 +45,7 @@ Variants {
 
             PanelWindow {
                 id: dockWindow
-                readonly property int frameInset: ScreenEdges.inset(screen)
+                readonly property int frameInset: ScreenEdges.inset(dockScope.modelData)
                 property bool frameEdgeHovered: false
                 readonly property bool frameTriggerActive: ScreenEdges.modern && edgeTrigger.visible && frameInset > 0
                 readonly property rect frameTriggerRect: Qt.rect(
@@ -481,7 +481,7 @@ Variants {
                     } catch (e) {}
                     return false;
                 }
-                readonly property bool isFullscreenActive: ScreenEdges.modern ? ScreenEdges.fullscreen(screen) : (isOsdFullscreen || isToplevelFullscreen || isHyprlandFullscreen)
+                readonly property bool isFullscreenActive: ScreenEdges.modern ? ScreenEdges.fullscreen(dockScope.modelData) : (isOsdFullscreen || isToplevelFullscreen || isHyprlandFullscreen)
 
                 readonly property bool isBarEffectivelyHidden: barAutohide || isFullscreenActive
                 readonly property bool sameSideAsBar: (dockPosition === barPosition) && !isBarEffectivelyHidden

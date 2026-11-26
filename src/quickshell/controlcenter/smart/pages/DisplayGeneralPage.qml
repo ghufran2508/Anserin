@@ -59,35 +59,11 @@ Column {
     property var showWidgetPresetsFor: ({})
     function toggleWidgetPresets(name) { const t = Object.assign({}, showWidgetPresetsFor); t[name] = !t[name]; showWidgetPresetsFor = t; }
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SSlider: SmartSliderTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; accent: page.app.cAccent; accent2: page.app.cAccent2
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        active: visible; onStepped: page.app.sfx.playTick(); onLockedFull: page.app.sfx.playLock()
-    }
-    component SAction: SmartActionTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
-
     Repeater {
         model: page.monitors
         SCard {
             id: monCard
+            app: page.app
             required property var modelData
             readonly property string mon: modelData.name
             readonly property bool nightOn: page.nightOn(mon)
@@ -95,9 +71,9 @@ Column {
             width: parent.width
             title: mon; icon: "󰍹"; statusText: (modelData.dimensions || "").replace("x", "×") + " • " + Math.round(modelData.framerate || 60) + "Hz"
             TileGrid {
-                SToggle { visible: page.monitors.length > 1; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐥"; title: "Enable Monitor"; geoShape: "squircle"; checked: page.monPowered(monCard.modelData); onToggled: (v) => { page.setMonPower(monCard.mon, v); page.app.sfx.playToggle(v); } }
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖔"; title: "Night Light"; geoShape: "cookie9"; checked: monCard.nightOn; onToggled: (v) => { page.setNight(monCard.mon, v); page.app.sfx.playToggle(v); } }
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰥔"; title: "Auto Schedule"; geoShape: "clover3"; available: monCard.nightOn; checked: monCard.nightAuto; onToggled: (v) => { page.setNightAuto(monCard.mon, v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; visible: page.monitors.length > 1; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐥"; title: "Enable Monitor"; geoShape: "squircle"; checked: page.monPowered(monCard.modelData); onToggled: (v) => { page.setMonPower(monCard.mon, v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖔"; title: "Night Light"; geoShape: "cookie9"; checked: monCard.nightOn; onToggled: (v) => { page.setNight(monCard.mon, v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰥔"; title: "Auto Schedule"; geoShape: "clover3"; available: monCard.nightOn; checked: monCard.nightAuto; onToggled: (v) => { page.setNightAuto(monCard.mon, v); page.app.sfx.playToggle(v); } }
             }
             Text {
                 visible: monCard.nightOn && monCard.nightAuto && (dlogic.scheduleDescription || "") !== ""
@@ -105,6 +81,7 @@ Column {
                 text: dlogic.scheduleDescription || ""; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub
             }
             SSlider {
+                app: page.app
                 visible: monCard.nightOn && !monCard.nightAuto
                 icon: "󰔏"; title: "Color Temperature"
                 value: page.monTemp(monCard.mon) / 100
@@ -113,6 +90,7 @@ Column {
                 onReleased: page.releaseTemp(monCard.mon)
             }
             SAction {
+                app: page.app
                 width: parent.width; interactive: false
                 icon: "󰍍"; title: "UI Scale"; actionText: page.scaleText(monCard.modelData)
             }
@@ -123,6 +101,7 @@ Column {
         model: page.monitors
         SCard {
             id: wCard
+            app: page.app
             required property var modelData
             readonly property string mon: modelData.name
             readonly property int count: page.widgetsOf(mon).length
@@ -130,8 +109,8 @@ Column {
             width: parent.width
             title: "Widgets · " + mon; icon: "󰋩"; statusText: count + (count === 1 ? " WIDGET" : " WIDGETS")
             TileGrid {
-                SAction { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐕"; title: "Save as preset"; actionText: "Save"; onTriggered: { page.app.sfx.playQuick(); savePopup.openForMonitor(wCard.mon, page.widgetsOf(wCard.mon)); } }
-                SAction { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰄛"; title: "Choose a preset"; actionText: wCard.presetsOpen ? "Hide" : "Show"; onTriggered: { page.toggleWidgetPresets(wCard.mon); page.app.sfx.playClick(); } }
+                SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐕"; title: "Save as preset"; actionText: "Save"; onTriggered: { page.app.sfx.playQuick(); savePopup.openForMonitor(wCard.mon, page.widgetsOf(wCard.mon)); } }
+                SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰄛"; title: "Choose a preset"; actionText: wCard.presetsOpen ? "Hide" : "Show"; onTriggered: { page.toggleWidgetPresets(wCard.mon); page.app.sfx.playClick(); } }
             }
             Loader {
                 width: parent.width

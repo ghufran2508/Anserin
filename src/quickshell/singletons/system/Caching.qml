@@ -10,10 +10,13 @@ QtObject {
     readonly property string mainQml: Quickshell.env("MAIN_QML")
 
     readonly property string home: Quickshell.env("HOME")
+    readonly property string xdgConfigHome: (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")).replace(/\/+$/, "")
+    readonly property string xdgStateHome: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")).replace(/\/+$/, "")
+    readonly property string xdgCacheHome: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")).replace(/\/+$/, "")
     readonly property string xdgRuntimeDir: Quickshell.env("XDG_RUNTIME_DIR")
 
-    readonly property string cacheDir: Quickshell.env("QS_CACHE_DIR") ? Quickshell.env("QS_CACHE_DIR") : (home + "/.cache/anserin")
-    readonly property string stateDir: Quickshell.env("QS_STATE_DIR") ? Quickshell.env("QS_STATE_DIR") : (home + "/.local/state/anserin")
+    readonly property string cacheDir: Quickshell.env("QS_CACHE_DIR") ? Quickshell.env("QS_CACHE_DIR") : (xdgCacheHome.endsWith("/anserin") ? xdgCacheHome : (xdgCacheHome + "/anserin"))
+    readonly property string stateDir: Quickshell.env("QS_STATE_DIR") ? Quickshell.env("QS_STATE_DIR") : (xdgStateHome + "/anserin")
     readonly property string runDir: Quickshell.env("QS_RUN_DIR") ? Quickshell.env("QS_RUN_DIR") : (xdgRuntimeDir + "/anserin")
     readonly property string logDir: Quickshell.env("QS_LOG_DIR") ? Quickshell.env("QS_LOG_DIR") : (runDir + "/logs")
 

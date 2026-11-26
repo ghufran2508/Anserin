@@ -12,10 +12,11 @@ QtObject {
     })
     // a global knob for how lively the whole set is (0 = no overshoot at all, 1 = as designed, 1.5 = bouncier)
     property real bounce: 1.0
-    function stiffness(token) { return springs[token][0] }
+    function stiffness(token) { return (springs[token] || springs.spatialDefault)[0] }
     function damping(token) {
-        const z = springs[token][1];
-        return token.indexOf("spatial") === 0 ? Math.max(0.25, Math.min(1, 1 - (1 - z) * bounce)) : z;
+        const key = (token && springs[token]) ? token : "spatialDefault";
+        const z = (springs[key] || springs.spatialDefault)[1];
+        return key.indexOf("spatial") === 0 ? Math.max(0.25, Math.min(1, 1 - (1 - z) * bounce)) : z;
     }
     // the same springs for Qt's SpringAnimation (spring, damping)
     function qtSpring(token) { return stiffness(token) / 79.4 }

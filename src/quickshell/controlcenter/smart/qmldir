@@ -13,6 +13,14 @@ SmartWaveSlider 1.0 SmartWaveSlider.qml
 SpringVal 1.0 SpringVal.qml
 SmartControl 1.0 SmartControl.qml
 SmartPages 1.0 SmartPages.qml
-SmartArcGauge 1.0 SmartArcGauge.qml
 BoardStyles 1.0 BoardStyles.qml
 ModuleStyleCards 1.0 ModuleStyleCards.qml
+SCard 1.0 SCard.qml
+SToggle 1.0 SToggle.qml
+SSlider 1.0 SSlider.qml
+SChoice 1.0 SChoice.qml
+SStepper 1.0 SStepper.qml
+SAction 1.0 SAction.qml
+SField 1.0 SField.qml
+SShortcut 1.0 SShortcut.qml
+TileGrid 1.0 TileGrid.qml

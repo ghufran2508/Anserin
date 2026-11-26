@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import "../"
@@ -33,8 +34,8 @@ Variants {
             id: win
             screen: screenScope.modelData
 
-            readonly property int frameInset: ScreenEdges.inset(screen)
-            readonly property bool isFullscreen: ScreenEdges.fullscreen(screen)
+            readonly property int frameInset: ScreenEdges.inset(screenScope.modelData)
+            readonly property bool isFullscreen: ScreenEdges.fullscreen(screenScope.modelData)
             readonly property int winCount: cardModel.count
 
             function s(v) { return Scaler.s(v); }
@@ -77,7 +78,7 @@ Variants {
             ListModel { id: cardModel }
 
             function syncModel(list) {
-                const items = Array.isArray(list) ? list : [];
+                const items = (list && list.length !== undefined) ? list : [];
                 const tlMap = {};
                 for (let i = 0; i < items.length; i++) {
                     if (items[i] && items[i].address) tlMap[items[i].address] = items[i].toplevel || null;
@@ -161,6 +162,7 @@ Variants {
                     y: sy + win.frameInset + win.anchorY,
                     w: win.cardW,
                     h: win.cardH,
+                    monName: String(win.screen.name),
                     planeCenterY: sy + win.frameInset + win.anchorY + win.panelH * 0.5
                 });
             }
@@ -191,8 +193,12 @@ Variants {
 
             onStripOpenChanged: {
                 if (!stripOpen) {
-                    StageDockManager.hoveredAddress = "";
-                    StageDockManager.hoveredCardRect = null;
+                    const myName = win.screen ? String(win.screen.name || "") : "";
+                    if (StageDockManager.hoveredScreenName === "" || StageDockManager.hoveredScreenName === myName) {
+                        StageDockManager.hoveredAddress = "";
+                        StageDockManager.hoveredScreenName = "";
+                        StageDockManager.hoveredCardRect = null;
+                    }
                 }
             }
 
@@ -461,17 +467,22 @@ Variants {
                             readonly property bool pressed: interactive && cardMa.pressed
 
                             onHoveredChanged: {
+                                const myName = win.screen ? String(win.screen.name || "") : "";
                                 if (hovered) {
                                     StageDockManager.hoveredAddress = address;
+                                    StageDockManager.hoveredScreenName = myName;
                                     StageDockManager.hoveredCardRect = globalCardRect();
-                                } else if (StageDockManager.hoveredAddress === address) {
+                                } else if (StageDockManager.hoveredAddress === address && StageDockManager.hoveredScreenName === myName) {
                                     StageDockManager.hoveredAddress = "";
+                                    StageDockManager.hoveredScreenName = "";
                                     StageDockManager.hoveredCardRect = null;
                                 }
                             }
                             Component.onDestruction: {
-                                if (StageDockManager.hoveredAddress === address) {
+                                const myName = win.screen ? String(win.screen.name || "") : "";
+                                if (StageDockManager.hoveredAddress === address && StageDockManager.hoveredScreenName === myName) {
                                     StageDockManager.hoveredAddress = "";
+                                    StageDockManager.hoveredScreenName = "";
                                     StageDockManager.hoveredCardRect = null;
                                 }
                             }
@@ -499,6 +510,7 @@ Variants {
                                     y: sy + win.frameInset + win.viewportY + cardWrap.curY,
                                     w: win.cardW,
                                     h: win.cardH,
+                                    monName: win.screen ? String(win.screen.name || "") : "",
                                     planeCenterY: sy + win.frameInset + win.anchorY + win.panelH * 0.5
                                 };
                             }
@@ -577,10 +589,14 @@ Variants {
                                     }
                                 }
 
-                                // One-shot ScreencopyView fallback ONLY when Live Mode is OFF and no snapshot exists
+                                // One-shot ScreencopyView fallback ONLY when Live Mode is OFF, settled, and no snapshot exists
                                 Loader {
                                     anchors.fill: parent
                                     active: win.visible && cardWrap.visible && !StageDockManager.liveMode
+                                            && win.stripOpen && win.openProgress >= 0.99
+                                            && StageDockManager.activeFlights.length === 0
+                                            && StageDockManager.captureJob === null
+                                            && !cardWrap.parkFlying
                                             && frozenSnap.status !== Image.Ready && cardWrap.waylandToplevel !== null
                                     sourceComponent: ScreencopyView {
                                         id: scFallback
@@ -790,7 +806,15 @@ Variants {
                 ListModel { id: flightModel }
 
                 function syncFlights(list) {
-                    const items = Array.isArray(list) ? list : [];
+                    const allItems = (list && list.length !== undefined) ? list : [];
+                    const myName = flightWin.screen ? String(flightWin.screen.name || "") : "";
+                    const items = [];
+                    for (let i = 0; i < allItems.length; i++) {
+                        const it = allItems[i];
+                        if (!it) continue;
+                        if (it.monName && myName && String(it.monName) !== myName) continue;
+                        items.push(it);
+                    }
                     const want = {};
                     for (let i = 0; i < items.length; i++) want[items[i].id] = true;
                     for (let i = flightModel.count - 1; i >= 0; i--) {
@@ -998,7 +1022,11 @@ Variants {
         // On-demand Anserin WarningDialog shown ONLY when enabling Live previews (0 RAM when closed!)
         readonly property bool isPrimaryWarnScreen: {
             const screens = Quickshell.screens || [];
-            return screens.length <= 1 || screens[0] === screenScope.modelData;
+            if (screens.length <= 1) return true;
+            const myName = screenScope.modelData ? String(screenScope.modelData.name || "") : "";
+            const fm = Hyprland.focusedMonitor;
+            if (fm && fm.name) return String(fm.name) === myName;
+            return screens[0] === screenScope.modelData;
         }
         property bool _liveWarnKeeping: false
         Connections {

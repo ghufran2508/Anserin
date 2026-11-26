@@ -19,10 +19,12 @@ Item {
 
     Timer {
         interval: 1000
-        running: true
+        running: root.visible
         repeat: true
         onTriggered: root.currentTime = new Date()
     }
+
+    onVisibleChanged: if (visible) root.currentTime = new Date()
 
     readonly property string hoursStr: {
         if (typeof DateTime !== "undefined" && DateTime.hour !== undefined && String(DateTime.hour) !== "") {

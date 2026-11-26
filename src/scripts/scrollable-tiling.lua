@@ -293,13 +293,20 @@ return function(options)
         if not state or is_suspended(workspace) then return end
         local page_index, closing_page = Model.page(state, window.stable_id)
         local focused = hl.get_active_window()
-        local live = {}
+        local live, keep_live = {}, {}
+        local now_ts = os.time()
         for _, item in ipairs(hl.get_windows()) do
-            if eligible(item) and item.workspace.id == workspace.id then live[item.stable_id] = item end
+            if eligible(item) and item.workspace.id == workspace.id then
+                live[item.stable_id] = item
+                keep_live[item.stable_id] = item
+            end
+        end
+        for id, exp in pairs(staging) do
+            if exp >= now_ts then keep_live[id] = true else staging[id] = nil end
         end
         for i = #state.pages, 1, -1 do
             local page = state.pages[i]
-            page.tree = Model.prune(page.tree, live)
+            page.tree = Model.prune(page.tree, keep_live)
             if not page.tree then table.remove(state.pages, i) end
         end
         if #state.pages == 0 then

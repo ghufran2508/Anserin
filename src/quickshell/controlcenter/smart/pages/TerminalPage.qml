@@ -74,45 +74,8 @@ Column {
         }
     }
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SSlider: SmartSliderTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; accent: page.app.cAccent; accent2: page.app.cAccent2
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        active: visible; onStepped: page.app.sfx.playTick(); onLockedFull: page.app.sfx.playLock()
-    }
-    component SChoice: SmartChoiceTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SAction: SmartActionTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SShortcut: SmartShortcutTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        onListeningChanged: if (page.app) page.app.shortcutListening = listening
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
-
     SCard {
+        app: page.app
         title: "Desktop & Appearance"; icon: "󰆍"
         Rectangle {
             width: parent.width; height: 90; radius: 14
@@ -129,61 +92,68 @@ Column {
                 Text { text: "Shell: " + (SystemInfo.shell || "") + " · Desktop: " + (SystemInfo.desktopEnv || ""); font.family: "monospace"; font.pixelSize: 10; color: page.app.cText }
             }
         }
-        SChoice { width: parent.width; icon: "󰆍"; title: "Background"; options: ["Default", "Blur", "Clear"]; currentIndex: page.termBgIdx; onPicked: (i) => { TerminalAppearance.setOption("background", page.termBgs[i]); page.app.sfx.playSwitch(); } }
-        SSlider { visible: page.termBgIdx === 1; icon: "󰂚"; title: "Blur size"; value: page.termBlurFrac; valueText: String(Math.round(1 + page.termBlurFrac * 19)); onMoved: (v) => page.termBlurFrac = v }
+        SChoice { app: page.app; width: parent.width; icon: "󰆍"; title: "Background"; options: ["Default", "Blur", "Clear"]; currentIndex: page.termBgIdx; onPicked: (i) => { TerminalAppearance.setOption("background", page.termBgs[i]); page.app.sfx.playSwitch(); } }
+        SSlider { app: page.app; visible: page.termBgIdx === 1; icon: "󰂚"; title: "Blur size"; value: page.termBlurFrac; valueText: String(Math.round(1 + page.termBlurFrac * 19)); onMoved: (v) => page.termBlurFrac = v }
         TileGrid {
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘳"; title: "Prompt"; options: ["Default", "Hex"]; currentIndex: page.termPromptIdx; onPicked: (i) => { TerminalAppearance.setOption("prompt", page.termPrompts[i]); page.app.sfx.playSwitch(); } }
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰹑"; title: "Workspace"; options: ["Vertical", "Horizontal"]; currentIndex: page.termWsIdx; onPicked: (i) => { TerminalAppearance.setOption("workspace", page.termWss[i]); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘳"; title: "Prompt"; options: ["Default", "Hex"]; currentIndex: page.termPromptIdx; onPicked: (i) => { TerminalAppearance.setOption("prompt", page.termPrompts[i]); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰹑"; title: "Workspace"; options: ["Vertical", "Horizontal"]; currentIndex: page.termWsIdx; onPicked: (i) => { TerminalAppearance.setOption("workspace", page.termWss[i]); page.app.sfx.playSwitch(); } }
         }
-        SChoice { width: parent.width; icon: "󰖯"; title: "Border"; options: ["White", "Default", "Theme", "None"]; currentIndex: page.termBorderIdx; onPicked: (i) => { TerminalAppearance.setOption("border", page.termBorders[i]); page.app.sfx.playSwitch(); } }
+        SChoice { app: page.app; width: parent.width; icon: "󰖯"; title: "Border"; options: ["White", "Default", "Theme", "None"]; currentIndex: page.termBorderIdx; onPicked: (i) => { TerminalAppearance.setOption("border", page.termBorders[i]); page.app.sfx.playSwitch(); } }
     }
 
     SCard {
+        app: page.app
         title: "Scrollable Tiling"; icon: "󰖯"
-        SChoice { width: parent.width; icon: "󰆍"; title: "Window layout"; options: ["Hyprland", "niri", "Hybrid"]; currentIndex: page.scrollLayoutIdx; onPicked: (i) => { TerminalAppearance.setScrollableOption("windowLayout", page.scrollLayouts[i]); page.app.sfx.playSwitch(); } }
-        SToggle { width: parent.width; icon: "󰀻"; title: "Scrollable apps"; geoShape: "arch"; checked: page.scrollApps; onToggled: (v) => { TerminalAppearance.setScrollableOption("appsScrollable", v); page.app.sfx.playToggle(v); } }
+        SChoice { app: page.app; width: parent.width; icon: "󰆍"; title: "Window layout"; options: ["Hyprland", "niri", "Hybrid"]; currentIndex: page.scrollLayoutIdx; onPicked: (i) => { TerminalAppearance.setScrollableOption("windowLayout", page.scrollLayouts[i]); page.app.sfx.playSwitch(); } }
+        SToggle { app: page.app; width: parent.width; icon: "󰀻"; title: "Scrollable apps"; geoShape: "arch"; checked: page.scrollApps; onToggled: (v) => { TerminalAppearance.setScrollableOption("appsScrollable", v); page.app.sfx.playToggle(v); } }
     }
 
     SCard {
+        app: page.app
         title: "Infinite Desktop"; icon: "󰍹"; statusText: "HOLD & RELEASE"
         SShortcut {
+            app: page.app
             width: parent.width; icon: "󰌌"; title: "Toggle shortcut"
             shortcut: page.inf.toggleShortcut || ""
             onRecorded: (c) => { TerminalAppearance.saveToggleShortcut(c); page.app.sfx.playLock(); page.app.showToast("Saved: " + c); }
         }
-        SSlider { icon: "󰙖"; title: "Window size (one cell of 2×2)"; value: page.infCellFrac; valueText: Math.round((50 + page.infCellFrac * 100) / 10) * 10 + "%"; onMoved: (v) => page.infCellFrac = v }
+        SSlider { app: page.app; icon: "󰙖"; title: "Window size (one cell of 2×2)"; value: page.infCellFrac; valueText: Math.round((50 + page.infCellFrac * 100) / 10) * 10 + "%"; onMoved: (v) => page.infCellFrac = v }
         SChoice {
+            app: page.app
             width: parent.width; icon: "󰆍"; title: "CLI toy"; multi: true; options: page.cliToyNames; selectedList: page.cliToys
             onMultiToggled: (lab) => { const c = page.cliToys.slice(); const i = c.indexOf(lab); if (i >= 0) c.splice(i, 1); else c.push(lab); page.cliToys = c; page.app.sfx.playClick(); }
         }
     }
 
     SCard {
+        app: page.app
         title: "Infinite Controls"; icon: "󰆾"
         TileGrid {
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰆾"; title: "Pan"; options: ["Anserin", "Custom"]; currentIndex: page.panModeIdx; onPicked: (i) => { TerminalAppearance.setInfiniteOption("panMode", page.keyModes[i]); page.app.sfx.playSwitch(); } }
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰁔"; title: "Go to window"; options: ["Anserin", "Custom"]; currentIndex: page.navModeIdx; onPicked: (i) => { TerminalAppearance.setInfiniteOption("navigateMode", page.keyModes[i]); page.app.sfx.playSwitch(); } }
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰁁"; title: "Move window"; options: ["Anserin", "Custom"]; currentIndex: page.moveModeIdx; onPicked: (i) => { TerminalAppearance.setInfiniteOption("moveMode", page.keyModes[i]); page.app.sfx.playSwitch(); } }
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰩨"; title: "Resize"; options: ["Anserin", "Custom"]; currentIndex: page.resizeModeIdx; onPicked: (i) => { TerminalAppearance.setInfiniteOption("resizeMode", page.keyModes[i]); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰆾"; title: "Pan"; options: ["Anserin", "Custom"]; currentIndex: page.panModeIdx; onPicked: (i) => { TerminalAppearance.setInfiniteOption("panMode", page.keyModes[i]); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰁔"; title: "Go to window"; options: ["Anserin", "Custom"]; currentIndex: page.navModeIdx; onPicked: (i) => { TerminalAppearance.setInfiniteOption("navigateMode", page.keyModes[i]); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰁁"; title: "Move window"; options: ["Anserin", "Custom"]; currentIndex: page.moveModeIdx; onPicked: (i) => { TerminalAppearance.setInfiniteOption("moveMode", page.keyModes[i]); page.app.sfx.playSwitch(); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰩨"; title: "Resize"; options: ["Anserin", "Custom"]; currentIndex: page.resizeModeIdx; onPicked: (i) => { TerminalAppearance.setInfiniteOption("resizeMode", page.keyModes[i]); page.app.sfx.playSwitch(); } }
         }
-        SShortcut { visible: page.panModeIdx === 1; width: parent.width; icon: "󰌌"; title: "Pan keys"; shortcut: page.inf.panKeys || ""; onRecorded: (c) => { TerminalAppearance.saveInfiniteKeys("panKeys", c); page.app.sfx.playLock(); } }
-        SShortcut { visible: page.navModeIdx === 1; width: parent.width; icon: "󰌌"; title: "Go to window keys"; shortcut: page.inf.navigateKeys || ""; onRecorded: (c) => { TerminalAppearance.saveInfiniteKeys("navigateKeys", c); page.app.sfx.playLock(); } }
-        SShortcut { visible: page.moveModeIdx === 1; width: parent.width; icon: "󰌌"; title: "Move window keys"; shortcut: page.inf.moveKeys || ""; onRecorded: (c) => { TerminalAppearance.saveInfiniteKeys("moveKeys", c); page.app.sfx.playLock(); } }
-        SShortcut { visible: page.resizeModeIdx === 1; width: parent.width; icon: "󰌌"; title: "Resize keys"; shortcut: page.inf.resizeKeys || ""; onRecorded: (c) => { TerminalAppearance.saveInfiniteKeys("resizeKeys", c); page.app.sfx.playLock(); } }
+        SShortcut { app: page.app; visible: page.panModeIdx === 1; width: parent.width; icon: "󰌌"; title: "Pan keys"; shortcut: page.inf.panKeys || ""; onRecorded: (c) => { TerminalAppearance.saveInfiniteKeys("panKeys", c); page.app.sfx.playLock(); } }
+        SShortcut { app: page.app; visible: page.navModeIdx === 1; width: parent.width; icon: "󰌌"; title: "Go to window keys"; shortcut: page.inf.navigateKeys || ""; onRecorded: (c) => { TerminalAppearance.saveInfiniteKeys("navigateKeys", c); page.app.sfx.playLock(); } }
+        SShortcut { app: page.app; visible: page.moveModeIdx === 1; width: parent.width; icon: "󰌌"; title: "Move window keys"; shortcut: page.inf.moveKeys || ""; onRecorded: (c) => { TerminalAppearance.saveInfiniteKeys("moveKeys", c); page.app.sfx.playLock(); } }
+        SShortcut { app: page.app; visible: page.resizeModeIdx === 1; width: parent.width; icon: "󰌌"; title: "Resize keys"; shortcut: page.inf.resizeKeys || ""; onRecorded: (c) => { TerminalAppearance.saveInfiniteKeys("resizeKeys", c); page.app.sfx.playLock(); } }
     }
 
     SCard {
+        app: page.app
         title: "Fastfetch"; icon: "󰒓"
         TileGrid {
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰆍"; title: "Auto Fastfetch"; geoShape: "star5"; checked: page.autoFastfetch; onToggled: (v) => { TerminalAppearance.setFastfetchOption("auto", v); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰈉"; title: "Hide ASCII / Pic"; geoShape: "cookie6"; checked: page.ffHideLogo; onToggled: (v) => { TerminalAppearance.setFastfetchOption("hideLogo", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰆍"; title: "Auto Fastfetch"; geoShape: "star5"; checked: page.autoFastfetch; onToggled: (v) => { TerminalAppearance.setFastfetchOption("auto", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰈉"; title: "Hide ASCII / Pic"; geoShape: "cookie6"; checked: page.ffHideLogo; onToggled: (v) => { TerminalAppearance.setFastfetchOption("hideLogo", v); page.app.sfx.playToggle(v); } }
         }
         TileGrid {
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰆍"; title: "Fastfetch logo"; options: ["Default", "ASCII", "Pic"]; currentIndex: page.ffModeIdx; enabled: !page.ffRandom; opacity: enabled ? 1.0 : 0.45; onPicked: (i) => { TerminalAppearance.setFastfetchOption("mode", page.ffModes[i]); page.app.sfx.playSwitch(); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰒟"; title: "Random"; geoShape: "softburst"; checked: page.ffRandom; onToggled: (v) => { TerminalAppearance.setFastfetchOption("random", v); page.app.sfx.playToggle(v); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰆍"; title: "Fastfetch logo"; options: ["Default", "ASCII", "Pic"]; currentIndex: page.ffModeIdx; enabled: !page.ffRandom; opacity: enabled ? 1.0 : 0.45; onPicked: (i) => { TerminalAppearance.setFastfetchOption("mode", page.ffModes[i]); page.app.sfx.playSwitch(); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰒟"; title: "Random"; geoShape: "softburst"; checked: page.ffRandom; onToggled: (v) => { TerminalAppearance.setFastfetchOption("random", v); page.app.sfx.playToggle(v); } }
         }
-        SChoice { visible: page.ffRandom; width: parent.width; icon: "󰒟"; title: "Random source"; options: ["ASCII", "Pic", "Both"]; currentIndex: page.ffRandomSrcIdx; onPicked: (i) => { TerminalAppearance.setFastfetchOption("randomMode", page.ffRandomSrcs[i]); page.app.sfx.playSwitch(); } }
+        SChoice { app: page.app; visible: page.ffRandom; width: parent.width; icon: "󰒟"; title: "Random source"; options: ["ASCII", "Pic", "Both"]; currentIndex: page.ffRandomSrcIdx; onPicked: (i) => { TerminalAppearance.setFastfetchOption("randomMode", page.ffRandomSrcs[i]); page.app.sfx.playSwitch(); } }
         SAction {
+            app: page.app
             visible: page.ffRandom || page.ffModeIdx > 0; width: parent.width; icon: "󰐕"; title: "Add ASCII / Pic"; actionText: "Open folder"
             onTriggered: {
                 page.app.sfx.playClick();

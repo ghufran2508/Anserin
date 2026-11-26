@@ -201,13 +201,11 @@ Item {
                 border.color: (root.isMediaActive && MprisController.isPlaying) ? (ThemeBackend.mauve || "#cba6f7") : (ThemeBackend.overlay0 || "#6c7086")
                 Behavior on border.color { ColorAnimation { duration: 500 } }
 
-                NumberAnimation on rotation {
-                    from: 0
-                    to: 360
-                    duration: 24000
-                    loops: Animation.Infinite
-                    running: true
-                    paused: !(root.isMediaActive && MprisController.isPlaying)
+                FrameAnimation {
+                    running: root.visible && root.isMediaActive && MprisController.isPlaying
+                    onTriggered: {
+                        vinylBase.rotation = (vinylBase.rotation + Math.min(frameTime, 0.1) * (360.0 / 24.0)) % 360.0;
+                    }
                 }
 
                 Item {

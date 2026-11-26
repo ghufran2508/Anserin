@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import "../../"
 import "../"
 import "glassNesting.js" as Nesting
@@ -45,6 +46,7 @@ Item {
     Component.onCompleted: {
         inheritedOwner = findInheritedOwner();
         nestLevel = (standalone || inheritedOwner !== null) ? 0 : Nesting.nestLevel(root, null, true);
+        if (active) triggerSettle();
     }
     readonly property bool transitioning: engine ? (engine.transitionProgress > 0.0 && engine.transitionProgress < 1.0) : false
     property int frame: 0
@@ -65,7 +67,10 @@ Item {
         return null;
     }
 
-    onParentChanged: inheritedOwner = findInheritedOwner()
+    onParentChanged: {
+        inheritedOwner = findInheritedOwner();
+        triggerSettle();
+    }
     readonly property var effectiveScreenOverride: screenOverride ? screenOverride : inheritedScreen
     readonly property bool snapshotMode: useSnapshot || inheritedOwner !== null
 
@@ -121,22 +126,58 @@ Item {
     onImageYChanged: refreshTexture()
     onImageScaleChanged: refreshTexture()
     onImageRotationChanged: refreshTexture()
-    onWidthChanged: refreshTexture()
-    onHeightChanged: refreshTexture()
+    onXChanged: triggerSettle()
+    onYChanged: triggerSettle()
+    onWidthChanged: {
+        refreshTexture();
+        triggerSettle();
+    }
+    onHeightChanged: {
+        refreshTexture();
+        triggerSettle();
+    }
+    onScaleChanged: triggerSettle()
+    onRotationChanged: triggerSettle()
     onNewSourceChanged: refreshTexture()
     onOldSourceChanged: refreshTexture()
-    onRevisionChanged: refreshTexture()
-    onConsumersChanged: refreshTexture()
+    onRevisionChanged: {
+        refreshTexture();
+        triggerSettle();
+    }
+    onConsumersChanged: {
+        refreshTexture();
+        if (consumers > 0) triggerSettle();
+    }
     onLiquidChanged: refreshTexture()
     onTintChanged: refreshTexture()
     onBlurStrengthChanged: refreshTexture()
 
     property var geoSig: [NaN, 0, 0, 0, 0, 0, 0, 0]
+    property bool _settling: false
+
+    Timer {
+        id: settleTimer
+        interval: 350
+        repeat: false
+        onTriggered: root._settling = false
+    }
+
+    function triggerSettle() {
+        if (!root.active) {
+            root._settling = false;
+            settleTimer.stop();
+            return;
+        }
+        root._settling = true;
+        settleTimer.restart();
+        root.refreshGeometry();
+        if (root.consumers > 0) root.frame++;
+    }
 
     function refreshGeometry() {
         const w = root.hostWindow;
         const scr = root.hostScreen;
-        if (!scr) return;
+        if (!scr) return false;
         let wx = 0;
         let wy = 0;
         if (w && w.anchors && !root.effectiveScreenOverride) {
@@ -152,12 +193,12 @@ Item {
         const p0 = root.mapFromItem(null, -wx, -wy);
         const px = root.mapFromItem(null, 1 - wx, -wy);
         const gs = root.geoSig;
-        if (p0.x === gs[0] && p0.y === gs[1] && px.x === gs[2] && px.y === gs[3] && scr.width === gs[4] && scr.height === gs[5] && root.width === gs[6] && root.height === gs[7]) return;
+        if (p0.x === gs[0] && p0.y === gs[1] && px.x === gs[2] && px.y === gs[3] && scr.width === gs[4] && scr.height === gs[5] && root.width === gs[6] && root.height === gs[7]) return false;
         gs[0] = p0.x; gs[1] = p0.y; gs[2] = px.x; gs[3] = px.y; gs[4] = scr.width; gs[5] = scr.height; gs[6] = root.width; gs[7] = root.height;
         const dx = px.x - p0.x;
         const dy = px.y - p0.y;
         const len = Math.sqrt(dx * dx + dy * dy);
-        if (!isFinite(len) || len <= 0) return;
+        if (!isFinite(len) || len <= 0) return false;
         root.imageX = p0.x;
         root.imageY = p0.y;
         root.imageScale = len;
@@ -171,18 +212,60 @@ Item {
         const y1 = Math.max(y0, Math.min(1, Math.max(p0.y, p1.y) / ih));
         if (x0 !== root.validRect.x || y0 !== root.validRect.y || x1 - x0 !== root.validRect.width || y1 - y0 !== root.validRect.height)
             root.validRect = Qt.rect(x0, y0, x1 - x0, y1 - y0);
+        return true;
     }
 
+    readonly property bool _isDesktopLayer: Boolean(root.hostWindow && root.hostWindow.WlrLayershell && root.hostWindow.WlrLayershell.layer === WlrLayer.Bottom)
+
     FrameAnimation {
-        running: root.active
+        running: root.active && (root.transitioning || root.videoMoving || root._settling || root.consumers > 0 || !root._isDesktopLayer)
         onTriggered: {
-            root.refreshGeometry();
+            const moved = root.refreshGeometry();
+            if (moved && root._settling) settleTimer.restart();
             if (root.consumers > 0) root.frame++;
         }
     }
 
+    Connections {
+        target: root.parent
+        ignoreUnknownSignals: true
+        function onXChanged() { root.triggerSettle(); }
+        function onYChanged() { root.triggerSettle(); }
+        function onWidthChanged() { root.triggerSettle(); }
+        function onHeightChanged() { root.triggerSettle(); }
+        function onScaleChanged() { root.triggerSettle(); }
+        function onRotationChanged() { root.triggerSettle(); }
+    }
+
+    Connections {
+        target: root.hostWindow
+        ignoreUnknownSignals: true
+        function onXChanged() { root.triggerSettle(); }
+        function onYChanged() { root.triggerSettle(); }
+        function onWidthChanged() { root.triggerSettle(); }
+        function onHeightChanged() { root.triggerSettle(); }
+        function onVisibleChanged() { if (root.active) root.triggerSettle(); }
+    }
+
+    readonly property string _marginsKey: root.hostWindow && root.hostWindow.margins
+        ? (root.hostWindow.margins.left + "," + root.hostWindow.margins.top + "," + root.hostWindow.margins.right + "," + root.hostWindow.margins.bottom)
+        : ""
+    on_MarginsKeyChanged: triggerSettle()
+
+    Connections {
+        target: root.hostScreen
+        ignoreUnknownSignals: true
+        function onWidthChanged() { root.triggerSettle(); }
+        function onHeightChanged() { root.triggerSettle(); }
+    }
+
     onActiveChanged: {
-        if (active) refreshGeometry();
+        if (active) {
+            triggerSettle();
+        } else {
+            _settling = false;
+            settleTimer.stop();
+        }
     }
 
     FileView {
@@ -358,6 +441,8 @@ Item {
     property real cursorY: height / 2
     Behavior on cursorX { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
     Behavior on cursorY { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    onCursorXChanged: if (root.active && root.consumers > 0) root.frame++
+    onCursorYChanged: if (root.active && root.consumers > 0) root.frame++
 
     Connections {
         target: pointer

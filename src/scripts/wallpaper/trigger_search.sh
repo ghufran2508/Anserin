@@ -16,8 +16,12 @@ echo 'stop' > "$RUN_DIR/ddg_search_control"
 mo_stop_tree "$QS_RUN_DIR/wallpaper-search.pid"
 sleep 0.2
 
-rm -rf "${SEARCH_DIR}"/* 2>/dev/null || true
-rm -f "${CACHE_DIR}/search_map.txt" 2>/dev/null || true
+CACHE_REAL=$(realpath -m -- "$QS_CACHE_DIR" 2>/dev/null || true)
+SEARCH_REAL=$(realpath -m -- "$SEARCH_DIR" 2>/dev/null || true)
+if [[ -n "$CACHE_REAL" && -n "$SEARCH_REAL" && "$SEARCH_REAL" == "$CACHE_REAL/"* && "$SEARCH_REAL" != "$CACHE_REAL" ]]; then
+    rm -rf -- "${SEARCH_REAL}"/* 2>/dev/null || true
+fi
+rm -f -- "${CACHE_DIR}/search_map.txt" 2>/dev/null || true
 
 echo "$SESSION" > "${CACHE_DIR}/current_search_session"
 echo 'run' > "$RUN_DIR/ddg_search_control"

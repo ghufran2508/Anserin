@@ -697,7 +697,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: ThemeBackend.clampedBorderRadius
-            color: Qt.alpha(ThemeBackend.crust, 0.55)
+            color: Qt.alpha(ThemeBackend.scrimColor, 0.55)
             opacity: ask.t
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: ask.q = null }
         }

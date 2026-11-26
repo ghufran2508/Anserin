@@ -7,7 +7,8 @@ Item {
     id: config
 
     readonly property string homeDir: Quickshell.env("HOME")
-    readonly property string userConfigDir: homeDir + "/.config/anserin"
+    readonly property string xdgConfigHome: (Quickshell.env("XDG_CONFIG_HOME") || (homeDir + "/.config")).replace(/\/+$/, "")
+    readonly property string userConfigDir: xdgConfigHome + "/anserin"
     readonly property string settingsJsonPath: Quickshell.env("QS_SETTINGS") ? Quickshell.env("QS_SETTINGS") : (userConfigDir + "/settings.json")
 
     property bool dataReady: false
@@ -191,6 +192,7 @@ Item {
         onFileChanged: reload()
 
         onLoaded: {
+            let parseOk = true;
             try {
                 let raw = typeof text === "function" ? text() : text;
                 if (typeof raw === "string") {
@@ -200,7 +202,7 @@ Item {
                         return;
                     }
 
-                    if (trimmed === config.lastWrittenContent.trim()) {
+                    if (trimmed === config.lastWrittenContent.trim() && config.lastWrittenContent !== "") {
                         config.dataReady = true;
                         return;
                     }
@@ -211,12 +213,18 @@ Item {
                                 config.rawSettings = parsed;
                                 config.settingsLoaded();
                             }
+                        } else {
+                            parseOk = false;
                         }
                     }
                 }
             } catch (e) {
+                parseOk = false;
+                console.warn("Config: failed to parse settings.json, preserving file on disk:", e);
             }
-            config.dataReady = true;
+            if (parseOk) {
+                config.dataReady = true;
+            }
         }
     }
 
@@ -227,6 +235,7 @@ Item {
     }
 
     Component.onDestruction: {
+        if (!dataReady || (pendingPayload === null && !isWriting)) return;
         let targetObj = pendingPayload !== null ? pendingPayload : rawSettings;
         let str = JSON.stringify(targetObj, null, 2);
         lastWrittenContent = str;

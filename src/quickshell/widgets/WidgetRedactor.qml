@@ -1218,7 +1218,7 @@ Scope {
                     // windows behind the desktop do not show through between the panels.
                     Rectangle {
                         anchors.fill: parent
-                        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, redactorMode.layoutP)
+                        color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, redactorMode.layoutP)
                     }
 
                     MouseArea {

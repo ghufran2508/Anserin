@@ -78,6 +78,16 @@ Item {
     WheelHandler {
         enabled: flick.interactive
         acceptedDevices: PointerDevice.Mouse
-        onWheel: (e) => flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, flick.contentX - e.angleDelta.y))
+        onWheel: (e) => {
+            const isHoriz = Math.abs(e.angleDelta.x) > Math.abs(e.angleDelta.y);
+            const hasShift = (e.modifiers & Qt.ShiftModifier) !== 0;
+            if (!hasShift && !isHoriz) {
+                e.accepted = false;
+                return;
+            }
+            const delta = isHoriz ? e.angleDelta.x : (e.angleDelta.y !== 0 ? e.angleDelta.y : e.angleDelta.x);
+            flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, flick.contentX - delta));
+            e.accepted = true;
+        }
     }
 }

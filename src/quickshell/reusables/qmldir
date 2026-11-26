@@ -23,7 +23,6 @@ Visualizer 1.0 media/Visualizer.qml
 Reserved 1.0 layout/Reserved.qml
 
 Dropdown 1.0 inputs/Dropdown.qml
-SuggestList 1.0 inputs/SuggestList.qml
 FilePicker 1.0 inputs/FilePicker.qml
 ImagePicker 1.0 inputs/ImagePicker.qml
 Input 1.0 inputs/Input.qml
@@ -50,7 +49,6 @@ GlassFillets 1.0 display/GlassFillets.qml
 
 ScreenEdgeTrigger 1.0 behavior/ScreenEdgeTrigger.qml
 SystemUsageCircle 1.0 display/SystemUsageCircle.qml
-TimeRangeSlider 1.0 inputs/TimeRangeSlider.qml
 MaterialDigitGrid 1.0 display/MaterialDigitGrid.qml
 
 SmartBar 1.0 smartbar/SmartBar.qml

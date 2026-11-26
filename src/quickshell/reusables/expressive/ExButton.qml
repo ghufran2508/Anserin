@@ -27,14 +27,13 @@ Item {
     readonly property bool on: (toggleable && checked) || selected
     readonly property real restR: (square !== on) ? s(spec[4]) : h / 2
     ExSpring { id: rad; token: "spatialFast"; eps: 0.05; target: ma.pressed ? root.s(root.spec[5]) : root.restR }
-    ExSpring { id: grow; token: "spatialFast"; eps: 0.05; target: root.extraWidth }
 
     readonly property color fill: variant === "filled" || on ? ThemeBackend.mauve
                                 : variant === "tonal" ? ThemeBackend.surface1 : "transparent"
     readonly property color ink: variant === "filled" || on ? ThemeBackend.crust : ThemeBackend.text
 
     implicitHeight: h
-    implicitWidth: Math.max(h, row.implicitWidth + s(spec[1]) * 2) + grow.value
+    implicitWidth: Math.max(h, row.implicitWidth + s(spec[1]) * 2) + root.extraWidth
     opacity: enabled ? 1 : 0.38
 
     Rectangle {

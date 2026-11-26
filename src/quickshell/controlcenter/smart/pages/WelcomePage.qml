@@ -25,12 +25,6 @@ Column {
     readonly property int diskPct: SystemInfo.diskTotalGb ? Math.round(100 * SystemInfo.diskUsedGb / SystemInfo.diskTotalGb) : 0
     readonly property string installedVer: Updates.localVersion || ""
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-
     component InfoTile: Rectangle {
         id: it
         property string icon: "󰌽"
@@ -118,6 +112,7 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "System"; icon: "󰌽"; statusText: page.osName.toUpperCase()
         RowLayout { width: parent.width; spacing: 8
             InfoTile { Layout.fillWidth: true; Layout.preferredWidth: 52; icon: "󰣇"; label: "OS Name"; val: page.osName; accentVal: true }
@@ -129,6 +124,7 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "Hardware"; icon: "󰍛"; statusText: page.hostName
         RowLayout { width: parent.width; spacing: 8
             InfoTile { Layout.fillWidth: true; Layout.preferredWidth: 56; icon: "󰌢"; label: "Device Name"; val: page.hostName }

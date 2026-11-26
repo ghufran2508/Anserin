@@ -27,7 +27,7 @@ Item {
                 size: root.size
                 variant: "tonal"
                 selected: root.selectable && index === root.current
-                extraWidth: bump.dw(index, root.model.length)
+                extraWidth: bump.dw(index, root.model ? root.model.length : 0)
                 onPressedChanged: if (pressed) bump.bump(index)
                 onClicked: { if (root.selectable) root.current = index; root.activated(index); }
             }

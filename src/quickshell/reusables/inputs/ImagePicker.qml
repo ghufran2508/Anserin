@@ -78,7 +78,7 @@ FilePicker {
                         var ctx = getContext("2d");
                         ctx.reset();
                         if (width <= 0 || height <= 0) return;
-                        ctx.fillStyle = Qt.alpha(ThemeBackend.crust, 0.7);
+                        ctx.fillStyle = Qt.alpha(ThemeBackend.scrimColor, 0.7);
                         ctx.fillRect(0, 0, width, height);
                         ctx.globalCompositeOperation = "destination-out";
                         ctx.beginPath();

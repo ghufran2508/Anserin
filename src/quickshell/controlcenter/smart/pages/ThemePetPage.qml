@@ -12,19 +12,8 @@ Column {
     readonly property int petKind: Config.getSetting("theme.pet", "cat") === "duck" ? 1 : 0
     readonly property bool petEnabled: Config.getSetting("theme.petMode", false) === true
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-
     SCard {
+        app: page.app
         title: "Pet"; icon: "\u{F03E9}"; statusText: page.petKind === 1 ? "DUCK" : "CAT"
         RowLayout {
             width: parent.width; spacing: 10
@@ -94,6 +83,7 @@ Column {
             }
         }
         SToggle {
+            app: page.app
             visible: page.petKind === 1; width: parent.width
             icon: "\u{F03E9}"; title: "Desktop pet"; geoShape: "cookie6"
             checked: page.petEnabled

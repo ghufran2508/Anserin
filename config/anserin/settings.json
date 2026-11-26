@@ -33,14 +33,6 @@
     "position": "center",
     "width": 755
   },
-  "quickactions": {
-    "modules": {
-      "left": ["launcher", "system", "timer", "screenshot"],
-      "bottom": [],
-      "right": [],
-      "top": []
-    }
-  },
   "syspanel": {
     "clipExpandProgress": 0,
     "clipExpanded": false,
@@ -132,19 +124,14 @@
     }
   },
   "notifications": {
-    "dnd": true,
+    "dnd": false,
     "position": "top right",
     "sound": true,
     "soundFile": ""
   },
   "display": {
     "settingsStyle": "anserin",
-    "monitors": {
-      "eDP-1": {
-        "enabled": false,
-        "scale": 1
-      }
-    }
+    "monitors": {}
   },
   "fastfetch": {
     "mode": "ascii",

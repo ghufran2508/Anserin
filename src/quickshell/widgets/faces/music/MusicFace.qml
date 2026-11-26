@@ -245,7 +245,8 @@ Item {
 
                     SequentialAnimation {
                         loops: Animation.Infinite
-                        running: titleTextMain.implicitWidth > titleClip.width
+                        running: root.visible && titleTextMain.implicitWidth > titleClip.width
+                        onRunningChanged: if (!running) titleClip.scrollProgress = 0.0
 
                         PauseAnimation { duration: 3000 }
                         NumberAnimation {

@@ -47,7 +47,10 @@ Item {
     property color maroon: "#eba0ac"
     property color teal: "#94e2d5"
 
-    property string configPath: Quickshell.env("QS_COLORS_JSON") ?? "~/.local/state/anserin/qs_colors.json"
+    readonly property bool isLightTheme: (0.299 * base.r + 0.587 * base.g + 0.114 * base.b) > 0.5
+    readonly property color scrimColor: isLightTheme ? "#0d1018" : crust
+
+    property string configPath: Quickshell.env("QS_COLORS_JSON") || ((typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")) + "/anserin")) + "/qs_colors.json")
     property string matugenConfigPath: (typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("HOME") ?? "") + "/.local/state/anserin")) + "/qs_matugen_colors.json"
 
     property bool _readInProgress: false

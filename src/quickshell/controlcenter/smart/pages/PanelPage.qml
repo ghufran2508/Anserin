@@ -131,46 +131,18 @@ Column {
         property var barWindow: ({ s: v => Scaler.s(v), visible: page.visible })
     }
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SSlider: SmartSliderTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; accent: page.app.cAccent; accent2: page.app.cAccent2
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        active: visible; onStepped: page.app.sfx.playTick(); onLockedFull: page.app.sfx.playLock()
-    }
-    component SChoice: SmartChoiceTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SStepper: SmartStepperTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
-
     SCard {
+        app: page.app
         title: "Edge panels"; icon: "󰕮"; statusText: page.panelAutoHide ? "AUTO-HIDE" : "PINNED"
         TileGrid {
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘓"; title: "Auto-hide"; geoShape: "heptagon"; checked: page.panelAutoHide; onToggled: (v) => { Config.setSetting("controlcenter.autohide", v); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰕰"; title: "Workspace only"; geoShape: "cookie4"; checked: page.panelWsOnly; onToggled: (v) => { Config.setSetting("panel.workspaceOnly", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘓"; title: "Auto-hide"; geoShape: "heptagon"; checked: page.panelAutoHide; onToggled: (v) => { Config.setSetting("controlcenter.autohide", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰕰"; title: "Workspace only"; geoShape: "cookie4"; checked: page.panelWsOnly; onToggled: (v) => { Config.setSetting("panel.workspaceOnly", v); page.app.sfx.playToggle(v); } }
         }
-        SSlider { icon: "󰔛"; title: "Hide delay"; value: page.panelDelayFrac; valueText: Math.round((300 + page.panelDelayFrac * 4700) / 100) * 100 + " ms"; onMoved: (v) => page.panelDelayFrac = v }
+        SSlider { app: page.app; icon: "󰔛"; title: "Hide delay"; value: page.panelDelayFrac; valueText: Math.round((300 + page.panelDelayFrac * 4700) / 100) * 100 + " ms"; onMoved: (v) => page.panelDelayFrac = v }
     }
 
     SCard {
+        app: page.app
         title: "Workspaces"; icon: "󰮯"
         ModuleStyleCards {
             width: parent.width
@@ -183,13 +155,14 @@ Column {
             onPicked: (id) => { page.writeBar({ workspacesStyle: id }, ["sideWorkspacesStyle"]); page.app.sfx.playSwitch(); }
         }
         TileGrid {
-            SStepper { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰮯"; title: "Workspace count"; value: page.wsCount; from: 2; to: 10; step: 1; onChanged: (v) => { page.writeBar({ workspaceCount: Math.round(v) }, ["sideWorkspaceCount"]); page.app.sfx.playStepper(); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰈈"; title: "Hide empty"; geoShape: "triangle"; checked: page.wsHideEmpty; onToggled: (v) => { page.writeBar({ hideEmptyWorkspaces: v }, ["sideHideEmptyWorkspaces"]); page.app.sfx.playToggle(v); } }
+            SStepper { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰮯"; title: "Workspace count"; value: page.wsCount; from: 2; to: 10; step: 1; onChanged: (v) => { page.writeBar({ workspaceCount: Math.round(v) }, ["sideWorkspaceCount"]); page.app.sfx.playStepper(); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰈈"; title: "Hide empty"; geoShape: "triangle"; checked: page.wsHideEmpty; onToggled: (v) => { page.writeBar({ hideEmptyWorkspaces: v }, ["sideHideEmptyWorkspaces"]); page.app.sfx.playToggle(v); } }
         }
-        SStepper { visible: page.wsHideEmpty; width: parent.width; icon: "󰮯"; title: "Maximum visible workspaces"; value: page.wsVisLimit; from: 1; to: 10; step: 1; onChanged: (v) => { page.writeBar({ workspaceVisibleLimit: Math.round(v) }); page.app.sfx.playStepper(); } }
+        SStepper { app: page.app; visible: page.wsHideEmpty; width: parent.width; icon: "󰮯"; title: "Maximum visible workspaces"; value: page.wsVisLimit; from: 1; to: 10; step: 1; onChanged: (v) => { page.writeBar({ workspaceVisibleLimit: Math.round(v) }); page.app.sfx.playStepper(); } }
     }
 
     SCard {
+        app: page.app
         title: "Music"; icon: "󰎈"
         Rectangle {
             id: musicBox
@@ -204,7 +177,7 @@ Column {
                 onLoaded: if (item) item.module = page.musicPreviewModule
             }
         }
-        SToggle { width: parent.width; icon: "󰀥"; title: "Spinning record"; geoShape: "clover4"; checked: page.musicSpinRecord; onToggled: (v) => { Config.setSetting("bar.musicSpinningRecord", v); page.app.sfx.playToggle(v); } }
+        SToggle { app: page.app; width: parent.width; icon: "󰀥"; title: "Spinning record"; geoShape: "clover4"; checked: page.musicSpinRecord; onToggled: (v) => { Config.setSetting("bar.musicSpinningRecord", v); page.app.sfx.playToggle(v); } }
         Rectangle {
             id: musicBarPreviewBox
             width: parent.width; height: 76; radius: 14; color: page.app.cTile; clip: true
@@ -224,11 +197,13 @@ Column {
             }
         }
         SToggle {
+            app: page.app
             width: parent.width; icon: "󰲸"; title: "Music bar"; geoShape: "pentagon"
             checked: page.musicBarEnabled
             onToggled: (v) => { Config.setSetting("panel.musicBar.enabled", v); page.app.sfx.playToggle(v); }
         }
         SChoice {
+            app: page.app
             visible: page.musicBarEnabled
             width: parent.width; icon: "󰆾"; title: "Music bar position"
             options: ["Top", "Bottom"]
@@ -238,9 +213,11 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "Time & Date"; icon: "󰥔"
-        SToggle { width: parent.width; icon: "󰃭"; title: "Show Date"; geoShape: "star6"; checked: page.showDate; onToggled: (v) => { page.writeBar({ timeShowDate: v }, ["showDate", "sideTimeShowDate"]); page.app.sfx.playToggle(v); } }
+        SToggle { app: page.app; width: parent.width; icon: "󰃭"; title: "Show Date"; geoShape: "star6"; checked: page.showDate; onToggled: (v) => { page.writeBar({ timeShowDate: v }, ["showDate", "sideTimeShowDate"]); page.app.sfx.playToggle(v); } }
         SChoice {
+            app: page.app
             width: parent.width; icon: "󰅐"; title: "Time Format"; multi: true
             options: ["HH", "MM", "SS", "AP"]; selectedList: page.timeFmtParts
             onMultiToggled: (lab) => { page.toggleTimePart(lab); page.app.sfx.playClick(); }
@@ -258,10 +235,11 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "Network"; icon: "󰤨"
         TileGrid {
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰤨"; title: "Show Icon"; geoShape: "octagon"; checked: page.wifiShowIcon; onToggled: (v) => { if (!v && !page.wifiShowName) return; page.writeBar({ wifiShowIcon: v }); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰤥"; title: "Show Name"; geoShape: "teardrop"; checked: page.wifiShowName; onToggled: (v) => { if (!v && !page.wifiShowIcon) return; page.writeBar({ wifiShowName: v }); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰤨"; title: "Show Icon"; geoShape: "octagon"; checked: page.wifiShowIcon; onToggled: (v) => { if (!v && !page.wifiShowName) return; page.writeBar({ wifiShowIcon: v }); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰤥"; title: "Show Name"; geoShape: "teardrop"; checked: page.wifiShowName; onToggled: (v) => { if (!v && !page.wifiShowIcon) return; page.writeBar({ wifiShowName: v }); page.app.sfx.playToggle(v); } }
         }
         ModuleStyleCards {
             width: parent.width

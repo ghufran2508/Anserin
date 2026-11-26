@@ -9,46 +9,6 @@ ShellRoot {
     readonly property bool performanceMode: !!(Config.getSetting("general", {}).performance)
     readonly property bool dockEnabled: Config.getSetting("dock", {}).enabled !== false
 
-    // Lazy overlay host: mounts heavy full-screen PanelWindows only while open + a short grace period for close
-    // animations and rapid re-opens, then destroys them and trims freed heap pages back to the OS.
-    component LazyOverlay: Item {
-        id: host
-        property bool wantOpen: false
-        property string sourceUrl: ""
-        property int graceMs: 1500
-        property bool keepAlive: false
-        Component.onCompleted: if (wantOpen) keepAlive = true
-
-        onWantOpenChanged: {
-            if (wantOpen) {
-                unloadTimer.stop();
-                keepAlive = true;
-            } else if (keepAlive) {
-                unloadTimer.restart();
-            }
-        }
-
-        Timer {
-            id: unloadTimer
-            interval: host.graceMs
-            repeat: false
-            onTriggered: {
-                if (!host.wantOpen) {
-                    host.keepAlive = false;
-                    Qt.callLater(function() {
-                        gc();
-                        if (typeof Sounds !== "undefined") Sounds.trimMemory();
-                    });
-                }
-            }
-        }
-
-        Loader {
-            active: host.wantOpen || host.keepAlive
-            source: active ? host.sourceUrl : ""
-        }
-    }
-
     Connections {
         target: Quickshell
         function onReloadCompleted() { Quickshell.inhibitReloadPopup() }
@@ -105,7 +65,12 @@ ShellRoot {
 
             function toggle(img: string, editMode: string, audioPrefs: string, cGeom: string, cGeomVideo: string, cMode: string, cBackend: string, targetMon: string): void {
                 if (screenshotLoader.item && screenshotLoader.item.isActive) {
-                    if (img && img !== "") Quickshell.execDetached(["bash", "-c", "rm -f " + img]);
+                    if (img && img.startsWith("/") && img.indexOf("..") === -1
+                        && ((Caching.runDir && img.startsWith(Caching.runDir + "/"))
+                            || (Caching.cacheDir && img.startsWith(Caching.cacheDir + "/"))
+                            || img.startsWith("/tmp/"))) {
+                        Quickshell.execDetached(["rm", "-f", "--", img]);
+                    }
                     screenshotLoader.item.deactivate();
                 } else {
                     screenshotHost.dispatchActivate(img, editMode, audioPrefs, cGeom, cGeomVideo, cMode, cBackend, targetMon);

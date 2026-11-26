@@ -46,7 +46,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.35)
+            color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.35)
         }
 
         Item {

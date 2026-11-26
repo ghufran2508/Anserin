@@ -296,13 +296,16 @@ gammarelay_auto_loop() {
     local lat="$3"
     local lon="$4"
 
+    set +e
     while :; do
         local path
         path="$(object_path "$output")"
         if [[ "$path" == "/" ]] || output_exists "$path"; then
             local temp
             temp="$(calculate_solar_temp "$lat" "$lon" "$night_temp" "$DAY_TEMP")"
-            set_property_safe "$path" Temperature q "$temp"
+            if [[ -n "$temp" ]]; then
+                set_property_safe "$path" Temperature q "$temp" || true
+            fi
         fi
         sleep "$UPDATE_INTERVAL"
     done
@@ -341,7 +344,9 @@ gammarelay_set_auto() {
     local pidfile="$PIDDIR/auto-$(pid_key "$output").pid"
 
     log "Starting auto-schedule loop for $output (night_temp=$temp lat=$lat lon=$lon current=$current_auto_temp)."
-    nohup bash -c "calculate_solar_temp() { $(declare -f calculate_solar_temp); calculate_solar_temp \"\$@\"; }; set_property_safe() { $(declare -f set_property_safe); set_property_safe \"\$@\"; }; output_exists() { $(declare -f output_exists); output_exists \"\$@\"; }; sanitize_output() { $(declare -f sanitize_output); sanitize_output \"\$@\"; }; object_path() { $(declare -f object_path); object_path \"\$@\"; }; UPDATE_INTERVAL=$UPDATE_INTERVAL; DAY_TEMP=$DAY_TEMP; $(declare -f gammarelay_auto_loop); gammarelay_auto_loop '$output' '$temp' '$lat' '$lon'" </dev/null >/dev/null 2>&1 &
+    local self_path
+    self_path="$(realpath "${BASH_SOURCE[0]}")"
+    nohup bash "$self_path" _auto-loop "$output" "$temp" "$lat" "$lon" </dev/null >/dev/null 2>&1 &
     local loop_pid=$!
     mo_pid_write "$pidfile" "$loop_pid"
     disown "$loop_pid" 2>/dev/null || true
@@ -455,6 +460,10 @@ case "$CMD" in
     status)
         output="${1:-}"
         gammarelay_status "$output"
+        ;;
+    _auto-loop)
+        [[ $# -ge 4 ]] || exit 1
+        gammarelay_auto_loop "$1" "$2" "$3" "$4"
         ;;
     *)
         usage

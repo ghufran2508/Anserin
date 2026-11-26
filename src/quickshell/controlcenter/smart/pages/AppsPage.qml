@@ -29,9 +29,9 @@ Column {
         return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
     }
 
-    readonly property var dockApps: (Array.isArray(ds.apps) ? ds.apps : []).map(x => ({ name: x.name || x.desktop_id || "App", icon: "󰀻", iconUrl: iconUrlOf(x.icon) }))
+    readonly property var dockApps: ((ds.apps && ds.apps.length !== undefined) ? ds.apps : []).map(x => ({ name: x.name || x.desktop_id || "App", icon: "󰀻", iconUrl: iconUrlOf(x.icon) }))
     function removeDockApp(i) {
-        const list = (Array.isArray(ds.apps) ? ds.apps : []).slice();
+        const list = ((ds.apps && ds.apps.length !== undefined) ? ds.apps : []).slice();
         if (i >= 0 && i < list.length) { list.splice(i, 1); setDock("apps", list); }
     }
 
@@ -68,43 +68,6 @@ Column {
             Config.setSetting("dock", Object.assign(cur, next));
         }
     }
-
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SSlider: SmartSliderTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; accent: page.app.cAccent; accent2: page.app.cAccent2
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        active: visible; onStepped: page.app.sfx.playTick(); onLockedFull: page.app.sfx.playLock()
-    }
-    component SStepper: SmartStepperTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SShortcut: SmartShortcutTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        onListeningChanged: if (page.app) page.app.shortcutListening = listening
-    }
-    component SAction: SmartActionTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
 
     // Clean 4-slot (2x2) interactive Dock position picker matching PositionGrid6's exact visual language (zero blank holes!)
     component PositionGrid4: Rectangle {
@@ -182,6 +145,7 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "Dock"; icon: "󰅀"; statusText: page.dockEnabled ? "ENABLED" : "OFF"
 
         // Live Hover-Magnifying Dock Preview
@@ -260,7 +224,7 @@ Column {
             }
         }
 
-        SToggle { width: parent.width; icon: "󰅀"; title: "Enable dock"; geoShape: "clover4"; checked: page.dockEnabled; onToggled: (v) => { page.setDock("enabled", v); page.app.sfx.playToggle(v); } }
+        SToggle { app: page.app; width: parent.width; icon: "󰅀"; title: "Enable dock"; geoShape: "clover4"; checked: page.dockEnabled; onToggled: (v) => { page.setDock("enabled", v); page.app.sfx.playToggle(v); } }
 
         Column {
             visible: page.dockEnabled; width: parent.width; spacing: 9
@@ -276,37 +240,76 @@ Column {
                 onPicked: (idx) => { page.setDock("position", page.dockPositions[idx]); page.app.sfx.playSwitch(); }
             }
             TileGrid {
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰹤"; title: "On top of windows"; geoShape: "pentagon"; checked: page.d("onTop"); onToggled: (v) => { page.setDock("onTop", v); page.app.sfx.playToggle(v); } }
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉈"; title: "Floating dock"; geoShape: "diamond"; checked: page.d("floating"); onToggled: (v) => { page.setDock("floating", v); page.app.sfx.playToggle(v); } }
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖲"; title: "Exclusive mode"; geoShape: "arch"; checked: page.d("exclusive"); onToggled: (v) => { page.setDock("exclusive", v); page.app.sfx.playToggle(v); } }
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰜤"; title: "Override bounds"; geoShape: "shield"; checked: page.d("overrideBoundsCorrection"); onToggled: (v) => { page.setDock("overrideBoundsCorrection", v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰹤"; title: "On top of windows"; geoShape: "pentagon"; checked: page.d("onTop"); onToggled: (v) => { page.setDock("onTop", v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉈"; title: "Floating dock"; geoShape: "diamond"; checked: page.d("floating"); onToggled: (v) => { page.setDock("floating", v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖲"; title: "Exclusive mode"; geoShape: "arch"; checked: page.d("exclusive"); onToggled: (v) => { page.setDock("exclusive", v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰜤"; title: "Override bounds"; geoShape: "shield"; checked: page.d("overrideBoundsCorrection"); onToggled: (v) => { page.setDock("overrideBoundsCorrection", v); page.app.sfx.playToggle(v); } }
             }
-            SSlider { icon: "󰂵"; title: "Dock opacity"; value: page.dockOpacityFrac; valueText: Math.round(page.dockOpacityFrac * 100) + "%"; onMoved: (v) => page.dockOpacityFrac = v }
-            SSlider { icon: "󰘖"; title: "Element size"; value: page.dockSizeFrac; valueText: Math.round(32 + page.dockSizeFrac * 40) + " px"; onMoved: (v) => page.dockSizeFrac = v }
-            SSlider { icon: "󰍔"; title: "Hover scale effect"; value: page.dockHoverScaleFrac; valueText: Math.round(100 + page.dockHoverScaleFrac * 60) + "%"; onMoved: (v) => page.dockHoverScaleFrac = v }
+            SSlider { app: page.app; icon: "󰂵"; title: "Dock opacity"; value: page.dockOpacityFrac; valueText: Math.round(page.dockOpacityFrac * 100) + "%"; onMoved: (v) => page.dockOpacityFrac = v }
+            SSlider { app: page.app; icon: "󰘖"; title: "Element size"; value: page.dockSizeFrac; valueText: Math.round(32 + page.dockSizeFrac * 40) + " px"; onMoved: (v) => page.dockSizeFrac = v }
+            SSlider { app: page.app; icon: "󰍔"; title: "Hover scale effect"; value: page.dockHoverScaleFrac; valueText: Math.round(100 + page.dockHoverScaleFrac * 60) + "%"; onMoved: (v) => page.dockHoverScaleFrac = v }
             TileGrid {
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘚"; title: "Scale nearest"; geoShape: "flower5"; checked: page.d("cascadeScale"); onToggled: (v) => { page.setDock("cascadeScale", v); page.app.sfx.playToggle(v); } }
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰒥"; title: "Element scrolling"; geoShape: "hexagon"; checked: page.d("enableScrolling"); onToggled: (v) => { page.setDock("enableScrolling", v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘚"; title: "Scale nearest"; geoShape: "flower5"; checked: page.d("cascadeScale"); onToggled: (v) => { page.setDock("cascadeScale", v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰒥"; title: "Element scrolling"; geoShape: "hexagon"; checked: page.d("enableScrolling"); onToggled: (v) => { page.setDock("enableScrolling", v); page.app.sfx.playToggle(v); } }
             }
-            SStepper { visible: page.d("enableScrolling"); width: parent.width; icon: "󰅫"; title: "Visible elements"; value: page.d("visibleElements"); from: 1; to: 20; step: 1; onChanged: (v) => { page.setDock("visibleElements", Math.round(v)); page.app.sfx.playStepper(); } }
+            SStepper { app: page.app; visible: page.d("enableScrolling"); width: parent.width; icon: "󰅫"; title: "Visible elements"; value: page.d("visibleElements"); from: 1; to: 20; step: 1; onChanged: (v) => { page.setDock("visibleElements", Math.round(v)); page.app.sfx.playStepper(); } }
             TileGrid {
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󱂬"; title: "Smart auto-hide"; geoShape: "cookie12"; checked: page.d("smartAutohide"); onToggled: (v) => { page.setDock("smartAutohide", v); page.app.sfx.playToggle(v); } }
-                SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘓"; title: "Auto-hide"; geoShape: "star5"; checked: page.d("autohide"); onToggled: (v) => { page.setDock("autohide", v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󱂬"; title: "Smart auto-hide"; geoShape: "cookie12"; checked: page.d("smartAutohide"); onToggled: (v) => { page.setDock("smartAutohide", v); page.app.sfx.playToggle(v); } }
+                SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘓"; title: "Auto-hide"; geoShape: "star5"; checked: page.d("autohide"); onToggled: (v) => { page.setDock("autohide", v); page.app.sfx.playToggle(v); } }
             }
-            SSlider { visible: page.d("autohide") || page.d("smartAutohide"); icon: "󰔛"; title: "Auto-hide delay"; value: page.dockTimeoutFrac; valueText: Math.round((250 + page.dockTimeoutFrac * 4750) / 50) * 50 + " ms"; onMoved: (v) => page.dockTimeoutFrac = v }
+            SSlider { app: page.app; visible: page.d("autohide") || page.d("smartAutohide"); icon: "󰔛"; title: "Auto-hide delay"; value: page.dockTimeoutFrac; valueText: Math.round((250 + page.dockTimeoutFrac * 4750) / 50) * 50 + " ms"; onMoved: (v) => page.dockTimeoutFrac = v }
         }
     }
 
     // Stage Dock (macOS Stage Manager-style tilted left strip, global across workspaces via special:anserin-stage)
     SCard {
-        title: "Stage Dock"; icon: "󰖯"; statusText: StageDockManager.enabled ? (StageDockManager.stagedWindows.length > 0 ? (StageDockManager.stagedWindows.length + " PARKED") : "ACTIVE") : "OFF"
+        app: page.app
+        title: "Stage Dock"; icon: "󰖯"
+        statusText: StageDockManager.pausedByPerformance
+            ? "PAUSED"
+            : (StageDockManager.enabled ? (StageDockManager.stagedWindows.length > 0 ? (StageDockManager.stagedWindows.length + " PARKED") : "ACTIVE") : "OFF")
 
         SToggle {
+            app: page.app
             width: parent.width; icon: "󰖯"; title: "Enable Stage Dock"; geoShape: "cookie12"
-            checked: StageDockManager.enabled
+            enabled: !StageDockManager.pausedByPerformance
+            opacity: StageDockManager.pausedByPerformance ? 0.52 : 1.0
+            checked: StageDockManager.configuredEnabled
             onToggled: (v) => {
+                if (StageDockManager.pausedByPerformance) return;
                 StageDockManager.setOption("enabled", v);
                 page.app.sfx.playToggle(v);
+            }
+        }
+
+        Rectangle {
+            visible: StageDockManager.pausedByPerformance
+            width: parent.width
+            height: perfPauseRow.implicitHeight + 14
+            radius: Math.max(10, page.app.cornerRadius - 3)
+            color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.13)
+            border.width: 1
+            border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.34)
+            Row {
+                id: perfPauseRow
+                anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 10
+                spacing: 8
+                Text {
+                    text: "󰏤"
+                    font.family: page.app.iconFont
+                    font.pixelSize: 13
+                    color: page.app.cAccent
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    width: parent.width - 24
+                    text: "Paused while Performance mode is on."
+                    font.family: page.app.uiFont
+                    font.pixelSize: 10
+                    color: page.app.cSub
+                    wrapMode: Text.WordWrap
+                }
             }
         }
 
@@ -317,6 +320,7 @@ Column {
 
             TileGrid {
                 SToggle {
+                    app: page.app
                     Layout.fillWidth: true; Layout.preferredWidth: 1
                     icon: "󰐃"; title: "Pin strip on screen"; geoShape: "clover4"
                     checked: StageDockManager.pinned
@@ -326,6 +330,7 @@ Column {
                     }
                 }
                 SToggle {
+                    app: page.app
                     Layout.fillWidth: true; Layout.preferredWidth: 1
                     icon: "󰐊"; title: "Live previews"; geoShape: "star5"
                     checked: StageDockManager.liveMode
@@ -367,6 +372,7 @@ Column {
             }
 
             SShortcut {
+                app: page.app
                 width: parent.width
                 icon: "󰌌"
                 title: "Park active window"

@@ -821,7 +821,7 @@ Item {
         property real cy: 0
         property bool pulse: false
         property real breath: 0
-        SequentialAnimation on breath { running: dot.pulse; loops: Animation.Infinite
+        SequentialAnimation on breath { running: dot.pulse && page.visible; loops: Animation.Infinite
             NumberAnimation { to: 1; duration: 500; easing.type: Easing.InOutSine } NumberAnimation { to: 0; duration: 500; easing.type: Easing.InOutSine } }
         x: cx; y: cy
         Rectangle { readonly property real s: 16 + 6 * dot.breath; x: -s / 2; y: -s / 2; width: s; height: s; radius: s / 2; color: Qt.alpha(dot.color, 0.25) }
@@ -1226,7 +1226,7 @@ Item {
             width: bub.width + 2 * grow; height: width; radius: width / 2
             color: "transparent"; border.width: 2; border.color: shell.cHot
             opacity: 0.6 * (1 - grow / 18)
-            NumberAnimation on grow { running: bub.hot; from: 0; to: 18; duration: 1600; loops: Animation.Infinite; easing.type: Easing.OutCubic }
+            NumberAnimation on grow { running: bub.hot && page.visible; from: 0; to: 18; duration: 1600; loops: Animation.Infinite; easing.type: Easing.OutCubic }
         }
         // an open app: a soft white halo round it
         Rectangle {

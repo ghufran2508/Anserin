@@ -57,13 +57,14 @@ Item {
     // sin(phase * mult) with mult 1.0, 2.2 and their halves repeats every 20 pi,
     // so the phase loops over 10 cycles without a jump.
     property real phase: 0
-    NumberAnimation on phase {
-        running: bar.active
-        paused: running && !(bar.playing || bar.ampFactor > 0.001)
-        from: 0
-        to: Math.PI * 20
-        duration: bar.cycleMs * 10
-        loops: Animation.Infinite
+    readonly property bool _animatingWave: bar.active && (bar.playing || bar.ampFactor > 0.001)
+    FrameAnimation {
+        running: bar._animatingWave
+        onTriggered: {
+            const dt = Math.min(frameTime, 0.1);
+            const rate = (Math.PI * 2) / Math.max(100, bar.cycleMs);
+            bar.phase = (bar.phase + dt * 1000 * rate) % (Math.PI * 20);
+        }
     }
 
     property real startTaperMax: height < 30 ? 32 : bar.s(64)

@@ -77,7 +77,6 @@ Added since the fork:
 - The duck, a desktop pet.
 - The Simple lock screen.
 - Terminal looks, Scrollable Tiling and shell prompt styles.
-- The Bar editor and the Edge bar style.
 - Location from nearby Wi-Fi, a YouTube widget and a file manager choice.
 - The installer, uninstaller and `anserin -up`.
 

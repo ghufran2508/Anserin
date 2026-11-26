@@ -172,7 +172,7 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55)
+            color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.55)
             opacity: win.shown
             // a click on the background puts the star down
             MouseArea { anchors.fill: parent; enabled: win.starMode; onClicked: win.starMode = false }

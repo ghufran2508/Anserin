@@ -137,10 +137,12 @@ Rectangle {
 
     Timer {
         interval: 10000
-        running: true
+        running: typeRoot.visible
         repeat: true
         onTriggered: updateTimeText()
     }
+
+    onVisibleChanged: if (visible) updateTimeText()
 
     onTimestampChanged: updateTimeText()
     // Liquid Glass: a ripple runs through the card glass as it arrives
@@ -462,7 +464,7 @@ Rectangle {
             property real pulseFactor: 1.0
             SequentialAnimation on pulseFactor {
                 id: pulseAnim
-                running: typeRoot.urgency === 2
+                running: typeRoot.visible && typeRoot.urgency === 2
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.40; duration: 1800; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 1.0; duration: 1800; easing.type: Easing.InOutSine }

@@ -47,7 +47,7 @@ Item {
     property real dragWidth: 96
     property real dragHeight: 24
 
-    property color baseColor: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.75)
+    property color baseColor: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.75)
     property color borderColor: ThemeBackend.surface0
     property color guideColor: ThemeBackend.mauve
     property real cornerRadius: ThemeBackend.borderRadius
@@ -149,7 +149,7 @@ Item {
                 property vector2d itemSize: Qt.vector2d(width, height)
                 property real stepSize: root.s(16)
                 property real lineWidth: 1.0
-                property color lineColor: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                property color lineColor: ThemeBackend.isLightTheme ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
 
                 fragmentShader: "file://" + Caching.anserinDir + "/assets/shaders/ui/grid_pattern.frag.qsb"
             }

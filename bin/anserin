@@ -287,7 +287,10 @@ for s in "${ALLOWED_SCRIPTS[@]}"; do
     fi
 done
 
-SCRIPT_PATH="$ANSERIN_DIR/scripts/${COMMAND}.sh"
+case "$COMMAND" in
+    exit) SCRIPT_PATH="$ANSERIN_DIR/scripts/system/exit.sh" ;;
+    *)    SCRIPT_PATH="$ANSERIN_DIR/scripts/${COMMAND}.sh" ;;
+esac
 
 if [ "$IS_ALLOWED" = true ] && [ -f "$SCRIPT_PATH" ]; then
     shift

@@ -86,7 +86,7 @@ Item {
     Timer {
         id: clockTimer
         interval: Math.max(20, 1000 - (new Date()).getMilliseconds())
-        running: true
+        running: root.visible
         repeat: true
         onTriggered: {
             var now = new Date();
@@ -100,13 +100,22 @@ Item {
         }
     }
 
-    Component.onCompleted: {
+    function syncNow() {
         var now = new Date();
         root.currentTime = now;
         root.lastSecond = now.getSeconds();
+        if (morphAnim.running) morphAnim.stop();
         root.secondHeadAngle = root.lastSecond * 6;
         root.secondTailAngle = root.secondHeadAngle;
+        clockTimer.interval = Math.max(20, 1000 - now.getMilliseconds());
     }
+
+    onVisibleChanged: {
+        if (visible) syncNow();
+        else if (morphAnim.running) morphAnim.stop();
+    }
+
+    Component.onCompleted: syncNow()
 
     function resolveColor(token, fallback) {
         if (ThemeBackend.matugenColors) {

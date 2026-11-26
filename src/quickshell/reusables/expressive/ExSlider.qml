@@ -73,6 +73,20 @@ Item {
         function set(mx) { root.value = Math.max(0, Math.min(1, mx / width)); root.moved(root.value); }
         onPressed: m => { Sounds.playSfx("reusables/draggable/tick.wav", 0.6); set(m.x); }
         onPositionChanged: m => set(m.x)
-        onWheel: w => { root.value = Math.max(0, Math.min(1, root.value + (w.angleDelta.y > 0 ? 0.05 : -0.05))); root.moved(root.value); }
+        onWheel: w => {
+            if (!(w.modifiers & Qt.ShiftModifier)) {
+                w.accepted = false;
+                return;
+            }
+            const delta = w.angleDelta.y !== 0 ? w.angleDelta.y : w.angleDelta.x;
+            if (delta === 0) {
+                w.accepted = false;
+                return;
+            }
+            root.value = Math.max(0, Math.min(1, root.value + (delta > 0 ? 0.05 : -0.05)));
+            Sounds.playSfx("reusables/draggable/tick.wav");
+            root.moved(root.value);
+            w.accepted = true;
+        }
     }
 }

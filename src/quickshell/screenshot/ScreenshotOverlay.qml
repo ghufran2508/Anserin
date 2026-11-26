@@ -66,7 +66,7 @@ PanelWindow {
 
     function s(val) { return Scaler.s(val); }
 
-    property color dimColor: Qt.alpha(ThemeBackend.crust, 0.72)
+    property color dimColor: Qt.alpha(ThemeBackend.scrimColor, 0.72)
 
     property bool isEditMode: false
     property string cachedMode: "false"

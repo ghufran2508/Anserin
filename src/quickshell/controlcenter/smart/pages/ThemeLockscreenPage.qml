@@ -125,25 +125,8 @@ Column {
         function s(v) { return Scaler.s(v); }
     }
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SChoice: SmartChoiceTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SAction: SmartActionTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-
     SCard {
+        app: page.app
         title: "Background"; icon: "󰸉"; statusText: page.isSimple ? "SIMPLE" : "DASHBOARD"
         ClippingRectangle {
             id: previewBox
@@ -176,7 +159,7 @@ Column {
                     scale: simpleStage.fit
 
                     // Subtle readability dim like LockBackdrop
-                    Rectangle { anchors.fill: parent; color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.22) }
+                    Rectangle { anchors.fill: parent; color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.22) }
 
                     // User's real arranged widgets on the Simple screen (clock, etc.)
                     Loader {
@@ -270,8 +253,10 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "Lock screen"; icon: "󰌾"
         SChoice {
+            app: page.app
             width: parent.width; icon: "󰍹"; title: "Style"; options: ["Dashboard", "Simple"]
             currentIndex: page.lockStyleIdx
             onPicked: (i) => {
@@ -281,6 +266,7 @@ Column {
             }
         }
         SChoice {
+            app: page.app
             width: parent.width; icon: "󰌾"; title: "Animation"
             options: page.isSimple ? ["Default"] : ["Default", "Padlock", "Portal", "Portal Large"]
             currentIndex: page.isSimple ? 0 : page.lockAnimIdx
@@ -294,6 +280,7 @@ Column {
         Repeater {
             model: Quickshell.screens
             SAction {
+                app: page.app
                 required property var modelData
                 width: parent.width; icon: "󰋩"
                 title: "Custom lockscreen" + (Quickshell.screens.length > 1 ? (" · " + modelData.name) : "")
@@ -304,6 +291,7 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "Login screen (SDDM)"; icon: "󰍂"; statusText: SddmTheming.appliedStyle === "new" ? "NEW" : "ORIGINAL"
         SddmStyles { width: parent.width; rootObj: page.app.shim; showHeader: false }
     }

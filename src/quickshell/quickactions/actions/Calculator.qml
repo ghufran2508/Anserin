@@ -127,7 +127,8 @@ Item {
     ]
 
     function getStorageDir() {
-        return (typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("HOME") || "") + "/.local/state/serpantinum")) + "/quickactions";
+        const xdgState = (Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")).replace(/\/+$/, "");
+        return (typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : (xdgState + "/anserin")) + "/quickactions";
     }
 
     FileView {

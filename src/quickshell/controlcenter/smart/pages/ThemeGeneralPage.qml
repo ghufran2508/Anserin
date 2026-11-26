@@ -71,43 +71,6 @@ Column {
     property string themeSearch: ""
     onThemeSearchChanged: tl.themeSearchText = themeSearch
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SSlider: SmartSliderTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; accent: page.app.cAccent; accent2: page.app.cAccent2
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        active: visible; onStepped: page.app.sfx.playTick(); onLockedFull: page.app.sfx.playLock()
-    }
-    component SChoice: SmartChoiceTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SAction: SmartActionTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SField: SmartFieldTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
-
     // Back pill when navigated into General from the real Orbit Hub
     Rectangle {
         visible: page.app.orbitLayout && page.app.orbitInGeneral
@@ -118,36 +81,41 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "Wallpaper Directory"; icon: "󰸉"
-        SChoice { width: parent.width; icon: "󰸉"; title: "Folder"; options: page.wpDirNames; currentIndex: page.wpDirIdx; onPicked: (i) => { page.wpDirIdx = i; page.app.sfx.playSwitch(); } }
-        SAction { width: parent.width; icon: "󰉋"; title: "Open wallpaper folder"; actionText: "Open"; onTriggered: { page.app.sfx.playClick(); if (tl.currentWallpaperDir !== "") FileManager.openFolder(tl.currentWallpaperDir, true); } }
+        SChoice { app: page.app; width: parent.width; icon: "󰸉"; title: "Folder"; options: page.wpDirNames; currentIndex: page.wpDirIdx; onPicked: (i) => { page.wpDirIdx = i; page.app.sfx.playSwitch(); } }
+        SAction { app: page.app; width: parent.width; icon: "󰉋"; title: "Open wallpaper folder"; actionText: "Open"; onTriggered: { page.app.sfx.playClick(); if (tl.currentWallpaperDir !== "") FileManager.openFolder(tl.currentWallpaperDir, true); } }
     }
 
     SCard {
+        app: page.app
         title: "Text and shape"; icon: "󰛖"
-        SChoice { width: parent.width; icon: "󰛖"; title: "Font Family"; options: page.fontNames; currentIndex: page.fontIdx; onPicked: (i) => { page.fontIdx = i; page.app.sfx.playSwitch(); } }
+        SChoice { app: page.app; width: parent.width; icon: "󰛖"; title: "Font Family"; options: page.fontNames; currentIndex: page.fontIdx; onPicked: (i) => { page.fontIdx = i; page.app.sfx.playSwitch(); } }
         TileGrid {
-            SAction { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉋"; title: "Fonts folder"; actionText: "Open"; onTriggered: { page.app.sfx.playClick(); FileManager.openFolder(Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/anserin/fonts"), true); } }
-            SAction { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐕"; title: "Install font"; actionText: "Add"; onTriggered: { page.app.sfx.playClick(); fontPicker.openPicker(); } }
+            SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉋"; title: "Fonts folder"; actionText: "Open"; onTriggered: { page.app.sfx.playClick(); FileManager.openFolder(Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/anserin/fonts"), true); } }
+            SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐕"; title: "Install font"; actionText: "Add"; onTriggered: { page.app.sfx.playClick(); fontPicker.openPicker(); } }
         }
-        SSlider { icon: "󰞁"; title: "Border radius"; value: page.borderRadiusFrac; valueText: Math.round(tl.currentBorderRadius) + " px"; onMoved: (v) => page.setBorderRadius(v) }
+        SSlider { app: page.app; icon: "󰞁"; title: "Border radius"; value: page.borderRadiusFrac; valueText: Math.round(tl.currentBorderRadius) + " px"; onMoved: (v) => page.setBorderRadius(v) }
     }
 
     SCard {
+        app: page.app
         title: "Theme style"; icon: "󰏘"
         TileGrid {
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰔎"; title: "Color mode"; options: ["Light", "Dark"]; currentIndex: page.app.themeDark ? 1 : 0; enabled: page.colorModeAvailable; opacity: enabled ? 1.0 : 0.45; onPicked: (i) => { if (page.colorModeAvailable) Matugen.setColorMode(i === 1 ? "dark" : "light"); page.app.sfx.playSwitch(); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰏘"; title: "Liquid Glass"; geoShape: "hexagon"; checked: page.app.liquidGlass; onToggled: (v) => { Config.setSetting("theme.material", v ? "liquid" : "default"); page.app.sfx.playToggle(v); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰔎"; title: "Color mode"; options: ["Light", "Dark"]; currentIndex: page.app.themeDark ? 1 : 0; enabled: page.colorModeAvailable; opacity: enabled ? 1.0 : 0.45; onPicked: (i) => { if (page.colorModeAvailable) Matugen.setColorMode(i === 1 ? "dark" : "light"); page.app.sfx.playSwitch(); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰏘"; title: "Liquid Glass"; geoShape: "hexagon"; checked: page.app.liquidGlass; onToggled: (v) => { Config.setSetting("theme.material", v ? "liquid" : "default"); page.app.sfx.playToggle(v); } }
         }
         SChoice {
+            app: page.app
             width: parent.width; icon: "󰀻"; title: "Apps"; multi: true; options: page.themedAppNames; selectedList: page.themedApps
             onMultiToggled: (lab) => { const c = page.themedApps.slice(); const i = c.indexOf(lab); if (i >= 0) c.splice(i, 1); else c.push(lab); page.themedApps = c; page.app.sfx.playClick(); }
         }
     }
 
     SCard {
+        app: page.app
         title: "Color themes"; icon: "󰏘"; statusText: (tl.currentPreset || "THEME").toUpperCase()
-        SField { icon: "󰍉"; title: "Search themes"; text: page.themeSearch; placeholder: "Filter palette..."; actionText: "+ New"; onEdited: (v) => page.themeSearch = v; onSubmitted: () => { page.app.sfx.playQuick(); themeEditor.openForNew(); } }
+        SField { app: page.app; icon: "󰍉"; title: "Search themes"; text: page.themeSearch; placeholder: "Filter palette..."; actionText: "+ New"; onEdited: (v) => page.themeSearch = v; onSubmitted: () => { page.app.sfx.playQuick(); themeEditor.openForNew(); } }
         ThemePresetGrid { width: parent.width; page: tl; rootObj: page.app.shim }
     }
 }

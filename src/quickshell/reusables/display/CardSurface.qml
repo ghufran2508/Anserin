@@ -20,12 +20,65 @@ AttachedSurface {
     }] : []
 
     // the parent's place in the window (it may slide or be laid out by ancestors)
-    function track() {
-        if (!parent) return;
-        const p = parent.mapToItem(null, 0, 0);
-        if (p.x !== offset.x || p.y !== offset.y) offset = Qt.point(p.x, p.y);
+    property bool _settling: false
+    Timer {
+        id: settleTimer
+        interval: 350
+        repeat: false
+        onTriggered: cs._settling = false
     }
-    FrameAnimation { running: cs.visible; onTriggered: cs.track() }
-    onVisibleChanged: if (visible) track()
-    Component.onCompleted: track()
+    function track() {
+        if (!parent) return false;
+        const p = parent.mapToItem(null, 0, 0);
+        if (p.x !== offset.x || p.y !== offset.y) {
+            offset = Qt.point(p.x, p.y);
+            return true;
+        }
+        return false;
+    }
+    function triggerSettle() {
+        if (!cs.visible) {
+            cs._settling = false;
+            settleTimer.stop();
+            return;
+        }
+        cs._settling = true;
+        settleTimer.restart();
+        cs.track();
+    }
+    FrameAnimation {
+        running: cs.visible && cs._settling
+        onTriggered: {
+            if (cs.track()) settleTimer.restart();
+        }
+    }
+    Connections {
+        target: cs.parent
+        ignoreUnknownSignals: true
+        function onXChanged() { cs.triggerSettle(); }
+        function onYChanged() { cs.triggerSettle(); }
+        function onWidthChanged() { cs.triggerSettle(); }
+        function onHeightChanged() { cs.triggerSettle(); }
+        function onVisibleChanged() { cs.triggerSettle(); }
+    }
+    Connections {
+        target: cs.hostWindow
+        ignoreUnknownSignals: true
+        function onWidthChanged() { cs.triggerSettle(); }
+        function onHeightChanged() { cs.triggerSettle(); }
+        function onVisibleChanged() { cs.triggerSettle(); }
+    }
+    onParentChanged: triggerSettle()
+    onCardChanged: triggerSettle()
+    onVisibleChanged: {
+        if (visible) triggerSettle();
+        else {
+            _settling = false;
+            settleTimer.stop();
+        }
+    }
+    Component.onCompleted: {
+        if (visible) triggerSettle();
+        else track();
+    }
 }

@@ -377,28 +377,33 @@ PanelWindow {
 
     function ensureWidgetItem(name, t) {
         let cached = widgetCache[name];
-        if (cached) return cached;
+        if (cached) return { status: "ready", item: cached };
 
         let comp = componentCache[name];
         if (!comp) {
             comp = typeof t.comp === "string" ? Qt.createComponent(t.comp) : t.comp;
             if (comp) componentCache[name] = comp;
         }
-        if (!comp) return null;
+        if (!comp) {
+            console.warn("Widget component missing:", name);
+            return { status: "error", item: null };
+        }
 
-        if (comp.status === Component.Loading) return null;
+        if (comp.status === Component.Loading) return { status: "loading", item: null };
         if (comp.status === Component.Error) {
             console.warn("Widget component failed to load:", name, comp.errorString());
-            return null;
+            return { status: "error", item: null };
         }
 
         let item = comp.createObject(preloaderContainer);
-        if (item) {
-            item.visible = false;
-            widgetCache[name] = item;
-            builtWidgets = Object.keys(widgetCache).length;
+        if (!item) {
+            console.warn("Widget component failed to instantiate:", name, comp.errorString());
+            return { status: "error", item: null };
         }
-        return item;
+        item.visible = false;
+        widgetCache[name] = item;
+        builtWidgets = Object.keys(widgetCache).length;
+        return { status: "ready", item: item };
     }
 
     // A panel is built on its first open and kept while it is in use, so reopening it soon is instant. Once every panel
@@ -884,7 +889,9 @@ PanelWindow {
         }
     }
 
-    function executeSwitch(newWidget, arg, gen) {
+    function executeSwitch(newWidget, arg, gen, attempt) {
+        const tries = attempt || 0;
+        const maxRetries = 15;
         if (gen !== masterWindow.switchGeneration || newWidget === "hidden") return;
 
         let targetScreen = resolveTargetScreen();
@@ -894,23 +901,35 @@ PanelWindow {
 
         let t = getLayout(newWidget);
         if (!t || !t.w || !t.h || t.w < 10 || t.h < 10) {
+            if (tries >= maxRetries) {
+                console.warn("executeSwitch aborted after retries (invalid layout):", newWidget);
+                return;
+            }
             Qt.callLater(function() {
                 if (gen === masterWindow.switchGeneration) {
-                    executeSwitch(newWidget, arg, gen);
+                    executeSwitch(newWidget, arg, gen, tries + 1);
                 }
             });
             return;
         }
 
-        let cachedItem = ensureWidgetItem(newWidget, t);
-        if (!cachedItem) {
+        let ensured = ensureWidgetItem(newWidget, t);
+        if (ensured.status === "error") {
+            return;
+        }
+        if (ensured.status !== "ready" || !ensured.item) {
+            if (tries >= maxRetries) {
+                console.warn("executeSwitch aborted after retries (component still loading):", newWidget);
+                return;
+            }
             Qt.callLater(function() {
                 if (gen === masterWindow.switchGeneration) {
-                    executeSwitch(newWidget, arg, gen);
+                    executeSwitch(newWidget, arg, gen, tries + 1);
                 }
             });
             return;
         }
+        let cachedItem = ensured.item;
 
         if (gen !== masterWindow.switchGeneration) return;
 

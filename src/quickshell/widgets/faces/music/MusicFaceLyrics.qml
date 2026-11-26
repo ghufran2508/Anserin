@@ -81,7 +81,7 @@ Item {
         let baseBg = (typeof ThemeBackend !== "undefined" && ThemeBackend.surface0) ? ThemeBackend.surface0 : Qt.color("#313244");
         if (Lyrics.isMediaActive && Boolean(MprisController.artUrl)) {
             let artCol = (typeof MprisController !== "undefined" && (MprisController.dominantColor || MprisController.backgroundColor)) ? (MprisController.dominantColor || MprisController.backgroundColor) : "";
-            let crust = (typeof ThemeBackend !== "undefined" && ThemeBackend.crust) ? ThemeBackend.crust : Qt.color("#11111b");
+            let crust = (typeof ThemeBackend !== "undefined" && ThemeBackend.scrimColor) ? ThemeBackend.scrimColor : Qt.color("#11111b");
             if (artCol) {
                 let c = Qt.color(artCol);
                 return Qt.rgba(
@@ -295,7 +295,7 @@ Item {
             Rectangle {
                 id: artDarkScrim
                 anchors.fill: parent
-                color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.40)
+                color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.40)
             }
         }
 

@@ -45,31 +45,6 @@ Column {
     }
     readonly property int osdPosIdx: osdRealToGrid[osdReal]
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SChoice: SmartChoiceTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SAction: SmartActionTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
-
     component PositionGrid6: Rectangle {
         id: pg
         property int currentIndex: 2
@@ -115,6 +90,7 @@ Column {
     }
 
     SCard {
+        app: page.app
         title: "Notifications"; icon: "󰂚"; statusText: ["TOP LEFT", "TOP CENTER", "TOP RIGHT", "BOTTOM LEFT", "BOTTOM CENTER", "BOTTOM RIGHT"][page.notifPosIdx]
         PositionGrid6 {
             currentIndex: page.notifPosIdx
@@ -122,10 +98,11 @@ Column {
             onPicked: (idx) => { const r = page.notifGridToReal[idx]; if (page.notifPositions[r] !== nl.position) nl.setPosFromIndex(r); page.app.sfx.playSwitch(); }
         }
         TileGrid {
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰂛"; title: "Do Not Disturb"; geoShape: "shield"; checked: nl.dnd; onToggled: (v) => { nl.dnd = v; nl.updateNotifSetting("dnd", v); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰋑"; title: "Show empty graphic"; geoShape: "flower5"; checked: nl.showEmptyGraphic; onToggled: (v) => { nl.showEmptyGraphic = v; nl.updateNotifSetting("showEmptyGraphic", v); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰂚"; title: "Notification sound"; geoShape: "teardrop"; checked: nl.soundEnabled; onToggled: (v) => { nl.soundEnabled = v; nl.updateNotifSetting("sound", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰂛"; title: "Do Not Disturb"; geoShape: "shield"; checked: nl.dnd; onToggled: (v) => { nl.dnd = v; nl.updateNotifSetting("dnd", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰋑"; title: "Show empty graphic"; geoShape: "flower5"; checked: nl.showEmptyGraphic; onToggled: (v) => { nl.showEmptyGraphic = v; nl.updateNotifSetting("showEmptyGraphic", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰂚"; title: "Notification sound"; geoShape: "teardrop"; checked: nl.soundEnabled; onToggled: (v) => { nl.soundEnabled = v; nl.updateNotifSetting("sound", v); page.app.sfx.playToggle(v); } }
             SAction {
+                app: page.app
                 Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 84; icon: "󰂚"; title: "Test notification"; actionText: "Send"
                 onTriggered: {
                     page.app.sfx.playQuick();
@@ -135,6 +112,7 @@ Column {
             }
         }
         SChoice {
+            app: page.app
             visible: nl.soundEnabled; width: parent.width; icon: "󰎆"; title: "Sound file"
             options: page.notifSoundNames; currentIndex: page.notifSoundIdx
             onPicked: (i) => {
@@ -147,12 +125,13 @@ Column {
         }
         TileGrid {
             visible: nl.soundEnabled
-            SAction { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐕"; title: "Add sound"; actionText: "Add"; onTriggered: { page.app.sfx.playClick(); soundPicker.openPicker(); } }
-            SAction { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉋"; title: "Sounds folder"; actionText: "Open"; onTriggered: { page.app.sfx.playClick(); FileManager.openFolder(Caching.stateDir ? (Caching.stateDir + "/sounds/notifications") : (Caching.home + "/.local/state/anserin/sounds/notifications"), true); } }
+            SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐕"; title: "Add sound"; actionText: "Add"; onTriggered: { page.app.sfx.playClick(); soundPicker.openPicker(); } }
+            SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉋"; title: "Sounds folder"; actionText: "Open"; onTriggered: { page.app.sfx.playClick(); FileManager.openFolder(Caching.stateDir ? (Caching.stateDir + "/sounds/notifications") : (Caching.home + "/.local/state/anserin/sounds/notifications"), true); } }
         }
     }
 
     SCard {
+        app: page.app
         title: "On-Screen Display"; icon: "󰕾"; statusText: ["TOP LEFT", "TOP CENTER", "TOP RIGHT", "BOTTOM LEFT", "BOTTOM CENTER", "BOTTOM RIGHT"][page.osdPosIdx]
         PositionGrid6 {
             currentIndex: page.osdPosIdx
@@ -160,11 +139,11 @@ Column {
             onPicked: (idx) => { const r = page.osdRealToGrid.indexOf(idx); if (r >= 0 && r !== page.osdReal) ol.setPosFromIndex(r); page.app.sfx.playSwitch(); }
         }
         TileGrid {
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘲"; title: "Caps Lock"; geoShape: "cookie6"; checked: ol.showCapsLock; onToggled: (v) => { ol.showCapsLock = v; ol.updateOsdSetting("showCapsLock", v); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰎤"; title: "Num Lock"; geoShape: "octagon"; checked: ol.showNumLock; onToggled: (v) => { ol.showNumLock = v; ol.updateOsdSetting("showNumLock", v); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰀝"; title: "Airplane Mode"; geoShape: "triangle"; checked: ol.showAirplane; onToggled: (v) => { ol.showAirplane = v; ol.updateOsdSetting("showAirplane", v); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󱂬"; title: "Attach to bar"; geoShape: "squircle"; checked: ol.attachToBar; onToggled: (v) => { ol.attachToBar = v; ol.updateOsdSetting("attachToBar", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰘲"; title: "Caps Lock"; geoShape: "cookie6"; checked: ol.showCapsLock; onToggled: (v) => { ol.showCapsLock = v; ol.updateOsdSetting("showCapsLock", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰎤"; title: "Num Lock"; geoShape: "octagon"; checked: ol.showNumLock; onToggled: (v) => { ol.showNumLock = v; ol.updateOsdSetting("showNumLock", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰀝"; title: "Airplane Mode"; geoShape: "triangle"; checked: ol.showAirplane; onToggled: (v) => { ol.showAirplane = v; ol.updateOsdSetting("showAirplane", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󱂬"; title: "Attach to bar"; geoShape: "squircle"; checked: ol.attachToBar; onToggled: (v) => { ol.attachToBar = v; ol.updateOsdSetting("attachToBar", v); page.app.sfx.playToggle(v); } }
         }
-        SAction { width: parent.width; icon: "󰕾"; title: "Test OSD"; actionText: "Show"; onTriggered: { page.app.sfx.playQuick(); if (typeof OsdController !== "undefined") OsdController.show("volume"); } }
+        SAction { app: page.app; width: parent.width; icon: "󰕾"; title: "Test OSD"; actionText: "Show"; onTriggered: { page.app.sfx.playQuick(); if (typeof OsdController !== "undefined") OsdController.show("volume"); } }
     }
 }

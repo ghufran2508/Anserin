@@ -113,50 +113,9 @@ Column {
         }
     }
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SSlider: SmartSliderTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; accent: page.app.cAccent; accent2: page.app.cAccent2
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        active: visible; onStepped: page.app.sfx.playTick(); onLockedFull: page.app.sfx.playLock()
-    }
-    component SChoice: SmartChoiceTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SStepper: SmartStepperTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SAction: SmartActionTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SField: SmartFieldTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
-
     // ---- Profile Account ----
     SCard {
+        app: page.app
         title: "Profile Account"; icon: "󰀄"; statusText: "ACTIVE"
         Rectangle {
             width: parent.width; height: 64; radius: 14
@@ -199,6 +158,7 @@ Column {
 
     // ---- Sound Effects ----
     SCard {
+        app: page.app
         title: "Sound effects"; icon: "󰕾"; statusText: page.sfxMuted ? "MUTED" : Math.round(page.sfxVol * 100) + "%"
         RowLayout {
             width: parent.width; spacing: 7
@@ -229,12 +189,13 @@ Column {
                 }
             }
         }
-        SToggle { width: parent.width; icon: "󰝟"; title: "Mute SFX"; geoShape: "pentagon"; checked: page.sfxMuted; onToggled: (v) => { page.sfxMuted = v; if (!v) page.app.sfx.playToggle(true); } }
-        SSlider { icon: "󰕾"; title: "SFX Volume"; value: page.sfxVol; valueText: Math.round(page.sfxVol * 100) + "%"; onMoved: (v) => page.sfxVol = v }
+        SToggle { app: page.app; width: parent.width; icon: "󰝟"; title: "Mute SFX"; geoShape: "pentagon"; checked: page.sfxMuted; onToggled: (v) => { page.sfxMuted = v; if (!v) page.app.sfx.playToggle(true); } }
+        SSlider { app: page.app; icon: "󰕾"; title: "SFX Volume"; value: page.sfxVol; valueText: Math.round(page.sfxVol * 100) + "%"; onMoved: (v) => page.sfxVol = v }
     }
 
     // ---- Weather ----
     SCard {
+        app: page.app
         title: "Weather"; icon: "󰖕"; statusText: page.locCity.toUpperCase()
         Rectangle {
             width: parent.width; height: 64; radius: 14; color: page.app.cTile; clip: true
@@ -262,24 +223,26 @@ Column {
         }
         RowLayout {
             visible: page.locEditing; width: parent.width; spacing: 8
-            SField { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰍎"; title: "Country"; text: page.locCountry; placeholder: "Country"; onEdited: (v) => page.locCountry = v }
-            SField { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰍎"; title: "Province"; text: page.locProvince; placeholder: "Province"; actionText: "Apply"; onEdited: (v) => page.locProvince = v; onSubmitted: (v) => { Location.setPlace(page.locCountry, v || page.locProvince); page.locEditing = false; page.app.sfx.playQuick(); } }
+            SField { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰍎"; title: "Country"; text: page.locCountry; placeholder: "Country"; onEdited: (v) => page.locCountry = v }
+            SField { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰍎"; title: "Province"; text: page.locProvince; placeholder: "Province"; actionText: "Apply"; onEdited: (v) => page.locProvince = v; onSubmitted: (v) => { Location.setPlace(page.locCountry, v || page.locProvince); page.locEditing = false; page.app.sfx.playQuick(); } }
         }
-        SStepper { width: parent.width; icon: "󰔛"; title: "Weather Polling Interval"; value: page.weatherPoll; from: 1; to: 1440; step: 5; suffix: " min"; onChanged: (v) => { page.weatherPoll = v; page.app.sfx.playStepper(); } }
-        SChoice { width: parent.width; icon: "󰔏"; title: "Weather Unit"; options: ["Celsius (°C)", "Fahrenheit (°F)", "Kelvin (K)"]; currentIndex: page.weatherUnitIdx; onPicked: (i) => { page.weatherUnitIdx = i; page.app.sfx.playSwitch(); } }
+        SStepper { app: page.app; width: parent.width; icon: "󰔛"; title: "Weather Polling Interval"; value: page.weatherPoll; from: 1; to: 1440; step: 5; suffix: " min"; onChanged: (v) => { page.weatherPoll = v; page.app.sfx.playStepper(); } }
+        SChoice { app: page.app; width: parent.width; icon: "󰔏"; title: "Weather Unit"; options: ["Celsius (°C)", "Fahrenheit (°F)", "Kelvin (K)"]; currentIndex: page.weatherUnitIdx; onPicked: (i) => { page.weatherUnitIdx = i; page.app.sfx.playSwitch(); } }
     }
 
     // ---- Weather alerts ----
     SCard {
+        app: page.app
         title: "Weather alerts"; icon: "󰀦"
         TileGrid {
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰀦"; title: "Weather alerts"; geoShape: "softburst"; checked: page.weatherAlertsOn; onToggled: (v) => { page.weatherAlertsOn = v; page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖕"; title: "Twice-daily forecast"; geoShape: "flower5"; available: page.weatherAlertsOn; checked: page.wDaily; onToggled: (v) => { page.wDaily = v; page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰒡"; title: "Gov warnings"; geoShape: "shield"; available: page.weatherAlertsOn; checked: page.wGov; onToggled: (v) => { page.wGov = v; page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰂛"; title: "Quiet hours"; geoShape: "arch"; available: page.weatherAlertsOn; checked: page.wQuiet; onToggled: (v) => { page.wQuiet = v; page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰀦"; title: "Weather alerts"; geoShape: "softburst"; checked: page.weatherAlertsOn; onToggled: (v) => { page.weatherAlertsOn = v; page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖕"; title: "Twice-daily forecast"; geoShape: "flower5"; available: page.weatherAlertsOn; checked: page.wDaily; onToggled: (v) => { page.wDaily = v; page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰒡"; title: "Gov warnings"; geoShape: "shield"; available: page.weatherAlertsOn; checked: page.wGov; onToggled: (v) => { page.wGov = v; page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰂛"; title: "Quiet hours"; geoShape: "arch"; available: page.weatherAlertsOn; checked: page.wQuiet; onToggled: (v) => { page.wQuiet = v; page.app.sfx.playToggle(v); } }
         }
-        SSlider { visible: page.weatherAlertsOn && page.wQuiet; icon: "󰔛"; title: "Quiet period start"; value: page.quietStartFrac; valueText: String(Math.floor(page.quietStartFrac * 23)).padStart(2, "0") + ":00"; onMoved: (v) => page.quietStartFrac = v }
+        SSlider { app: page.app; visible: page.weatherAlertsOn && page.wQuiet; icon: "󰔛"; title: "Quiet period start"; value: page.quietStartFrac; valueText: String(Math.floor(page.quietStartFrac * 23)).padStart(2, "0") + ":00"; onMoved: (v) => page.quietStartFrac = v }
         SChoice {
+            app: page.app
             width: parent.width; icon: "󰖕"; title: "Alert types"; multi: true; enabled: page.weatherAlertsOn; opacity: enabled ? 1.0 : 0.45
             options: page.alertKindTitles; selectedList: page.alertTypes
             onMultiToggled: (lab) => { const c = page.alertTypes.slice(); const i = c.indexOf(lab); if (i >= 0) c.splice(i, 1); else c.push(lab); page.alertTypes = c; page.app.sfx.playClick(); }
@@ -288,19 +251,21 @@ Column {
 
     // ---- More ----
     SCard {
+        app: page.app
         title: "More"; icon: "󰒓"
         TileGrid {
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰹑"; title: "Capture on release"; geoShape: "diamond"; checked: page.shotOnRelease; onToggled: (v) => { page.shotOnRelease = v; page.app.sfx.playToggle(v); } }
-            SChoice { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉋"; title: "File manager"; options: page.fileManagerNames; currentIndex: page.fileMgrIdx; onPicked: (i) => { page.fileMgrIdx = i; page.app.sfx.playSwitch(); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰹑"; title: "Capture on release"; geoShape: "diamond"; checked: page.shotOnRelease; onToggled: (v) => { page.shotOnRelease = v; page.app.sfx.playToggle(v); } }
+            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉋"; title: "File manager"; options: page.fileManagerNames; currentIndex: page.fileMgrIdx; onPicked: (i) => { page.fileMgrIdx = i; page.app.sfx.playSwitch(); } }
         }
-        SChoice { width: parent.width; icon: "󰉋"; title: "Screenshot folder"; options: page.shotDirNames; currentIndex: page.shotDirIdx; onPicked: (i) => { page.shotDirIdx = i; page.app.sfx.playSwitch(); } }
+        SChoice { app: page.app; width: parent.width; icon: "󰉋"; title: "Screenshot folder"; options: page.shotDirNames; currentIndex: page.shotDirIdx; onPicked: (i) => { page.shotDirIdx = i; page.app.sfx.playSwitch(); } }
         SChoice {
+            app: page.app
             width: parent.width; icon: "󱄽"; title: "Text recognition (OCR)"; multi: true; options: page.ocrLangNames; selectedList: page.ocrLangs
             onMultiToggled: (lab) => { const c = page.ocrLangs.slice(); const i = c.indexOf(lab); if (i >= 0) c.splice(i, 1); else c.push(lab); page.ocrLangs = c; page.app.sfx.playClick(); }
         }
         TileGrid {
-            SAction { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉋"; title: "Screenshot folder"; actionText: "Open"; onTriggered: { page.app.sfx.playClick(); shotDirs.openDir(); } }
-            SAction { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰆏"; title: "Copy settings"; actionText: "Copy"; onTriggered: { page.app.sfx.playQuick(); Quickshell.execDetached(["bash", "-c", "cat \"" + Config.settingsJsonPath + "\" | wl-copy"]); page.app.showToast("Settings copied ✓"); } }
+            SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰉋"; title: "Screenshot folder"; actionText: "Open"; onTriggered: { page.app.sfx.playClick(); shotDirs.openDir(); } }
+            SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰆏"; title: "Copy settings"; actionText: "Copy"; onTriggered: { page.app.sfx.playQuick(); Quickshell.execDetached(["bash", "-c", "cat \"" + Config.settingsJsonPath + "\" | wl-copy"]); page.app.showToast("Settings copied ✓"); } }
         }
     }
 }

@@ -35,49 +35,22 @@ Column {
         }
     }
 
-    component SCard: SmartCard {
-        cornerRadius: page.app.cornerRadius; darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cCard; accent: page.app.cAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SToggle: SmartGeoToggleTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SSlider: SmartSliderTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; accent: page.app.cAccent; accent2: page.app.cAccent2
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-        active: visible; onStepped: page.app.sfx.playTick(); onLockedFull: page.app.sfx.playLock()
-    }
-    component SChoice: SmartChoiceTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent; accent2: page.app.cAccent2
-        inkAccent: page.app.cOnAccent; textColor: page.app.cText; subColor: page.app.cSub
-        uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component SStepper: SmartStepperTile {
-        cornerRadius: Math.max(10, page.app.cornerRadius - 2); darkMode: page.app.darkMode; liquidGlass: page.app.liquidGlass
-        surface: page.app.cTile; surfaceHover: page.app.cTileHov; accent: page.app.cAccent
-        textColor: page.app.cText; subColor: page.app.cSub; uiFont: page.app.uiFont; iconFont: page.app.iconFont
-    }
-    component TileGrid: GridLayout { width: parent.width; columns: 2; columnSpacing: 8; rowSpacing: 8 }
-
     SCard {
+        app: page.app
         title: "Idle"; icon: "󰒲"; statusText: Caffeine.enabled ? "AWAKE" : "AUTO"
         TileGrid {
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰒲"; title: "Enable Idle System"; geoShape: "cookie12"; checked: il.idleEnabled; onToggled: (v) => { il.updateRootSetting("enabled", v); page.app.sfx.playToggle(v); } }
-            SToggle { Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰅶"; title: "Keep Awake"; geoShape: "star6"; available: il.idleEnabled; checked: Caffeine.enabled; onToggled: (v) => { if (v) Caffeine.start(); else Caffeine.stop(); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰒲"; title: "Enable Idle System"; geoShape: "cookie12"; checked: il.idleEnabled; onToggled: (v) => { il.updateRootSetting("enabled", v); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰅶"; title: "Keep Awake"; geoShape: "star6"; available: il.idleEnabled; checked: Caffeine.enabled; onToggled: (v) => { if (v) Caffeine.start(); else Caffeine.stop(); page.app.sfx.playToggle(v); } }
         }
         SChoice {
+            app: page.app
             visible: il.idleEnabled; width: parent.width
             icon: "󰅶"; title: "Keep Awake for"; options: ["Timer", "Forever"]
             currentIndex: Caffeine.foreverMode ? 1 : 0
             onPicked: (i) => { il.updateRootSetting("keepAwakeMode", i === 1 ? "forever" : "timer"); page.app.sfx.playSwitch(); }
         }
         SStepper {
+            app: page.app
             visible: il.idleEnabled && !Caffeine.foreverMode; width: parent.width
             icon: "󰔛"; title: "Keep Awake Timer"
             value: Caffeine.timerMinutes; from: 5; to: 480; step: 5; suffix: " min"
@@ -86,11 +59,12 @@ Column {
     }
 
     SCard {
+        app: page.app
         visible: il.idleEnabled
         title: "Timeout"; icon: "󰔛"; statusText: "LOW ↔ 100% STRAIGHT"
-        SSlider { icon: "󰃛"; title: "Dim Screen"; value: page.dimFrac; valueText: page.idleSecs("dim", page.dimFrac) + " s"; onMoved: (v) => page.dimFrac = v }
-        SSlider { icon: "󰌾"; title: "Lock Screen"; value: page.lockFrac; valueText: page.idleSecs("lock", page.lockFrac) + " s"; onMoved: (v) => page.lockFrac = v }
-        SSlider { icon: "󰍹"; title: "Display Off"; value: page.dpmsFrac; valueText: page.idleSecs("dpms", page.dpmsFrac) + " s"; onMoved: (v) => page.dpmsFrac = v }
-        SSlider { icon: "󰒲"; title: "Suspend"; value: page.sleepFrac; valueText: page.idleSecs("suspend", page.sleepFrac) + " s"; onMoved: (v) => page.sleepFrac = v }
+        SSlider { app: page.app; icon: "󰃛"; title: "Dim Screen"; value: page.dimFrac; valueText: page.idleSecs("dim", page.dimFrac) + " s"; onMoved: (v) => page.dimFrac = v }
+        SSlider { app: page.app; icon: "󰌾"; title: "Lock Screen"; value: page.lockFrac; valueText: page.idleSecs("lock", page.lockFrac) + " s"; onMoved: (v) => page.lockFrac = v }
+        SSlider { app: page.app; icon: "󰍹"; title: "Display Off"; value: page.dpmsFrac; valueText: page.idleSecs("dpms", page.dpmsFrac) + " s"; onMoved: (v) => page.dpmsFrac = v }
+        SSlider { app: page.app; icon: "󰒲"; title: "Suspend"; value: page.sleepFrac; valueText: page.idleSecs("suspend", page.sleepFrac) + " s"; onMoved: (v) => page.sleepFrac = v }
     }
 }
