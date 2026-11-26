@@ -30,5 +30,6 @@ var tabs = [
         { id: "Terminal", key: "terminal", name: "Terminal", icon: "󰆍", file: "", iconOffsetX: 0 },
         { id: "Alerts", key: "alerts", name: "Alerts", icon: "󰂚", file: "", iconOffsetX: 0 },
         { id: "Idle", key: "idle", name: "Idle", icon: "󰒲", file: "", iconOffsetX: 0 },
-        { id: "Update", key: "update", name: "Update", icon: "󰚰", file: "UpdateTab.qml", iconOffsetX: 0 }
+        { id: "Update", key: "update", name: "Update", icon: "󰚰", file: "", iconOffsetX: 0 },
+        { id: "Report", key: "report", name: "Report", icon: "󰈙", file: "", iconOffsetX: 0 }
     ];

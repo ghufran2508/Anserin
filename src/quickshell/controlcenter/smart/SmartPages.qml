@@ -22,7 +22,8 @@ Item {
         "Terminal":        "pages/TerminalPage.qml",
         "Alerts":          "pages/AlertsPage.qml",
         "Idle":            "pages/IdlePage.qml",
-        "Update":          "pages/UpdatePage.qml"
+        "Update":          "pages/UpdatePage.qml",
+        "Report":          "pages/ReportPage.qml"
     })
     readonly property string pageFile: pageFiles[pageId] || ""
 
