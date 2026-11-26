@@ -205,4 +205,21 @@ PanelWindow {
         }
     }
 
+    // Allow right-clicking on a desktop widget to open the Desktop quick menu (Open Redactor, Restart desktop, Lock screen)
+    // instead of the widget's Bottom-layer PanelWindow swallowing the click. TapHandler only listens to right-click taps
+    // and never blocks left-click, drag, hover, scroll or text input on interactive faces.
+    Item {
+        anchors.fill: parent
+        z: 10
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: (eventPoint) => {
+                if (root.isRedacting) return;
+                const sx = (root.shownX - root.auraMargin) + eventPoint.position.x;
+                const sy = (root.shownY - root.auraMargin) + eventPoint.position.y;
+                DesktopMenuController.toggle(root.screen, sx, sy, "desktop");
+            }
+        }
+    }
+
 }
