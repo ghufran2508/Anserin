@@ -1,0 +1,7 @@
+NetworkPopup 1.0 NetworkPopup.qml
+NetworkClassicPreview 1.0 NetworkClassicPreview.qml
+NetworkLoadingDots 1.0 NetworkLoadingDots.qml
+NetworkCoreNode 1.0 NetworkCoreNode.qml
+NetworkOrbitCard 1.0 NetworkOrbitCard.qml
+NetworkModeBar 1.0 NetworkModeBar.qml
+NetworkPowerButton 1.0 NetworkPowerButton.qml

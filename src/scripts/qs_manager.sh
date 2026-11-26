@@ -26,8 +26,8 @@ log_widget_launch() {
     local target="$1"
     [[ -z "$target" ]] && return
 
-    local rank_script="$SCRIPT_DIR/../quickshell/launcher/app_rank.py"
-    [[ -f "$rank_script" ]] || rank_script="$ANSERIN_DIR/quickshell/launcher/app_rank.py"
+    local rank_script="$SCRIPT_DIR/../quickshell/features/launcher/app_rank.py"
+    [[ -f "$rank_script" ]] || rank_script="$ANSERIN_DIR/quickshell/features/launcher/app_rank.py"
 
     local app_name="$target"
     if command -v t &>/dev/null; then

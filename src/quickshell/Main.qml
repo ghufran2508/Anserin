@@ -5,10 +5,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import Quickshell.Bluetooth
-import Quickshell.Networking
-import "WindowRegistry.js" as Registry
-import "notifications" as Notifs
+import "core"
+import "core/WindowRegistry.js" as Registry
+import "core/MainLayoutHelper.js" as LayoutHelper
 
 PanelWindow {
     id: masterWindow
@@ -32,29 +31,18 @@ PanelWindow {
     }
 
     function resolveTargetScreen() {
-        if (masterWindow.popupScreenName) return LauncherController.getScreen(masterWindow.popupScreenName);
-        try {
-            if (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor) {
-                let monName = Hyprland.focusedMonitor.name;
-                let screens = Quickshell.screens || [];
-                let len = screens.length !== undefined ? screens.length : (screens.count !== undefined ? screens.count : 0);
-                for (let i = 0; i < len; i++) {
-                    let s = screens[i] !== undefined ? screens[i] : screens.get(i);
-                    if (s && s.name === monName) return s;
-                }
-            }
-        } catch (e) {}
+        return LayoutHelper.resolveTargetScreen(
+            masterWindow.popupScreenName,
+            LauncherController,
+            typeof Hyprland !== "undefined" ? Hyprland : null,
+            typeof ToplevelManager !== "undefined" ? ToplevelManager : null,
+            masterWindow.screen,
+            Quickshell.screens
+        );
+    }
 
-        try {
-            if (typeof ToplevelManager !== "undefined" && ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.screens && ToplevelManager.activeToplevel.screens.length > 0) {
-                return ToplevelManager.activeToplevel.screens[0];
-            }
-        } catch (e) {}
-
-        if (masterWindow.screen) return masterWindow.screen;
-        return (Quickshell.screens && (Quickshell.screens.length > 0 || Quickshell.screens.count > 0))
-            ? (Quickshell.screens[0] || Quickshell.screens.get(0))
-            : null;
+    function currentWidgetItem(name) {
+        return widgetCache[name] || widgetStack.currentItem;
     }
 
     function reportWidgetState() {
@@ -81,140 +69,7 @@ PanelWindow {
         }
     }
 
-    IpcHandler {
-        target: "main"
-
-        function toggleFromBar(widget: string, arg: string, screenName: string): void {
-            const targetScreen = LauncherController.getScreen(screenName);
-            if (!targetScreen || targetScreen.name !== screenName) return;
-            if (widget === "launcher") {
-                ClipboardController.hide();
-                LauncherController.toggle(targetScreen, true);
-                return;
-            }
-            masterWindow.barRequestScreen = screenName;
-            try {
-                handleCommand("toggle", widget, arg);
-            } finally {
-                masterWindow.barRequestScreen = "";
-            }
-        }
-
-        function forceReload(): void {
-            Config.requestShellReload();
-        }
-
-        function clearNotifications(): void {
-            NotificationManager.clearNotifications();
-        }
-
-        function handleCommand(cmd: string, targetWidget: string, arg: string): void {
-            cmd = cmd || "";
-            targetWidget = targetWidget || "";
-            arg = arg || "";
-            if (cmd === "clearNotifications" || cmd === "clear_notifications" || cmd === "clearNotifs") {
-                NotificationManager.clearNotifications();
-                return;
-            }
-
-            if (cmd === "launcher" || targetWidget === "launcher") {
-                if (cmd === "close") {
-                    LauncherController.hide();
-                } else if (cmd === "open") {
-                    ClipboardController.hide();
-                    LauncherController.show();
-                } else {
-                    ClipboardController.hide();
-                    LauncherController.toggle();
-                }
-                return;
-            }
-
-            if (cmd === "clipboard" || targetWidget === "clipboard" || cmd === "clip" || targetWidget === "clip") {
-                if (cmd === "close") {
-                    ClipboardController.hide();
-                } else if (cmd === "open") {
-                    LauncherController.hide();
-                    ClipboardController.show();
-                } else {
-                    LauncherController.hide();
-                    ClipboardController.toggle();
-                }
-                return;
-            }
-
-            if (cmd === "airplane" || targetWidget === "airplane" || cmd === "flight" || targetWidget === "flight") {
-                let isAirplane = !Networking.wifiEnabled && !(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled);
-                if (isAirplane) {
-                    Networking.wifiEnabled = true;
-                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = true;
-                } else {
-                    Networking.wifiEnabled = false;
-                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = false;
-                }
-                return;
-            }
-
-            if (cmd === "autohide" || targetWidget === "autohide") {
-                let bar = Config.getSetting("bar", {});
-                bar.autohide = !bar.autohide;
-                Config.setSetting("bar", bar);
-                return;
-            }
-
-            let effectivelyActive = masterWindow.targetActive;
-
-            if (cmd === "close") {
-                switchWidget("hidden", "");
-            } else if (cmd === "toggle" || cmd === "open") {
-                if (targetWidget === effectivelyActive) {
-                    let currentItem = widgetCache[targetWidget] || widgetStack.currentItem;
-
-                    if (arg !== "" && arg !== masterWindow.activeArg) {
-                        masterWindow.activeArg = arg;
-                        if (currentItem && currentItem.activeMode !== undefined) {
-                            currentItem.activeMode = arg;
-                        }
-                        if (currentItem && currentItem.gotoTab !== undefined) {
-                            currentItem.gotoTab(arg);
-                        }
-                    } else if (cmd === "toggle") {
-                        switchWidget("hidden", "");
-                    }
-                } else if (opens(targetWidget)) {
-                    switchWidget(targetWidget, arg);
-                }
-            } else if (opens(cmd)) {
-                let legacyArg = targetWidget;
-
-                if (cmd === effectivelyActive) {
-                    let currentItem = widgetCache[cmd] || widgetStack.currentItem;
-                    if (legacyArg !== "" && currentItem && currentItem.activeMode !== undefined && currentItem.activeMode !== legacyArg) {
-                        currentItem.activeMode = legacyArg;
-                    } else if (legacyArg !== "" && currentItem && currentItem.gotoTab !== undefined) {
-                        currentItem.gotoTab(legacyArg);
-                    } else {
-                        switchWidget("hidden", "");
-                    }
-                } else {
-                    switchWidget(cmd, legacyArg);
-                }
-            }
-        }
-
-        function getWidgetGeometry(widgetName: string): void {
-            let layout = getLayout(widgetName);
-            if (layout) {
-                let geo = {
-                    startX: Math.round(layout.rx + masterWindow.frameInset),
-                    startY: Math.round(layout.ry + masterWindow.frameInset),
-                    endX: Math.round(layout.rx + masterWindow.frameInset + layout.w),
-                    endY: Math.round(layout.ry + masterWindow.frameInset + layout.h)
-                };
-                Quickshell.execDetached(["bash", "-c", "echo '" + JSON.stringify(geo) + "' > " + Caching.runDir + "/tutorial_target.json"]);
-            }
-        }
-    }
+    MainIpc { host: masterWindow }
 
     WlrLayershell.namespace: "qs-master"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -259,74 +114,10 @@ PanelWindow {
         return Boolean(t && t.draggable);
     }
 
-    Item {
+    TopBarHole {
         id: topBarHole
-
-        property int barThickness: 48
-        property string bp: masterWindow.barPosition
-        property bool activeBar: !masterWindow.isBarEffectivelyHidden
-
-        property bool overlapTopLeft: masterWindow.currentActive !== "hidden" && animContainer.x < 10 && animContainer.y < barThickness
-        property bool overlapTopRight: masterWindow.currentActive !== "hidden" && (animContainer.x + animContainer.width) > (masterWindow.width - 10) && animContainer.y < barThickness
-        property bool overlapBottomLeft: masterWindow.currentActive !== "hidden" && animContainer.x < 10 && (animContainer.y + animContainer.height) > (masterWindow.height - barThickness)
-        property bool overlapBottomRight: masterWindow.currentActive !== "hidden" && (animContainer.x + animContainer.width) > (masterWindow.width - 10) && (animContainer.y + animContainer.height) > (masterWindow.height - barThickness)
-
-        x: {
-            if (!activeBar) return 0;
-            if (bp === "left") return 0;
-            if (bp === "right") return masterWindow.width - barThickness;
-            if (overlapTopLeft && bp === "top") return animContainer.width;
-            if (overlapBottomLeft && bp === "bottom") return animContainer.width;
-            return 0;
-        }
-
-        y: {
-            if (!activeBar) return 0;
-            if (bp === "top") return 0;
-            if (bp === "bottom") return masterWindow.height - barThickness;
-            if (overlapTopLeft && bp === "left") return animContainer.height;
-            if (overlapTopRight && bp === "right") return animContainer.height;
-            return 0;
-        }
-
-        width: {
-            if (!activeBar) return 0;
-            if (bp === "left" || bp === "right") return barThickness;
-            let w = masterWindow.width;
-            if (overlapTopLeft && bp === "top") w -= animContainer.width;
-            if (overlapTopRight && bp === "top") w -= animContainer.width;
-            if (overlapBottomLeft && bp === "bottom") w -= animContainer.width;
-            if (overlapBottomRight && bp === "bottom") w -= animContainer.width;
-            return Math.max(0, w);
-        }
-
-        height: {
-            if (!activeBar) return 0;
-            if (bp === "top" || bp === "bottom") return barThickness;
-            let h = masterWindow.height;
-            if (overlapTopLeft && bp === "left") h -= animContainer.height;
-            if (overlapBottomLeft && bp === "left") h -= animContainer.height;
-            if (overlapTopRight && bp === "right") h -= animContainer.height;
-            if (overlapBottomRight && bp === "right") h -= animContainer.height;
-            return Math.max(0, h);
-        }
-
-        Behavior on x {
-            enabled: masterWindow.currentActive !== "hidden" && !masterWindow.disableMorph
-            NumberAnimation { duration: masterWindow.morphDuration; easing.type: Easing.OutCubic }
-        }
-        Behavior on y {
-            enabled: masterWindow.currentActive !== "hidden" && !masterWindow.disableMorph
-            NumberAnimation { duration: masterWindow.morphDuration; easing.type: Easing.OutCubic }
-        }
-        Behavior on width {
-            enabled: masterWindow.currentActive !== "hidden" && !masterWindow.disableMorph
-            NumberAnimation { duration: masterWindow.morphDuration; easing.type: Easing.OutCubic }
-        }
-        Behavior on height {
-            enabled: masterWindow.currentActive !== "hidden" && !masterWindow.disableMorph
-            NumberAnimation { duration: masterWindow.morphDuration; easing.type: Easing.OutCubic }
-        }
+        host: masterWindow
+        container: animContainer
     }
 
     MouseArea {
@@ -347,8 +138,6 @@ PanelWindow {
         id: lockPicker
         active: Wallpaper.lockPickInline && masterWindow.currentActive === "controlcenter" && !masterWindow.isClosing
         onActiveChanged: if (!active && Wallpaper.lockPickInline) Wallpaper.closeLockPicker()
-        // no z: declared after the click-outside area above (so the cards take their clicks) and before animContainer
-        // (so the panel stays on top)
         anchors.fill: parent
         sourceComponent: Item {
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: Wallpaper.closeLockPicker() }
@@ -356,10 +145,10 @@ PanelWindow {
                 width: parent.width
                 height: Scaler.s(650)
                 y: (parent.height - height) / 2
-                source: "wallpaper/WallpaperPicker.qml"
+                source: "features/wallpaper/WallpaperPicker.qml"
                 onLoaded: {
-                    item.visible = true                // Select waits hidden until its host shows it
-                    item.barRoom = Qt.binding(() => masterWindow._animX - Scaler.s(16))   // its bar clear of the panel
+                    item.visible = true
+                    item.barRoom = Qt.binding(() => masterWindow._animX - Scaler.s(16))
                 }
             }
         }
@@ -452,21 +241,16 @@ PanelWindow {
     property string popupScreenName: ""
     property string currentActive: "hidden"
 
-    onCurrentActiveChanged: {
-        reportWidgetState();
-    }
+    onCurrentActiveChanged: reportWidgetState()
 
     onScreenChanged: {
         applyConfigSettings();
-        if (currentActive !== "hidden") {
-            reportWidgetState();
-        }
+        if (currentActive !== "hidden") reportWidgetState();
     }
 
     property bool isVisible: false
     property bool isClosing: false
     property string activeArg: ""
-    // Anserin interface: what the Settings window was asked to show; Control Center > Control shows it instead
     property var pendingControl: null
     property bool disableMorph: true
     property int switchGeneration: 0
@@ -486,42 +270,7 @@ PanelWindow {
 
     property real globalUiScale: 1.0
 
-    // Mount NotificationPopups PanelWindow only while active popups exist (+ short grace for dismiss animation).
-    Item {
-        id: osdPopups
-        property bool wantOpen: NotificationManager.activePopupsModel.count > 0
-        property bool keepAlive: false
-        Component.onCompleted: if (wantOpen) keepAlive = true
-
-        onWantOpenChanged: {
-            if (wantOpen) {
-                notifUnloadTimer.stop();
-                keepAlive = true;
-            } else if (keepAlive) {
-                notifUnloadTimer.restart();
-            }
-        }
-
-        Timer {
-            id: notifUnloadTimer
-            interval: 1200
-            repeat: false
-            onTriggered: {
-                if (!osdPopups.wantOpen) {
-                    osdPopups.keepAlive = false;
-                    Qt.callLater(function() {
-                        gc();
-                        if (typeof Sounds !== "undefined") Sounds.trimMemory();
-                    });
-                }
-            }
-        }
-
-        Loader {
-            active: osdPopups.wantOpen || osdPopups.keepAlive
-            sourceComponent: Notifs.NotificationPopups {}
-        }
-    }
+    NotificationPopupHost { id: osdPopups }
 
     function applyConfigSettings() {
         let parsed = (typeof Config !== "undefined" && Config.rawSettings) ? Config.rawSettings : {};
@@ -553,46 +302,17 @@ PanelWindow {
 
     function getLayout(name) {
         let bp = masterWindow.barPosition;
-        let effHidden = masterWindow.isBarEffectivelyHidden;
         let scrW = (masterWindow.screen ? masterWindow.screen.width : masterWindow.width) - masterWindow.frameInset * 2;
         let scrH = (masterWindow.screen ? masterWindow.screen.height : masterWindow.height) - masterWindow.frameInset * 2;
-
         let result = Registry.getLayout(name, 0, 0, scrW, scrH, masterWindow.globalUiScale, bp);
-        if (!result) return null;
-
-        let scale = masterWindow.globalUiScale || 1.0;
-        let isFixed = (name === "wallpaper" || name === "notifications" || name === "system" || name === "controlcenter" || name === "blankpanel" || name === "hidden");
-
-        if (effHidden && !isFixed) {
-            let offsetAdjustment = Math.round(46 * scale);
-            let adjusted = {
-                w: result.w,
-                h: result.h,
-                rx: result.rx,
-                ry: result.ry,
-                comp: result.comp,
-                draggable: result.draggable
-            };
-
-            if (bp === "top") {
-                adjusted.ry = Math.max(Math.round(6 * scale), result.ry - offsetAdjustment);
-            } else if (bp === "bottom") {
-                adjusted.ry = Math.min(masterWindow.height - result.h - Math.round(6 * scale), result.ry + offsetAdjustment);
-            } else if (bp === "left" && name !== "calendar" && name !== "dashboard") {
-                adjusted.rx = Math.max(Math.round(6 * scale), result.rx - offsetAdjustment);
-            } else if (bp === "right" && name !== "calendar" && name !== "dashboard") {
-                adjusted.rx = Math.min(masterWindow.width - result.w - Math.round(6 * scale), result.rx + offsetAdjustment);
-            }
-
-            return adjusted;
-        }
-
-        return result;
+        return LayoutHelper.adjustLayoutForHiddenBar(
+            name, result, masterWindow.isBarEffectivelyHidden, bp,
+            masterWindow.globalUiScale || 1.0, masterWindow.width, masterWindow.height
+        );
     }
 
     function recenterX(t, dynW) {
-        let originalCenterX = t.rx + Math.floor(t.w / 2);
-        return Math.floor(originalCenterX - (dynW / 2));
+        return LayoutHelper.recenterX(t, dynW);
     }
 
     readonly property var targetLayout: {
@@ -762,35 +482,10 @@ PanelWindow {
         }
     }
 
-    // Edge panels ask before auto-hiding: a pointer resting on their screen edge still counts as being on
-    // them. Hover events can't tell, because the edge strip stops receiving them while a panel is open.
-    Process {
-        id: cursorProbe
-        property string edge: ""
-        property var answer: null
-        command: ["hyprctl", "-j", "cursorpos"]
-        stdout: StdioCollector { id: cursorOutput }
-        onExited: code => {
-            let onEdge = false;
-            try {
-                const screen = masterWindow.screen;
-                const x = JSON.parse(cursorOutput.text).x - screen.x;
-                const band = Math.max(masterWindow.frameInset, 2);
-                onEdge = code === 0 && (edge === "left" ? x < band : x >= screen.width - band);
-            } catch (failure) {
-                onEdge = false;
-            }
-            const done = answer;
-            answer = null;
-            if (done) done(onEdge);
-        }
-    }
+    EdgeCursorProbe { id: cursorProbe; host: masterWindow }
 
     function checkPointerOnEdge(edge, done) {
-        if (cursorProbe.running) return;
-        cursorProbe.edge = edge;
-        cursorProbe.answer = done;
-        cursorProbe.running = true;
+        cursorProbe.probe(edge, done);
     }
 
     function openFromEdge(widgetName, screenName) {
@@ -827,26 +522,18 @@ PanelWindow {
                 return;
             }
         }
-        // A close asked for while one is already playing (Esc then a click outside, or the panel's own auto-hide) lets that
-        // one finish: starting over would drop its callback and leave the window stuck closing, never hidden.
         if (newWidget === "hidden" && masterWindow.isClosing) return;
         if (newWidget !== "hidden") {
             masterWindow.popupScreenName = masterWindow.barRequestScreen;
-            // Panels opened from a screen edge are independent of the bar: they must not reveal an auto-hidden bar.
             masterWindow.popupBarScreen = (newWidget === "controlcenter" || newWidget === "blankpanel") ? "" : masterWindow.barRequestScreen;
         }
         masterWindow.switchGeneration++;
         let gen = masterWindow.switchGeneration;
         masterWindow.targetActive = newWidget;
-
         masterWindow.userMoved = false;
 
-        if (delayedClear.running) {
-            delayedClear.stop();
-        }
-        if (exitSafetyTimer.running) {
-            exitSafetyTimer.stop();
-        }
+        if (delayedClear.running) delayedClear.stop();
+        if (exitSafetyTimer.running) exitSafetyTimer.stop();
 
         if (newWidget === "hidden") {
             if (currentActive !== "hidden" && !masterWindow.isClosing) {
@@ -914,9 +601,7 @@ PanelWindow {
         }
 
         let ensured = ensureWidgetItem(newWidget, t);
-        if (ensured.status === "error") {
-            return;
-        }
+        if (ensured.status === "error") return;
         if (ensured.status !== "ready" || !ensured.item) {
             if (tries >= maxRetries) {
                 console.warn("executeSwitch aborted after retries (component still loading):", newWidget);
@@ -930,7 +615,6 @@ PanelWindow {
             return;
         }
         let cachedItem = ensured.item;
-
         if (gen !== masterWindow.switchGeneration) return;
 
         if (cachedItem.targetMasterWidth !== undefined)  cachedItem.targetMasterWidth  = t.w;
@@ -973,12 +657,9 @@ PanelWindow {
 
         for (let k in widgetCache) {
             let it = widgetCache[k];
-            if (it && it !== cachedItem) {
-                it.visible = false;
-            }
+            if (it && it !== cachedItem) it.visible = false;
         }
         cachedItem.visible = true;
-
         masterWindow.isVisible = true;
 
         if (isComingFromHidden) {

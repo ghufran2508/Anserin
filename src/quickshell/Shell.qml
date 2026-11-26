@@ -1,9 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "widgets"
-import "anserin"
-import "claude"
+import "features/widgets"
+import "features/anserin"
+import "features/claude"
 
 ShellRoot {
     readonly property bool performanceMode: !!(Config.getSetting("general", {}).performance)
@@ -90,7 +90,7 @@ ShellRoot {
         Loader {
             id: screenshotLoader
             active: screenshotHost.keepAlive
-            source: active ? Qt.resolvedUrl("screenshot/ScreenshotOverlay.qml") : ""
+            source: active ? Qt.resolvedUrl("features/screenshot/ScreenshotOverlay.qml") : ""
             onLoaded: {
                 if (item && screenshotHost.pendingArgs) {
                     const a = screenshotHost.pendingArgs;
@@ -251,7 +251,7 @@ ShellRoot {
         Loader {
             id: lockRedactorLoader
             active: redactorsHost.lockKeepAlive
-            source: active ? Qt.resolvedUrl("lock/redactor/LockRedactor.qml") : ""
+            source: active ? Qt.resolvedUrl("features/lock/redactor/LockRedactor.qml") : ""
             onLoaded: {
                 if (!item) return;
                 item.sessionLocked = Qt.binding(() => sessionLock.isLocked);
@@ -268,7 +268,7 @@ ShellRoot {
         Loader {
             id: widgetRedactorLoader
             active: redactorsHost.widgetKeepAlive
-            source: active ? Qt.resolvedUrl("widgets/WidgetRedactor.qml") : ""
+            source: active ? Qt.resolvedUrl("features/widgets/WidgetRedactor.qml") : ""
             onLoaded: {
                 if (!item) return;
                 item.sessionLocked = Qt.binding(() => sessionLock.isLocked);
@@ -294,8 +294,8 @@ ShellRoot {
         function onExpandRequested(screenName) { mainWindow.openFromEdge("blankpanel", screenName); }
     }
 
-    LazyOverlay { wantOpen: LauncherController.isVisible; sourceUrl: Qt.resolvedUrl("launcher/Launcher.qml"); graceMs: 1500 }
-    LazyOverlay { wantOpen: ClipboardController.isVisible; sourceUrl: Qt.resolvedUrl("clipboard/Clipboard.qml"); graceMs: 1500 }
+    LazyOverlay { wantOpen: LauncherController.isVisible; sourceUrl: Qt.resolvedUrl("features/launcher/Launcher.qml"); graceMs: 1500 }
+    LazyOverlay { wantOpen: ClipboardController.isVisible; sourceUrl: Qt.resolvedUrl("features/clipboard/Clipboard.qml"); graceMs: 1500 }
 
     // the pet (Anserin interface): the duck on the desktop while Theme → Pet's Desktop pet is on, and its editor while
     // open; neither is made otherwise
@@ -308,7 +308,7 @@ ShellRoot {
         sourceComponent: PetEditorWindow {}
     }
 
-    LazyOverlay { wantOpen: PolkitService.isActive; sourceUrl: Qt.resolvedUrl("polkit/Polkit.qml"); graceMs: 600 }
+    LazyOverlay { wantOpen: PolkitService.isActive; sourceUrl: Qt.resolvedUrl("features/polkit/Polkit.qml"); graceMs: 600 }
     // Claude Panel (right-click menu / SUPER + C): made only while open or folded into its corner dome
     Loader {
         active: ClaudePanel.shown
@@ -354,7 +354,7 @@ ShellRoot {
         }
         Loader {
             active: musicBarHost.wantOpen || musicBarHost.keepAlive
-            source: active ? "popouts/MusicBar.qml" : ""
+            source: active ? "features/popouts/MusicBar.qml" : ""
             onLoaded: if (item) item.openMusicRequested.connect(() => mainWindow.switchWidget("music", ""))
         }
     }
@@ -395,7 +395,7 @@ ShellRoot {
         }
         Loader {
             active: stageDockHost.wantOpen || stageDockHost.keepAlive
-            source: active ? "dock/StageDock.qml" : ""
+            source: active ? "features/dock/StageDock.qml" : ""
         }
     }
 
