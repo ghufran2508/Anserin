@@ -292,7 +292,7 @@ Column {
 
     SCard {
         app: page.app
-        title: "Login screen (SDDM)"; icon: "󰍂"; statusText: SddmTheming.appliedStyle === "new" ? "NEW" : "ORIGINAL"
+        title: "Login screen (SDDM)"; icon: "󰍂"; statusText: SddmTheming.appliedStyle === "win11" ? "WIN11" : (SddmTheming.appliedStyle === "new" ? "NEW" : "ORIGINAL")
         SddmStyles { width: parent.width; rootObj: page.app.shim; showHeader: false }
     }
 }

@@ -50,6 +50,42 @@ Item {
     readonly property bool isLightTheme: (0.299 * base.r + 0.587 * base.g + 0.114 * base.b) > 0.5
     readonly property color scrimColor: isLightTheme ? "#0d1018" : crust
 
+    // 1240ms Circular Cutout Theme Reveal coordination across active shell panels
+    property bool _bootSettled: false
+    property real revealOriginX: -1
+    property real revealOriginY: -1
+    property var _pendingColorObj: null
+    signal themeRevealCapture(real gx, real gy)
+    signal themeRevealSweep()
+
+    function markRevealOrigin(gx, gy) {
+        revealOriginX = (gx !== undefined && !isNaN(gx)) ? Number(gx) : -1;
+        revealOriginY = (gy !== undefined && !isNaN(gy)) ? Number(gy) : -1;
+    }
+
+    Timer {
+        id: bootSettleTimer
+        interval: 1400
+        repeat: false
+        onTriggered: root._bootSettled = true
+    }
+
+    Timer {
+        id: revealCommitTimer
+        interval: 32
+        repeat: false
+        onTriggered: {
+            if (root._pendingColorObj) {
+                const obj = root._pendingColorObj;
+                root._pendingColorObj = null;
+                root._commitColorObject(obj);
+                root.themeRevealSweep();
+            }
+            root.revealOriginX = -1;
+            root.revealOriginY = -1;
+        }
+    }
+
     property string configPath: Quickshell.env("QS_COLORS_JSON") || ((typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")) + "/anserin")) + "/qs_colors.json")
     property string matugenConfigPath: (typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("HOME") ?? "") + "/.local/state/anserin")) + "/qs_matugen_colors.json"
 
@@ -268,22 +304,40 @@ Item {
         }
     }
 
+    function _resolveHex(val) {
+        if (!val) return "";
+        if (typeof val === "string") return val;
+        if (typeof val === "object") {
+            if (val.hex) return val.hex;
+            if (val.color) return val.color;
+            if (val.default && val.default.hex) return val.default.hex;
+        }
+        return val.toString();
+    }
+
     function applyColorObject(c) {
         if (!c) return;
 
-        let resolveHex = function(val) {
-            if (!val) return "";
-            if (typeof val === "string") return val;
-            if (typeof val === "object") {
-                if (val.hex) return val.hex;
-                if (val.color) return val.color;
-                if (val.default && val.default.hex) return val.default.hex;
-            }
-            return val.toString();
-        };
+        // Detect whether the theme visibly changed so we trigger the 1240ms Circular Cutout Reveal
+        const nb = _resolveHex(c.base);
+        const nm = _resolveHex(c.mauve);
+        const changed = (nb && Qt.color(nb).toString() !== root.base.toString())
+                     || (nm && Qt.color(nm).toString() !== root.mauve.toString());
+
+        if (root._bootSettled && changed) {
+            root._pendingColorObj = c;
+            root.themeRevealCapture(root.revealOriginX, root.revealOriginY);
+            revealCommitTimer.restart();
+            return;
+        }
+        root._commitColorObject(c);
+    }
+
+    function _commitColorObject(c) {
+        if (!c) return;
 
         let safeAssign = function(propName, colorVal) {
-            let hexColor = resolveHex(colorVal);
+            let hexColor = root._resolveHex(colorVal);
             if (!hexColor) return;
             let nextColor = Qt.color(hexColor);
             if (root[propName].toString() !== nextColor.toString()) {
@@ -363,5 +417,6 @@ Item {
         root._readInProgress = true;
         root.updateColors();
         root.updateActiveFontLoader();
+        bootSettleTimer.restart();
     }
 }

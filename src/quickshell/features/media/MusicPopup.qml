@@ -25,16 +25,16 @@ Item {
     readonly property var appearanceSettings: PanelLayout.music
     // the section a style opens on (0 Equalizer, 1 Lyrics), chosen per style in Edit panel
     function firstSection() { return PanelLayout.firstPage(appearance) === "eq" ? 0 : 1; }
-    readonly property string appearance: previewMode ? previewAppearance : (["original", "m3", "m5"].indexOf(appearanceSettings.style) >= 0 ? appearanceSettings.style : "original")
+    readonly property string appearance: previewMode ? previewAppearance : (["original", "m3", "m5", "minimal"].indexOf(appearanceSettings.style) >= 0 ? appearanceSettings.style : "original")
     readonly property bool originalM3Background: appearance === "m3" && appearanceSettings.m3Background === "original"
     readonly property string coverMode: {
-        if (appearance === "m5") return "image";
+        if (appearance === "m5" || appearance === "minimal") return "image";
         let value = previewMode && previewCover ? previewCover : appearanceSettings[appearance + "Cover"];
         return ["original", "record", "image"].indexOf(value) >= 0 ? value : (appearance === "m3" ? "image" : "original");
     }
     readonly property bool active: root.visible && !root.previewMode
-    // Smart style ("m5") uses its own Liquid Mercury EQ shader instead of Cava; other styles follow the Cava setting
-    readonly property bool coverVisualizerEnabled: appearance !== "m5" && appearanceSettings.cavaEnabled === true
+    // Smart ("m5") and Minimal ("minimal") manage their own spectrum/EQ visuals
+    readonly property bool coverVisualizerEnabled: appearance !== "m5" && appearance !== "minimal" && appearanceSettings.cavaEnabled === true
     onAppearanceChanged: if (active) resetAndPlayIntro()
     onCoverVisualizerEnabledChanged: {
         if (active && coverVisualizerEnabled) registerCava();
@@ -516,7 +516,7 @@ Item {
         from: 0; to: Math.PI * 2
         duration: 90000
         loops: Animation.Infinite
-        running: root.active
+        running: root.active && root.appearance !== "minimal" && root.appearance !== "m5"
     }
 
     property real eqLightningProgress: 0.0
@@ -543,7 +543,7 @@ Item {
     }
 
     function triggerEqLightning() {
-        if (root.appearance !== "m5") Sounds.playSfx("musicpopup/swoosh.wav", 0.75);
+        if (root.appearance !== "m5" && root.appearance !== "minimal") Sounds.playSfx("musicpopup/swoosh.wav", 0.75);
         eqLightningAnim.restart();
     }
 
@@ -853,7 +853,7 @@ Item {
                     NumberAnimation on rotation {
                         from: 0; to: 360; duration: 5000
                         loops: Animation.Infinite
-                        running: root.active
+                        running: root.active && root.appearance !== "minimal"
                     }
 
                     gradient: Gradient {
@@ -866,6 +866,7 @@ Item {
             }
 
             MultiEffect {
+                visible: root.appearance !== "minimal"
                 source: gradContainer
                 anchors.fill: parent
                 maskEnabled: true
@@ -876,7 +877,7 @@ Item {
         Rectangle {
             id: innerBg
             anchors.fill: parent
-            anchors.margins: root.s(3)
+            anchors.margins: root.appearance === "minimal" ? 0 : root.s(3)
             color: materialGlass.active ? "transparent" : ThemeBackend.base
             WallpaperBlur {
                 id: materialGlass
@@ -1204,16 +1205,25 @@ Item {
                     }
                 }
             }
-            // Smart ("m5"): Smart Glasses HUD + Liquid Mercury Wave EQ stage at 625 x 565, scaled to page
+            // Smart ("m5") & Minimal ("minimal"): full custom stages at 625 x 565, scaled to page
             Item {
                 id: ambientHost
                 anchors.fill: parent
-                visible: root.appearance === "m5"
+                visible: root.appearance === "m5" || root.appearance === "minimal"
                 layer.enabled: visible
                 layer.effect: MultiEffect { maskEnabled: true; maskSource: innerBgMask }
                 Loader {
                     active: root.appearance === "m5"
                     sourceComponent: SmartMusicStage {
+                        host: root
+                        renderScale: ambientHost.width / 625 * (Screen.devicePixelRatio || 1)
+                        pageScale: ambientHost.width / 625
+                        transform: Scale { xScale: ambientHost.width / 625; yScale: ambientHost.height / 565 }
+                    }
+                }
+                Loader {
+                    active: root.appearance === "minimal"
+                    sourceComponent: MinimalMusicStage {
                         host: root
                         renderScale: ambientHost.width / 625 * (Screen.devicePixelRatio || 1)
                         pageScale: ambientHost.width / 625

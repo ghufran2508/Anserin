@@ -21,7 +21,7 @@ QtObject {
 
     function categoryFor(id) {
         if (id === "time") return "clock";
-        if (["cpu", "ram", "disk", "temp", "battery"].indexOf(id) >= 0) return "system";
+        if (["cpu", "ram", "disk", "temp", "battery", "telemetry"].indexOf(id) >= 0) return "system";
         if (["music", "visualizer"].indexOf(id) >= 0) return "media";
         if (id === "timer") return "clock";
         if (id === "eyes") return "toy";
@@ -134,7 +134,8 @@ QtObject {
                 "materialAnalog": { file: "faces/clock/ClockFaceMaterialAnalog.qml", icon: "5", label: I18n.t("widgets.variants.materialAnalog") },
                 "lumen":          { file: "faces/clock/ClockFaceMaterialLumen.qml",  icon: "6", label: I18n.t("widgets.variants.lumen") },
                 "stretched":      { file: "faces/clock/ClockFaceStretched.qml",      icon: "8", label: "Stretched" },
-                "flip":           { file: "faces/clock/ClockFaceFlip.qml",           icon: "9", label: "Flip" }
+                "flip":           { file: "faces/clock/ClockFaceFlip.qml",           icon: "9", label: "Flip" },
+                "expressive":     { file: "faces/clock/ClockFaceExpressive.qml",     icon: "10", label: "Expressive" }
             }
         },
         "music": {
@@ -147,7 +148,8 @@ QtObject {
                 "full":         { file: "faces/music/MusicFace.qml",             icon: "1", label: I18n.t("widgets.variants.full") },
                 "round":        { file: "faces/music/MusicFaceRound.qml",        icon: "2", label: I18n.t("widgets.variants.round") },
                 "lyrics":       { file: "faces/music/MusicFaceLyrics.qml",       icon: "3", label: I18n.t("widgets.variants.lyrics") },
-                "simpleLyrics": { file: "faces/music/MusicFaceLyricsSimple.qml", icon: "4", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.simpleLyrics", "Simple Lyrics") : "Simple Lyrics" }
+                "simpleLyrics": { file: "faces/music/MusicFaceLyricsSimple.qml", icon: "4", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.simpleLyrics", "Simple Lyrics") : "Simple Lyrics" },
+                "expressive":   { file: "faces/music/MusicFaceExpressive.qml",   icon: "5", label: "Expressive" }
             },
             additionalSettings: [
                 {
@@ -192,9 +194,10 @@ QtObject {
             defaultHeight: 120,
             defaultVariant: "compact",
             variants: {
-                "compact": { file: "faces/weather/WeatherFaceCompact.qml", icon: "1", label: I18n.t("widgets.variants.compact") },
-                "full":    { file: "faces/weather/WeatherFaceFull.qml",    icon: "2", label: I18n.t("widgets.variants.full") },
-                "round":   { file: "faces/weather/WeatherFaceRound.qml",   icon: "3", label: I18n.t("widgets.variants.round") }
+                "compact":    { file: "faces/weather/WeatherFaceCompact.qml",    icon: "1", label: I18n.t("widgets.variants.compact") },
+                "full":       { file: "faces/weather/WeatherFaceFull.qml",       icon: "2", label: I18n.t("widgets.variants.full") },
+                "round":      { file: "faces/weather/WeatherFaceRound.qml",      icon: "3", label: I18n.t("widgets.variants.round") },
+                "expressive": { file: "faces/weather/WeatherFaceExpressive.qml", icon: "4", label: "Expressive" }
             }
         },
         "image": {
@@ -284,6 +287,17 @@ QtObject {
                 "circle":  { file: "faces/usage/DiskFaceCircle.qml", icon: "2", label: "Circle" }
             },
             additionalSettings: registry.usageCircleSettings
+        },
+        "telemetry": {
+            name: "System Telemetry",
+            icon: String.fromCodePoint(0xF035B),
+            iconOffsetX: 0,
+            defaultWidth: 260,
+            defaultHeight: 118,
+            defaultVariant: "default",
+            variants: {
+                "default": { file: "faces/usage/SystemTelemetryFace.qml", icon: "1", label: "Expressive" }
+            }
         },
         "battery": {
             name: I18n.t("widgets.types.battery"),

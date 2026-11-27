@@ -1,6 +1,7 @@
 import QtQuick
 import "../../"
 import "../../ui"
+import "../../ui/expressive"
 import "."
 
 Item {
@@ -373,15 +374,22 @@ Item {
         property real startDragY
         property real startWidgetX
         property real startWidgetY
+        property real lastDragX: 0
+        property real dragTilt: 0
+        Behavior on dragTilt { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
+        property real dragLift: pressed ? 1.032 : 1.0
+        Behavior on dragLift { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
 
         onPressed: (mouse) => {
             if (!mode || !workspace) return;
+            Sounds.playSfx("reusables/clickbutton/click.wav", 0.5);
             mode.selectedId = widgetProxy.wId;
             if (hostRoot) hostRoot.targetSelectedWidgetId = widgetProxy.wId;
             widgetProxy.bringToFront();
             let localPos = mapToItem(workspace, mouse.x, mouse.y);
             startDragX = localPos.x;
             startDragY = localPos.y;
+            lastDragX = localPos.x;
             startWidgetX = widgetProxy.x;
             startWidgetY = widgetProxy.y;
         }
@@ -391,6 +399,8 @@ Item {
                 let localPos = mapToItem(workspace, mouse.x, mouse.y);
                 let dx = localPos.x - startDragX;
                 let dy = localPos.y - startDragY;
+                dragTilt = Math.max(-2.8, Math.min(2.8, (localPos.x - lastDragX) * 0.16));
+                lastDragX = localPos.x;
 
                 let rawX = startWidgetX + dx;
                 let rawY = startWidgetY + dy;
@@ -406,8 +416,8 @@ Item {
             }
         }
 
-        onReleased: widgetProxy.finalizeSync()
-        onCanceled: widgetProxy.finalizeSync()
+        onReleased: { dragTilt = 0; widgetProxy.finalizeSync(); }
+        onCanceled: { dragTilt = 0; widgetProxy.finalizeSync(); }
     }
 
     Item {
@@ -416,9 +426,9 @@ Item {
         width: itemModel ? itemModel.wWidth : 0
         height: itemModel ? itemModel.wHeight : 0
         anchors.centerIn: parent
-        rotation: widgetProxy.wRotation
+        rotation: widgetProxy.wRotation + baseSelectMa.dragTilt
         opacity: Math.min(1, widgetProxy.spawn)
-        scale: 0.85 + 0.15 * widgetProxy.spawn
+        scale: (0.85 + 0.15 * widgetProxy.spawn) * baseSelectMa.dragLift
 
         Loader {
             id: preview

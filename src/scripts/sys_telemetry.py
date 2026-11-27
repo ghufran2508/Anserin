@@ -412,8 +412,8 @@ def collect_procs():
             return f"{mb / 1024.0:.1f}G"
         return f"{mb:.0f}M"
 
-    top_cpu = sorted(by_name.items(), key=lambda kv: -kv[1][1])[:5]
-    top_mem = sorted(by_name.items(), key=lambda kv: -kv[1][2])[:5]
+    top_cpu = sorted(by_name.items(), key=lambda kv: -kv[1][1])[:8]
+    top_mem = sorted(by_name.items(), key=lambda kv: -kv[1][2])[:8]
     return {
         "topCpu": [
             {"icon": proc_icon(k), "name": k, "threads": str(v[0]), "val": f"{v[1]:.1f}%"}

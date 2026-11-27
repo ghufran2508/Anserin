@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 SOURCE = Path(__file__).resolve().parents[3] / "config/sddm/themes"
-STYLES = {"old": "material-you", "new": "material-you-new"}
+STYLES = {"old": "material-you", "new": "material-you-new", "win11": "win11-powershell"}
 DROPIN = "99-anserin.conf"
 # Hyprland plus Anserin; the New theme's star chip selects this session.
 SESSION = "anserin-hyprland.desktop"
@@ -112,7 +112,7 @@ def apply(style, source=SOURCE, system=Path("/")):
         raise ValueError("SDDM system directories are missing")
     if target.exists() and not (target / ".anserin-managed.json").is_file():
         raise ValueError("An unowned Anserin SDDM directory already exists; keeping it intact")
-    if config.exists() and (not config.is_file() or config.read_text() not in (content("old"), content("new"))):
+    if config.exists() and (not config.is_file() or config.read_text() not in tuple(content(k) for k in STYLES)):
         raise ValueError("An unowned 99-anserin.conf already exists; keeping it intact")
     if session.exists() and (not session.is_file() or session.read_text() != SESSION_CONTENT):
         raise ValueError("An unowned " + SESSION + " already exists; keeping it intact")
@@ -179,7 +179,7 @@ def main():
             raise ValueError("SDDM needs administrator authentication; no files were changed")
         # Never trust a caller-controlled Python environment or arbitrary destinations.
         return apply(args[1])
-    raise ValueError("Usage: sddm-theme.py --status | --plan old|new | --apply old|new")
+    raise ValueError("Usage: sddm-theme.py --status | --plan old|new|win11 | --apply old|new|win11")
 
 
 if __name__ == "__main__":

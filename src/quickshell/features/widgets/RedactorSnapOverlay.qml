@@ -1,23 +1,49 @@
 import QtQuick
 import "../../"
 
+// Glowing Magnetic Laser Snap Guides + Distance Measurements for Open Redactor
 Item {
     id: snapOverlay
     property var guideLines: []
     property var measureLines: []
     property real unshrink: 1.0
 
-    readonly property real lineWidth: Scaler.s(1) * unshrink
+    readonly property real lineWidth: Scaler.s(1.5) * unshrink
+    readonly property real glowWidth: Scaler.s(8) * unshrink
     readonly property real capLength: Scaler.s(7) * unshrink
+
+    property int _prevGuideCount: 0
+    onGuideLinesChanged: {
+        const cnt = guideLines ? guideLines.length : 0;
+        if (cnt > _prevGuideCount && cnt > 0) {
+            Sounds.playSfx("reusables/draggable/tick.wav", 0.42);
+        }
+        _prevGuideCount = cnt;
+    }
 
     Repeater {
         model: snapOverlay.guideLines
-        delegate: Rectangle {
+        delegate: Item {
+            required property var modelData
+            readonly property bool isVert: modelData.w <= modelData.h
             x: modelData.x
             y: modelData.y
-            width: modelData.w
-            height: modelData.h
-            color: ThemeBackend.mauve
+            width: Math.max(snapOverlay.lineWidth, modelData.w)
+            height: Math.max(snapOverlay.lineWidth, modelData.h)
+
+            // Soft glowing laser halo
+            Rectangle {
+                x: parent.isVert ? -(snapOverlay.glowWidth - parent.width) * 0.5 : 0
+                y: parent.isVert ? 0 : -(snapOverlay.glowWidth - parent.height) * 0.5
+                width: parent.isVert ? snapOverlay.glowWidth : parent.width
+                height: parent.isVert ? parent.height : snapOverlay.glowWidth
+                color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.24)
+            }
+            // Razor bright laser core
+            Rectangle {
+                anchors.fill: parent
+                color: ThemeBackend.mauve
+            }
         }
     }
 
@@ -25,6 +51,7 @@ Item {
         model: snapOverlay.measureLines
         delegate: Item {
             id: measure
+            required property var modelData
             readonly property bool horizontal: modelData.horizontal
             readonly property bool labelFits: horizontal
                 ? modelData.length >= measureLabel.width + snapOverlay.capLength * 2
@@ -46,6 +73,7 @@ Item {
             Repeater {
                 model: 2
                 delegate: Rectangle {
+                    required property int index
                     width: measure.horizontal ? snapOverlay.lineWidth : snapOverlay.capLength
                     height: measure.horizontal ? snapOverlay.capLength : snapOverlay.lineWidth
                     x: measure.horizontal ? index * measure.width - width / 2 : -width / 2
@@ -73,7 +101,7 @@ Item {
                     anchors.centerIn: parent
                     text: modelData.value
                     font.family: ThemeBackend.fontFamily
-                    font.pixelSize: Scaler.s(11)
+                    font.pixelSize: Math.round(Scaler.s(11))
                     font.bold: true
                     color: ThemeBackend.crust
                 }

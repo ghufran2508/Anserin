@@ -52,17 +52,17 @@ ColumnLayout {
             id: pxReadoutPill
             implicitWidth: pxReadoutText.implicitWidth + bottomChrome.s(16)
             implicitHeight: bottomChrome.s(34)
-            color: Qt.alpha(ThemeBackend.surface0, 0.92)
-            border.width: 1
-            border.color: Qt.alpha(ThemeBackend.surface1, 0.7)
-            radius: ThemeBackend.borderRadius
+            color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
+            border.width: 1.2
+            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
+            radius: height / 2
 
             Text {
                 id: pxReadoutText
                 anchors.centerIn: parent
-                text: bottomChrome.itemModel ? (Math.round(bottomChrome.itemModel.wWidth) + "x" + Math.round(bottomChrome.itemModel.wHeight)) : ""
+                text: bottomChrome.itemModel ? (Math.round(bottomChrome.itemModel.wWidth) + "×" + Math.round(bottomChrome.itemModel.wHeight)) : ""
                 font.family: ThemeBackend.fontFamily
-                font.pixelSize: bottomChrome.s(12)
+                font.pixelSize: Math.round(bottomChrome.s(11.5))
                 font.bold: true
                 color: ThemeBackend.text
             }
@@ -72,17 +72,17 @@ ColumnLayout {
             id: arReadoutPill
             implicitWidth: arReadoutText.implicitWidth + bottomChrome.s(16)
             implicitHeight: bottomChrome.s(34)
-            color: Qt.alpha(ThemeBackend.surface0, 0.92)
-            border.width: 1
-            border.color: Qt.alpha(ThemeBackend.surface1, 0.7)
-            radius: ThemeBackend.borderRadius
+            color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
+            border.width: 1.2
+            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
+            radius: height / 2
 
             Text {
                 id: arReadoutText
                 anchors.centerIn: parent
                 text: (bottomChrome.itemModel && bottomChrome.itemModel.wHeight > 0) ? ((bottomChrome.itemModel.wWidth / bottomChrome.itemModel.wHeight).toFixed(2) + ":1") : ""
                 font.family: ThemeBackend.fontFamily
-                font.pixelSize: bottomChrome.s(12)
+                font.pixelSize: Math.round(bottomChrome.s(11.5))
                 font.bold: true
                 color: ThemeBackend.text
             }
@@ -92,10 +92,10 @@ ColumnLayout {
             id: pctReadoutPill
             implicitWidth: pctReadoutText.implicitWidth + bottomChrome.s(16)
             implicitHeight: bottomChrome.s(34)
-            color: Qt.alpha(ThemeBackend.surface0, 0.92)
-            border.width: 1
-            border.color: Qt.alpha(ThemeBackend.surface1, 0.7)
-            radius: ThemeBackend.borderRadius
+            color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
+            border.width: 1.2
+            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
+            radius: height / 2
 
             Text {
                 id: pctReadoutText
@@ -106,9 +106,9 @@ ColumnLayout {
                     return Math.round((bottomChrome.itemModel.wWidth / def.w) * 100) + "%";
                 }
                 font.family: ThemeBackend.fontFamily
-                font.pixelSize: bottomChrome.s(12)
+                font.pixelSize: Math.round(bottomChrome.s(11.5))
                 font.bold: true
-                color: ThemeBackend.text
+                color: ThemeBackend.mauve
             }
         }
 

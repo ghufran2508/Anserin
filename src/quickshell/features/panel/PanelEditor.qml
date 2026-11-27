@@ -10,6 +10,7 @@ import "../network" as Network
 import "../network/orbit" as Orbit
 import "../widgets"
 import "../../ui"
+import "../../ui/expressive"
 import "../media" as Media
 import "../../ui/warning"
 
@@ -82,8 +83,20 @@ PanelWindow {
     property bool sceneEdit: false        // the big preview and its card are out
     property real sceneT: 0               // 0: the preview in its place at the right, 1: in the middle
     property rect sceneFrom: Qt.rect(0, 0, 1, 1)
-    property string sceneKind: "weather"  // weather (Dashboard), smart (Smart Weather), gargantua (Network), or a Music style: original, m3, m5
-    readonly property bool sceneMusic: ["original", "m3", "m5"].indexOf(sceneKind) >= 0
+    property string sceneKind: "weather"  // weather (Dashboard), smart (Smart Weather), gargantua (Network), or a Music style: original, m3, m5, minimal
+    readonly property bool sceneMusic: ["original", "m3", "m5", "minimal"].indexOf(sceneKind) >= 0
+
+    // Golden 8-particle star burst VFX when pinning/unstarring a sidebar module
+    property real starBurstP: 1.0
+    property real starBurstX: 0
+    property real starBurstY: 0
+    NumberAnimation { id: starBurstAnim; target: win; property: "starBurstP"; from: 0.0; to: 1.0; duration: 480; easing.type: Easing.OutCubic }
+    function fireStarBurst(item) {
+        if (!item) return;
+        const p = item.mapToItem(root, item.width * 0.5, item.height * 0.5);
+        starBurstX = p.x; starBurstY = p.y;
+        starBurstAnim.restart();
+    }
     // the design size of what is previewed: the panel's pages, or the Music window
     function designOf(moduleId) { return moduleId === "music" ? Qt.size(625, 565) : Qt.size(565, 525); }
     readonly property size sceneDesign: designOf(sceneMusic ? "music" : "weather")
@@ -172,10 +185,97 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.55)
+            color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, ThemeBackend.isLightTheme ? 0.56 : 0.78)
             opacity: win.shown
+            // Soft feathered radial aurora + subtle studio dot-matrix behind Edit Panel Studio
+            Canvas {
+                id: edAurora
+                anchors.fill: parent
+                readonly property var _k: [ThemeBackend.mauve.toString(), ThemeBackend.sapphire.toString(), ThemeBackend.isLightTheme, width, height]
+                on_KChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d"); ctx.clearRect(0, 0, width, height);
+                    const orb = (cx, cy, r, col, a) => {
+                        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+                        g.addColorStop(0.0, Qt.rgba(col.r, col.g, col.b, a));
+                        g.addColorStop(0.5, Qt.rgba(col.r, col.g, col.b, a * 0.30));
+                        g.addColorStop(1.0, "transparent");
+                        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+                    };
+                    orb(width * 0.72, height * 0.38, Math.min(width, height) * 0.52, ThemeBackend.mauve, 0.24);
+                    orb(width * 0.28, height * 0.62, Math.min(width, height) * 0.44, ThemeBackend.sapphire, 0.18);
+                }
+            }
             // a click on the background puts the star down
             MouseArea { anchors.fill: parent; enabled: win.starMode; onClicked: win.starMode = false }
+        }
+
+        // Floating Expressive Studio Header Pill (1:1 ws5 PanelStudioEditor style; hides during Dive-In Customizer)
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: win.s(18) - (1 - win.shown) * win.s(36) - win.sceneT * win.s(46)
+            opacity: win.shown * (1 - win.sceneT)
+            visible: opacity > 0.02
+            height: win.s(46); width: edHeadRow.implicitWidth + win.s(26); radius: height / 2
+            color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
+            border.width: 1.2; border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.52)
+            z: 20
+
+            Row {
+                id: edHeadRow; anchors.centerIn: parent; spacing: win.s(10)
+                Rectangle {
+                    width: win.s(28); height: win.s(28); radius: width / 2
+                    color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.20)
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text { anchors.centerIn: parent; text: "󰀻"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(win.s(14)); color: ThemeBackend.mauve }
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 0
+                    Text { text: "Edit Panel Studio"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(win.s(12)); font.bold: true; color: ThemeBackend.text }
+                    Text {
+                        text: PanelLayout.order.length + " active" + (PanelLayout.star !== "" && PanelLayout.modules[PanelLayout.star] ? " · ★ " + PanelLayout.modules[PanelLayout.star].name : "")
+                        font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(win.s(9.5)); color: ThemeBackend.subtext0
+                    }
+                }
+                Rectangle { width: 1; height: win.s(20); color: Qt.alpha(ThemeBackend.surface2, 0.7); anchors.verticalCenter: parent.verticalCenter }
+                // Star Brush Pill
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: win.s(30); width: starHeadRow.implicitWidth + win.s(18); radius: height / 2
+                    color: win.starMode ? ThemeBackend.yellow : (starHeadMa.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1)
+                    border.width: 1; border.color: win.starMode ? ThemeBackend.yellow : Qt.alpha(ThemeBackend.surface2, 0.55)
+                    scale: starHeadMa.pressed ? 0.93 : 1.0
+                    Behavior on scale { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
+                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Row {
+                        id: starHeadRow; anchors.centerIn: parent; spacing: win.s(5)
+                        Text { text: win.starMode ? "★" : "☆"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(win.s(12)); color: win.starMode ? "#1c1506" : ThemeBackend.yellow; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: win.starMode ? "Star Brush" : "Star"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(win.s(10.5)); font.bold: true; color: win.starMode ? "#1c1506" : ThemeBackend.text; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    MouseArea {
+                        id: starHeadMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { Sounds.playSfx("reusables/clickbutton/click.wav"); toolbar.close(); win.starMode = !win.starMode; }
+                    }
+                }
+                // Done Pill
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: win.s(32); width: doneHeadRow.implicitWidth + win.s(20); radius: height / 2
+                    color: doneHeadMa.pressed ? Qt.darker(ThemeBackend.mauve, 1.12) : (doneHeadMa.containsMouse ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve)
+                    scale: doneHeadMa.pressed ? 0.93 : 1.0
+                    Behavior on scale { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
+                    Row {
+                        id: doneHeadRow; anchors.centerIn: parent; spacing: win.s(5)
+                        Text { text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(win.s(13)); color: ThemeBackend.crust; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: I18n.t("widgets.redactor.done", "Done"); font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(win.s(11)); font.bold: true; color: ThemeBackend.crust; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    MouseArea {
+                        id: doneHeadMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { Sounds.playSfx("reusables/clickbutton/click.wav"); win.done(); }
+                    }
+                }
+            }
         }
 
         Item {
@@ -184,19 +284,37 @@ PanelWindow {
             opacity: win.shown
             transform: Translate { y: (1 - win.shown) * win.s(16) }
 
-            // ---------- the sidebar, at its real size ----------
+            // Soft accent halo behind the real-size sidebar showcase
+            Rectangle {
+                anchors.fill: sidebar; anchors.margins: -win.s(6)
+                radius: sidebar.radius + win.s(6)
+                color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.10)
+                opacity: sidebar.opacity
+                transform: Translate { x: -(sidebar.x + sidebar.width + win.s(40)) * win.sceneT }
+            }
+
+            // ---------- the sidebar, at its real size, styled with ws5 frosted studio chrome ----------
             Rectangle {
                 id: sidebar
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: Math.max(win.s(24), (toolbar.y - height) / 2)
+                y: Math.max(win.s(74), (toolbar.y - height) / 2 + win.s(16))
                 // slides away to the left while the scene editor is out
                 opacity: 1 - win.sceneT
                 enabled: !win.sceneEdit
                 transform: Translate { x: -(sidebar.x + sidebar.width + win.s(40)) * win.sceneT }
                 width: win.sideW
                 height: win.sideH
-                radius: ThemeBackend.clampedBorderRadius
-                color: Qt.darker(ThemeBackend.surface0, 1.22)
+                radius: Math.max(win.s(20), ThemeBackend.clampedBorderRadius)
+                color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.94)
+                border.width: 1.4
+                border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.45)
+
+                // Luminous top rim specular bar (matching ws5 PanelStudioEditor sidebar card)
+                Rectangle {
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                    anchors.leftMargin: win.s(14); anchors.rightMargin: win.s(14); height: 1.5
+                    color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.58)
+                }
 
                 Column {
                     id: list
@@ -224,17 +342,32 @@ PanelWindow {
                             width: list.width
                             height: moduleId !== "" ? win.heightOf(moduleId) : win.gapH
 
-                            // the white frame: around a module where the panel draws its highlight, or an empty cell
+                            // Sleek ws5 frosted tile frame (replaces old harsh white boxes)
                             Rectangle {
                                 x: win.s(6); y: -win.s(3)
                                 width: parent.width - win.s(12); height: parent.height + win.s(6)
-                                radius: ThemeBackend.clampedBorderRadius
-                                color: cell.over && cell.empty ? Qt.alpha(ThemeBackend.subtext0, 0.2)
-                                     : cell.picked ? Qt.alpha(ThemeBackend.mauve, 0.22)
-                                     : (cellMa.containsMouse && !cell.empty ? Qt.alpha(ThemeBackend.text, win.starMode ? 0.12 : 0.05) : "transparent")
-                                border.width: 1.5
-                                border.color: "#ffffff"
+                                radius: Math.max(win.s(14), Math.min(ThemeBackend.clampedBorderRadius, win.s(18)))
+                                color: cell.over && cell.empty ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.22)
+                                     : cell.picked ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.24)
+                                     : (!cell.empty && cellMa.containsMouse ? Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, win.starMode ? 0.75 : 0.65)
+                                     : (!cell.empty ? Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.52) : "transparent"))
+                                border.width: cell.picked ? 1.6 : 1
+                                border.color: cell.over && cell.empty ? ThemeBackend.mauve
+                                            : cell.picked ? ThemeBackend.mauve
+                                            : (!cell.empty && cellMa.containsMouse ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.55)
+                                            : (!cell.empty ? Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.45)
+                                            : Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.24)))
+                                scale: cellMa.pressed ? 0.94 : (cell.picked ? 1.03 : 1.0)
+                                Behavior on scale { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
                                 Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on border.color { ColorAnimation { duration: 150 } }
+                            }
+                            // Kinetic Light-Rail bar on picked module
+                            Rectangle {
+                                visible: cell.picked
+                                x: win.s(1.5); y: (parent.height - height) * 0.5
+                                width: win.s(3); height: Math.min(parent.height - win.s(6), win.s(26)); radius: width / 2
+                                color: ThemeBackend.mauve
                             }
                             // dropped on a module, the carried one goes in above it
                             Rectangle {
@@ -247,8 +380,8 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 visible: cell.moduleId === "" && cell.index === PanelLayout.cells.indexOf("") && PanelLayout.order.length < PanelLayout.slotCount
                                 text: "󰐕"
-                                font.family: ThemeBackend.iconFont; font.pixelSize: win.s(16)
-                                color: Qt.alpha("#ffffff", 0.6)
+                                font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(win.s(15))
+                                color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.65)
                             }
                             Loader {
                                 id: face
@@ -269,7 +402,7 @@ PanelWindow {
                                 visible: !cell.held && cell.moduleId !== "" && PanelLayout.star === cell.moduleId
                                 anchors.right: parent.right; anchors.rightMargin: win.s(8)
                                 anchors.top: parent.top; anchors.topMargin: -win.s(4)
-                                text: "󰓎"; font.family: ThemeBackend.iconFont; font.pixelSize: win.s(11); color: ThemeBackend.mauve
+                                text: "󰓎"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(win.s(11)); color: ThemeBackend.yellow
                             }
                             MouseArea {
                                 id: cellMa
@@ -279,7 +412,9 @@ PanelWindow {
                                 hoverEnabled: true
                                 cursorShape: win.starMode ? Qt.PointingHandCursor : (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
                                 property point pressAt
+                                property bool didDrag: false
                                 onPressed: mouse => {
+                                    didDrag = false;
                                     if (win.starMode) return;
                                     pressAt = Qt.point(mouse.x, mouse.y);
                                     Sounds.playSfx("guide/barconfig/out.wav");
@@ -287,18 +422,26 @@ PanelWindow {
                                 onPositionChanged: mouse => {
                                     if (win.starMode || !pressed) return;
                                     if (win.dragId === "" && Math.hypot(mouse.x - pressAt.x, mouse.y - pressAt.y) < win.s(6)) return;
+                                    didDrag = true;
                                     ghost.follow(cellMa, mouse.x, mouse.y);
                                     if (win.dragId === "") win.pickUp(cell.moduleId, true);
                                 }
                                 onReleased: {
                                     if (win.starMode) return;
-                                    if (win.dragId !== "") win.drop(); else Sounds.playSfx("guide/barconfig/in.wav");
+                                    if (win.dragId !== "") win.drop();
+                                    else {
+                                        Sounds.playSfx("guide/barconfig/in.wav");
+                                        if (!didDrag && cell.info && cell.info.styles) {
+                                            win.styleModule = win.styleModule === cell.moduleId ? "" : cell.moduleId;
+                                        }
+                                    }
                                 }
                                 onCanceled: { win.dragId = ""; win.hoverCell = -1; }
                                 onClicked: {
                                     if (!win.starMode) return;
                                     Sounds.playSfx("reusables/clickbutton/click.wav");
                                     PanelLayout.toggleStar(cell.moduleId);
+                                    win.fireStarBurst(cell);
                                     win.starMode = false;
                                 }
                             }
@@ -327,7 +470,7 @@ PanelWindow {
                 property int at: 0
                 property real pos: at
                 property bool jump: false                         // a module just picked: no slide to its style
-                Behavior on pos { enabled: !previews.jump; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                Behavior on pos { enabled: !previews.jump; SpringAnimation { spring: ExMotion.qtSpring("spatialDefault"); damping: ExMotion.qtDamping("spatialDefault"); epsilon: 0.002 } }
                 readonly property real shrink: 0.22               // how much smaller the half-showing neighbours are
                 Connections {
                     target: win
@@ -400,9 +543,9 @@ PanelWindow {
                     property real enter: 0
                     opacity: enter * (1 - 0.65 * near) * Math.max(0, Math.min(1, 2 - Math.abs(rel)))
                     visible: opacity > 0.01 || holdDrawn
-                    enabled: front
-                    property real hoverK: pvMa.containsMouse ? 1.015 : 1
-                    Behavior on hoverK { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                    enabled: Math.abs(rel) < 1.35
+                    property real hoverK: pvMa.containsMouse ? 1.018 : 1
+                    Behavior on hoverK { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
                     transform: [
                         Scale { origin.x: preview.width / 2; origin.y: preview.frameH / 2
                                 xScale: (1 - previews.shrink * preview.near) * preview.hoverK; yScale: xScale },
@@ -439,6 +582,8 @@ PanelWindow {
                                                classic: win.styleModule === "network" ? networkClassicPreview : weatherClassicPreview,
                                                dashboard: weatherDashboardPreview,
                                                smart: win.styleModule === "system" ? systemSmartPreview : weatherSmartPreview,
+                                               minimal: win.styleModule === "music" ? musicMinimalPreview
+                                                      : (win.styleModule === "weather" ? weatherMinimalPreview : systemMinimalPreview),
                                                bento: bentoPreview,
                                                radar: networkRadarPreview, gargantua: networkGargantuaPreview,
                                                original: musicOriginalPreview, m3: musicM3Preview, m5: musicM5Preview,
@@ -447,19 +592,28 @@ PanelWindow {
                             sourceComponent: style
                         }
                     }
-                    // its name, under it while it is in front
+                    // its name + LIVE pill badge under it while it is in front
                     Row {
-                        anchors.top: frame.bottom; anchors.topMargin: win.s(6)
-                        spacing: win.s(6)
+                        anchors.top: frame.bottom; anchors.topMargin: win.s(8)
+                        spacing: win.s(7)
                         opacity: preview.front ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 160 } }
-                        Text { visible: preview.chosen; text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: win.s(13); color: ThemeBackend.mauve }
-                        Text { text: preview.modelData.name; font.family: ThemeBackend.fontFamily; font.pixelSize: win.s(12); font.bold: true
-                               color: preview.chosen ? ThemeBackend.mauve : ThemeBackend.text }
+                        Text { visible: preview.chosen; text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(win.s(13)); color: ThemeBackend.mauve; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: preview.modelData.name; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(win.s(12.5)); font.bold: true
+                               color: preview.chosen ? ThemeBackend.mauve : ThemeBackend.text; anchors.verticalCenter: parent.verticalCenter }
+                        Rectangle {
+                            visible: preview.chosen
+                            height: win.s(18); width: win.s(42); radius: height / 2
+                            color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.20)
+                            border.width: 1; border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.45)
+                            anchors.verticalCenter: parent.verticalCenter
+                            Text { anchors.centerIn: parent; text: "LIVE"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(win.s(8.5)); font.bold: true; color: ThemeBackend.mauve }
+                        }
                     }
-                    // a click picks the style
+                    // a click on neighbor card spins smoothly to it; a click on the front card picks the style
                     MouseArea { id: pvMa; anchors.fill: frame; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            if (!preview.front) { previews.step(preview.rel > 0 ? 1 : -1); return; }
                             Sounds.playSfx("reusables/clickbutton/click.wav");
                             win.pickStyle(win.styleModule, preview.modelData.id);
                         } }
@@ -758,8 +912,29 @@ PanelWindow {
             x: pointer.point.position.x + win.s(10)
             y: pointer.point.position.y + win.s(8)
             text: "󰓎"
-            font.family: ThemeBackend.iconFont; font.pixelSize: win.s(20)
+            font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(win.s(20))
             color: ThemeBackend.mauve
+        }
+
+        // 8-Particle Golden Star Burst VFX when pinning/unstarring a sidebar module
+        Item {
+            visible: win.starBurstP < 0.99
+            x: win.starBurstX; y: win.starBurstY
+            z: 90
+            Repeater {
+                model: 8
+                Rectangle {
+                    required property int index
+                    readonly property real ang: index * (Math.PI / 4)
+                    readonly property real dist: win.s(14) + win.starBurstP * win.s(42)
+                    x: Math.cos(ang) * dist - width * 0.5
+                    y: Math.sin(ang) * dist - height * 0.5
+                    width: win.s(6) * (1.0 - win.starBurstP * 0.65)
+                    height: width; radius: width * 0.5
+                    color: index % 2 === 0 ? ThemeBackend.yellow : ThemeBackend.mauve
+                    opacity: Math.max(0, 1.0 - win.starBurstP)
+                }
+            }
         }
     }
 
@@ -779,6 +954,7 @@ PanelWindow {
     Component { id: ringsPreview; Pages.SystemRings { feed: previewFeed } }
     Component { id: bentoPreview; Pages.SystemBento { feed: previewFeed; preview: true } }
     Component { id: systemSmartPreview; Pages.SystemSmart { feed: previewFeed; preview: true } }
+    Component { id: systemMinimalPreview; Pages.SystemMinimal { feed: previewFeed; preview: true } }
     Component { id: bubblePreview; Pages.BubbleMonitor { preview: true } }
     Component { id: heroPreview; Pages.UserHero { power: previewPower; screenName: PanelLayout.editScreen; uptimeText: win.uptimeText } }
     Component { id: weatherClassicPreview; WeatherPage { active: false } }
@@ -798,13 +974,15 @@ PanelWindow {
         id: networkGargantuaPreview
         Item { Orbit.NetworkStyleShell { style: "gargantua"; preview: true; width: 565; height: 525; scale: parent.width / 565; transformOrigin: Item.TopLeft } }
     }
-    // Smart drawn still (its sky stopped), as the Dashboard preview is
+    // Smart & Minimal Weather previews
     Component { id: weatherSmartPreview; SmartWeather.SmartWeatherPage { running: false; liveTime: true; cornerRadius: 0
                                                                           showArc: Config.getSetting("panel.smartWeather.arc", true) !== false } }
+    Component { id: weatherMinimalPreview; SmartWeather.MinimalWeatherPage { running: false; cornerRadius: 0 } }
     // the Music styles drawn as Control's Theme → Music cards draw them, with the Anserin interface's covers
     Component { id: musicOriginalPreview; Media.MusicStylePreview { appearance: "original"; cover: PanelLayout.music.originalCover || "" } }
     Component { id: musicM3Preview; Media.MusicStylePreview { appearance: "m3"; cover: PanelLayout.music.m3Cover || "" } }
     Component { id: musicM5Preview; Media.MusicStylePreview { appearance: "m5" } }
+    Component { id: musicMinimalPreview; Media.MusicStylePreview { appearance: "minimal" } }
     Component { id: slidePreview; Pages.UserSlide { power: previewPower; screenName: PanelLayout.editScreen; uptimeText: win.uptimeText } }
     property string uptimeText: ""
     FileView {

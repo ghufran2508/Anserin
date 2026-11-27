@@ -10,13 +10,13 @@ import "../../ui"
 SmartBar {
     id: card
 
-    property string styleId: "original"    // original, m3, m5
+    property string styleId: "original"    // original, m3, m5, minimal
     signal finished()
 
     Component.onCompleted: AudioProcessor.initialize()
 
     readonly property var music: PanelLayout.music
-    readonly property string styleName: ({ original: "Classic", m3: "Split", m5: "Smart" })[styleId] || "Classic"
+    readonly property string styleName: ({ original: "Classic", m3: "Split", m5: "Smart", minimal: "Minimal" })[styleId] || "Classic"
     readonly property string cover: {
         const v = music[styleId + "Cover"];
         return ["original", "record", "image"].indexOf(v) >= 0 ? v : (styleId === "m3" ? "image" : "original");
@@ -46,7 +46,7 @@ SmartBar {
 
     // the look
     Row {
-        visible: card.styleId !== "m5"
+        visible: card.styleId !== "m5" && card.styleId !== "minimal"
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: card.s(6)
         SmartChoices {

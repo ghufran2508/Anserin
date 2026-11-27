@@ -569,7 +569,7 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 4
                             Repeater {
-                                model: root.f ? (root.f.procSort === 0 ? root.f.topCpuProcs : root.f.topMemProcs) : []
+                                model: root.f ? ((root.f.procSort === 0 ? root.f.topCpuProcs : root.f.topMemProcs) || []).slice(0, 5) : []
                                 Rectangle {
                                     required property var modelData; required property int index
                                     Layout.fillWidth: true; Layout.fillHeight: true; radius: 9

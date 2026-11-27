@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "core"
+import "ui"
 import "core/WindowRegistry.js" as Registry
 import "core/MainLayoutHelper.js" as LayoutHelper
 
@@ -460,6 +461,14 @@ PanelWindow {
                     onCurrentItemChanged: {
                         if (currentItem) currentItem.forceActiveFocus();
                     }
+                }
+
+                // 1240ms GPU Circular Cutout Theme Reveal (idle 0% GPU when not transitioning)
+                ThemeRevealOverlay {
+                    id: themeRevealOverlay
+                    anchors.fill: parent
+                    sourceItem: widgetStack
+                    hostActive: masterWindow.isVisible && masterWindow.currentActive !== "hidden"
                 }
             }
         }

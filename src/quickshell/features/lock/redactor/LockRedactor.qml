@@ -99,6 +99,7 @@ Scope {
                 property real pageProgress: win.page
                 property bool gridScreen: false
                 property bool gridPanel: true
+                property bool cleanPreview: false
                 property string pendingImageVariant: ""
 
                 Component.onCompleted: {
@@ -117,7 +118,7 @@ Scope {
                 readonly property bool gridOn: (win.simpleStyle || win.page === 0) ? win.gridScreen : win.gridPanel
                 readonly property var selProxy: win.activeScene.selectedProxy
 
-                Behavior on pageProgress { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                Behavior on pageProgress { SpringAnimation { spring: ExMotion.qtSpring("spatialDefault"); damping: ExMotion.qtDamping("spatialDefault"); epsilon: 0.002 } }
 
                 onPageChanged: {
                     categoryBar.typeId = "";
@@ -191,6 +192,7 @@ Scope {
                 Shortcut {
                     sequence: "Escape"
                     onActivated: {
+                        if (win.cleanPreview) { Sounds.playSfx("reusables/clickbutton/click.wav", 0.65); win.cleanPreview = false; return; }
                         if (categoryBar.typeId !== "") { categoryBar.typeId = ""; return; }
                         if (categoryBar.back()) return;
                         if (win.activeScene.selectedId !== "") { win.activeScene.selectedId = ""; return; }
@@ -233,7 +235,9 @@ Scope {
 
                     property real openProgress: 0
                     readonly property real layoutP: Math.max(0, Math.min(1, openProgress))
-                    readonly property bool previewOpen: categoryBar.typeId !== ""
+                    property real chromeVis: win.cleanPreview ? 0.0 : 1.0
+                    Behavior on chromeVis { SpringAnimation { spring: ExMotion.qtSpring("spatialDefault"); damping: ExMotion.qtDamping("spatialDefault"); epsilon: 0.002 } }
+                    readonly property bool previewOpen: !win.cleanPreview && categoryBar.typeId !== ""
                     property real previewP: previewOpen ? 1.0 : 0.0
                     Behavior on previewP {
                         SpringAnimation {
@@ -262,10 +266,10 @@ Scope {
                     readonly property real bottomBarHeight: Math.round(Math.max(s(92), Math.min(s(118), height * 0.145)))
                     readonly property real topStripHeight: s(78)
                     readonly property real previewSpan: Math.max(0, previewP) * (leftPanelWidth + edgeGap)
-                    readonly property real stageAreaX: innerMargin + previewSpan
-                    readonly property real stageAreaW: Math.max(200, width - stageAreaX - innerMargin)
-                    readonly property real stageAreaY: innerMargin + topStripHeight + edgeGap
-                    readonly property real stageAreaH: Math.max(160, height - stageAreaY - bottomBarHeight - edgeGap - innerMargin)
+                    readonly property real stageAreaX: (innerMargin + previewSpan) * chromeVis
+                    readonly property real stageAreaW: Math.max(200, width - stageAreaX - innerMargin * chromeVis)
+                    readonly property real stageAreaY: (innerMargin + topStripHeight + edgeGap) * chromeVis
+                    readonly property real stageAreaH: Math.max(160, height - stageAreaY - (bottomBarHeight + edgeGap + innerMargin) * chromeVis)
                     readonly property real k: Math.max(0.05, Math.min(stageAreaW / Math.max(1, win.screenW), stageAreaH / Math.max(1, win.screenH)))
                     readonly property real stageW: win.screenW * k
                     readonly property real stageH: win.screenH * k
@@ -283,7 +287,27 @@ Scope {
 
                     Rectangle {
                         anchors.fill: parent
-                        color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.78)
+                        color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.78 * ui.chromeVis)
+                        // Soft feathered radial studio aurora behind Lock Screen canvas
+                        Canvas {
+                            id: lockEdAurora
+                            anchors.fill: parent
+                            opacity: ui.chromeVis
+                            readonly property var _k: [ThemeBackend.mauve.toString(), ThemeBackend.sapphire.toString(), width, height]
+                            on_KChanged: requestPaint()
+                            onPaint: {
+                                const ctx = getContext("2d"); ctx.clearRect(0, 0, width, height);
+                                const orb = (cx, cy, r, col, a) => {
+                                    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+                                    g.addColorStop(0.0, Qt.rgba(col.r, col.g, col.b, a));
+                                    g.addColorStop(0.5, Qt.rgba(col.r, col.g, col.b, a * 0.28));
+                                    g.addColorStop(1.0, "transparent");
+                                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+                                };
+                                orb(width * 0.22, height * 0.24, Math.min(width, height) * 0.45, ThemeBackend.mauve, 0.20);
+                                orb(width * 0.78, height * 0.74, Math.min(width, height) * 0.42, ThemeBackend.sapphire, 0.16);
+                            }
+                        }
                     }
 
                     // Lock screen stage (glides smoothly right when the left preview panel springs open)
@@ -305,6 +329,7 @@ Scope {
                             k: ui.k
                             current: win.simpleStyle || win.page === 0
                             contentActive: current || distance < 0.999
+                            cleanPreview: win.cleanPreview
                             wallpaper: win.wallpaperSource
                             videoPath: win.videoPath
                             x: pager.width / 2 + (0 - win.pageProgress) * (width + ui.frameGap) - width / 2
@@ -321,7 +346,7 @@ Scope {
                                 scope: "screen"
                                 k: ui.k
                                 active: win.simpleStyle || win.page === 0
-                                gridEnabled: win.gridScreen
+                                gridEnabled: !win.cleanPreview && win.gridScreen
                                 onImagePickRequested: (itemId, currentPath, rounded) => win.openImagePicker(itemId, currentPath, rounded)
                             }
                         }
@@ -335,6 +360,7 @@ Scope {
                             k: ui.k
                             current: !win.simpleStyle && win.page === 1
                             contentActive: !win.simpleStyle && (current || distance < 0.999)
+                            cleanPreview: win.cleanPreview
                             wallpaper: win.wallpaperSource
                             videoPath: win.videoPath
                             x: pager.width / 2 + (1 - win.pageProgress) * (width + ui.frameGap) - width / 2
@@ -350,7 +376,7 @@ Scope {
                                 height: win.screenH
                                 k: ui.k
                                 active: !win.simpleStyle && win.page === 1
-                                gridEnabled: win.gridPanel
+                                gridEnabled: !win.cleanPreview && win.gridPanel
                                 Component.onCompleted: scene.imagePickRequested.connect((itemId, currentPath, rounded) => win.openImagePicker(itemId, currentPath, rounded))
                             }
                         }
@@ -366,8 +392,8 @@ Scope {
                             iconFontSize: ui.s(22)
                             accentColor: ThemeBackend.surface0
                             textColor: ThemeBackend.text
-                            opacity: win.page > 0 ? 1.0 : 0.0
-                            enabled: !win.simpleStyle && win.page > 0
+                            opacity: (win.page > 0 ? 1.0 : 0.0) * ui.chromeVis
+                            enabled: !win.cleanPreview && !win.simpleStyle && win.page > 0
                             Behavior on opacity { NumberAnimation { duration: 150 } }
                             onClicked: win.go(-1)
                         }
@@ -383,62 +409,154 @@ Scope {
                             iconFontSize: ui.s(22)
                             accentColor: ThemeBackend.surface0
                             textColor: ThemeBackend.text
-                            opacity: win.page < 1 ? 1.0 : 0.0
-                            enabled: !win.simpleStyle && win.page < 1
+                            opacity: (win.page < 1 ? 1.0 : 0.0) * ui.chromeVis
+                            enabled: !win.cleanPreview && !win.simpleStyle && win.page < 1
                             Behavior on opacity { NumberAnimation { duration: 150 } }
                             onClicked: win.go(1)
                         }
                     }
 
-                    // Top toolbar strip above the lock stage (matches Open Redactor; tailored to lock-screen features)
+                    // Top toolbar strip above the lock stage (fades smoothly off in Clean Preview!)
                     Item {
                         id: topToolsHost
                         x: ui.stageX
                         width: ui.stageW
-                        y: ui.innerMargin - (1 - ui.layoutP) * ui.s(28)
+                        y: ui.innerMargin - (1 - ui.layoutP) * ui.s(28) - (1 - ui.chromeVis) * ui.s(44)
                         height: ui.topStripHeight
-                        opacity: ui.layoutP
+                        opacity: ui.layoutP * ui.chromeVis
+                        enabled: !win.cleanPreview
+                        visible: opacity > 0.02
                         z: 150000
 
-                        // Page switcher pill when in two-page mode and no element is selected
-                        RowLayout {
-                            visible: !win.simpleStyle && win.selProxy === null
+                        // Floating Clean Preview button (right edge when an element is selected)
+                        Rectangle {
+                            visible: win.selProxy !== null
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: ui.s(34); width: cleanPvRow.implicitWidth + ui.s(22); radius: height / 2
+                            color: cleanPvMa.containsMouse ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.24) : Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.94)
+                            border.width: 1.2; border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.52)
+                            scale: cleanPvMa.pressed ? 0.94 : 1.0
+                            Behavior on scale { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
+                            Row {
+                                id: cleanPvRow; anchors.centerIn: parent; spacing: ui.s(6)
+                                Text { text: "󰈈"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(ui.s(14)); color: ThemeBackend.mauve; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "Preview"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(ui.s(11)); font.bold: true; color: ThemeBackend.text; anchors.verticalCenter: parent.verticalCenter }
+                            }
+                            MouseArea {
+                                id: cleanPvMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Sounds.playSfx("reusables/clickbutton/click.wav", 0.7);
+                                    win.activeScene.selectedId = "";
+                                    categoryBar.typeId = "";
+                                    win.cleanPreview = true;
+                                }
+                            }
+                        }
+
+                        // Unified ws5 Floating Lock Screen Studio Header Pill (when no element is selected)
+                        Rectangle {
+                            visible: win.selProxy === null
                             anchors.centerIn: parent
-                            spacing: ui.s(6)
+                            height: ui.s(46); width: lockHeadRow.implicitWidth + ui.s(26); radius: height / 2
+                            color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
+                            border.width: 1.2; border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.52)
 
-                            Repeater {
-                                model: [
-                                    { idx: 0, icon: "󰌾", label: I18n.t("lock.redactor.page.screen", "Lock Screen") },
-                                    { idx: 1, icon: "󰕮", label: I18n.t("lock.redactor.page.dashboard", "Dashboard") }
-                                ]
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    readonly property bool active: win.page === modelData.idx
-                                    implicitWidth: pgRow.implicitWidth + ui.s(20)
-                                    implicitHeight: ui.s(34)
-                                    radius: ThemeBackend.borderRadius
-                                    color: active ? ThemeBackend.mauve : (pgMa.containsMouse ? ThemeBackend.surface1 : Qt.alpha(ThemeBackend.surface0, 0.92))
-                                    border.width: 1
-                                    border.color: active ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface1, 0.7)
-                                    Behavior on color { ColorAnimation { duration: ExMotion.fast } }
+                            Row {
+                                id: lockHeadRow; anchors.centerIn: parent; spacing: ui.s(10)
+                                Rectangle {
+                                    width: ui.s(28); height: ui.s(28); radius: width / 2
+                                    color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.20)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    Text { anchors.centerIn: parent; text: "󰌾"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(ui.s(14)); color: ThemeBackend.mauve }
+                                }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 0
+                                    Text { text: "Lock Screen Studio"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(ui.s(12)); font.bold: true; color: ThemeBackend.text }
+                                    Text { text: "Drag Clock · Typography · Modules"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(ui.s(9.5)); color: ThemeBackend.subtext0 }
+                                }
+                                Rectangle { visible: !win.simpleStyle; width: 1; height: ui.s(20); color: Qt.alpha(ThemeBackend.surface2, 0.7); anchors.verticalCenter: parent.verticalCenter }
+                                Row {
+                                    visible: !win.simpleStyle
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: ui.s(5)
+                                    Repeater {
+                                        model: [
+                                            { idx: 0, icon: "󰌾", label: I18n.t("lock.redactor.page.screen", "Lock Screen") },
+                                            { idx: 1, icon: "󰕮", label: I18n.t("lock.redactor.page.dashboard", "Dashboard") }
+                                        ]
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            readonly property bool active: win.page === modelData.idx
+                                            width: pgRow.implicitWidth + ui.s(18)
+                                            height: ui.s(30)
+                                            radius: height / 2
+                                            color: active ? ThemeBackend.mauve : (pgMa.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1)
+                                            border.width: 1
+                                            border.color: active ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface2, 0.5)
+                                            Behavior on color { ColorAnimation { duration: ExMotion.fast } }
 
-                                    RowLayout {
-                                        id: pgRow
-                                        anchors.centerIn: parent
-                                        spacing: ui.s(6)
-                                        Text { text: modelData.icon; font.family: ThemeBackend.iconFont; font.pixelSize: ui.s(13); color: parent.parent.active ? ThemeBackend.crust : ThemeBackend.mauve }
-                                        Text { text: modelData.label; font.family: ThemeBackend.fontFamily; font.pixelSize: ui.s(12); font.bold: true; color: parent.parent.active ? ThemeBackend.crust : ThemeBackend.text }
-                                    }
+                                            Row {
+                                                id: pgRow
+                                                anchors.centerIn: parent
+                                                spacing: ui.s(5)
+                                                Text { text: modelData.icon; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(ui.s(12)); color: parent.parent.active ? ThemeBackend.crust : ThemeBackend.mauve; anchors.verticalCenter: parent.verticalCenter }
+                                                Text { text: modelData.label; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(ui.s(11)); font.bold: true; color: parent.parent.active ? ThemeBackend.crust : ThemeBackend.text; anchors.verticalCenter: parent.verticalCenter }
+                                            }
 
-                                    MouseArea {
-                                        id: pgMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            Sounds.playSfx("reusables/clickbutton/click.wav");
-                                            win.page = modelData.idx;
+                                            MouseArea {
+                                                id: pgMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    Sounds.playSfx("reusables/clickbutton/click.wav");
+                                                    win.page = modelData.idx;
+                                                }
+                                            }
                                         }
+                                    }
+                                }
+                                Rectangle { width: 1; height: ui.s(20); color: Qt.alpha(ThemeBackend.surface2, 0.7); anchors.verticalCenter: parent.verticalCenter }
+                                // Preview Pill
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: ui.s(30); width: pvHeadRow.implicitWidth + ui.s(18); radius: height / 2
+                                    color: pvHeadMa.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1
+                                    border.width: 1; border.color: Qt.alpha(ThemeBackend.mauve, 0.4)
+                                    scale: pvHeadMa.pressed ? 0.94 : 1.0
+                                    Behavior on scale { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
+                                    Row {
+                                        id: pvHeadRow; anchors.centerIn: parent; spacing: ui.s(5)
+                                        Text { text: "󰈈"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(ui.s(13)); color: ThemeBackend.mauve; anchors.verticalCenter: parent.verticalCenter }
+                                        Text { text: "Preview"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(ui.s(10.5)); font.bold: true; color: ThemeBackend.text; anchors.verticalCenter: parent.verticalCenter }
+                                    }
+                                    MouseArea {
+                                        id: pvHeadMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Sounds.playSfx("reusables/clickbutton/click.wav", 0.7);
+                                            win.activeScene.selectedId = "";
+                                            categoryBar.typeId = "";
+                                            win.cleanPreview = true;
+                                        }
+                                    }
+                                }
+                                // Done Pill
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: ui.s(32); width: lockDnRow.implicitWidth + ui.s(20); radius: height / 2
+                                    color: lockDnMa.pressed ? Qt.darker(ThemeBackend.mauve, 1.12) : (lockDnMa.containsMouse ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve)
+                                    scale: lockDnMa.pressed ? 0.94 : 1.0
+                                    Behavior on scale { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
+                                    Row {
+                                        id: lockDnRow; anchors.centerIn: parent; spacing: ui.s(5)
+                                        Text { text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(ui.s(13)); color: ThemeBackend.crust; anchors.verticalCenter: parent.verticalCenter }
+                                        Text { text: I18n.t("lock.redactor.done", "Done"); font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(ui.s(11)); font.bold: true; color: ThemeBackend.crust; anchors.verticalCenter: parent.verticalCenter }
+                                    }
+                                    MouseArea {
+                                        id: lockDnMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: { Sounds.playSfx("reusables/clickbutton/click.wav"); root.close(); }
                                     }
                                 }
                             }
@@ -650,7 +768,7 @@ Scope {
                         onAddRequested: (tid, vid) => win.addItem(tid, "", vid)
                     }
 
-                    // Bottom category bar matching stage width
+                    // Bottom category bar matching stage width (glides down cleanly in Clean Preview!)
                     LockCategoryBar {
                         id: categoryBar
                         z: 200000
@@ -661,8 +779,10 @@ Scope {
                         x: ui.stageX
                         width: ui.stageW
                         height: ui.bottomBarHeight
-                        y: ui.height - height - ui.innerMargin + (1 - ui.openProgress) * (height + ui.innerMargin)
-                        visible: ui.openProgress > 0.001
+                        y: ui.height - height - ui.innerMargin + (1 - ui.openProgress * ui.chromeVis) * (height + ui.innerMargin + ui.s(20))
+                        opacity: ui.chromeVis
+                        enabled: !win.cleanPreview
+                        visible: ui.openProgress > 0.001 && ui.chromeVis > 0.02
                         onTypeIdChanged: {
                             if (typeId !== "") ui.shownPreviewType = typeId;
                         }
@@ -672,6 +792,30 @@ Scope {
                             layoutStore.resetScope(win.activeScene.scope);
                         }
                         onDoneClicked: root.close()
+                    }
+
+                    // Clean Preview exit catcher + subtle floating return hint pill
+                    MouseArea {
+                        anchors.fill: parent
+                        z: 240000
+                        enabled: win.cleanPreview
+                        visible: win.cleanPreview
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Sounds.playSfx("reusables/clickbutton/click.wav", 0.65);
+                            win.cleanPreview = false;
+                        }
+                    }
+                    Rectangle {
+                        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottomMargin: ui.s(22)
+                        z: 245000
+                        height: ui.s(30); width: pvHintTxt.implicitWidth + ui.s(24); radius: height / 2
+                        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.78)
+                        border.width: 1; border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.5)
+                        opacity: win.cleanPreview ? 0.92 : 0.0
+                        visible: opacity > 0.02
+                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Text { id: pvHintTxt; anchors.centerIn: parent; text: "Clean Preview · Click anywhere or press Esc to edit"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(ui.s(10.5)); font.bold: true; color: ThemeBackend.mauve }
                     }
 
                     ScreenFrame {

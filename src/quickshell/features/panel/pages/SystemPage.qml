@@ -2,8 +2,8 @@ import QtQuick
 import "../../../"
 import "."
 
-// The left edge panel's System page in the chosen style (panel.styles.system: "graphs", "rings", "bubble", "bento", "smart").
-// Data flows only while the page is shown; Bubble reads its own feed, and detailed telemetry runs ONLY for "bento"/"smart".
+// The left edge panel's System page in the chosen style (panel.styles.system: "graphs", "rings", "bubble", "bento", "smart", "minimal").
+// Data flows only while the page is shown; Bubble reads its own feed, and detailed telemetry runs ONLY for "bento"/"smart"/"minimal".
 Item {
     id: page
     property bool active: false
@@ -12,7 +12,7 @@ Item {
     SystemFeed {
         id: sysFeed
         active: page.active && page.style !== "bubble"
-        detailed: page.style === "bento" || page.style === "smart"
+        detailed: page.style === "bento" || page.style === "smart" || page.style === "minimal"
     }
     // the Quick Actions System monitor's sound, each time the page is shown
     onActiveChanged: if (active) Sounds.playSfx("quickactions/usage.wav", 0.25)
@@ -23,6 +23,7 @@ Item {
                        : page.style === "bubble" ? bubble
                        : page.style === "bento" ? bento
                        : page.style === "smart" ? smart
+                       : page.style === "minimal" ? minimal
                        : graphs
     }
     Component { id: graphs; SystemGraphs { feed: sysFeed; visible: page.active } }
@@ -30,4 +31,5 @@ Item {
     Component { id: bubble; BubbleMonitor { active: page.active } }
     Component { id: bento; SystemBento { feed: sysFeed; visible: page.active } }
     Component { id: smart; SystemSmart { feed: sysFeed; visible: page.active } }
+    Component { id: minimal; SystemMinimal { feed: sysFeed; visible: page.active } }
 }

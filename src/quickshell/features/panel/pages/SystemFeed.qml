@@ -149,6 +149,14 @@ Item {
         powerProfile = order[idx];
         Quickshell.execDetached(["powerprofilesctl", "set", cli[idx]]);
     }
+    function setPowerProfile(idx) {
+        if (!hasPowerProfiles || idx < 0 || idx > 2) return;
+        const order = ["Power Saver", "Balanced", "Performance"];
+        const cli   = ["power-saver", "balanced", "performance"];
+        if (powerProfile === order[idx]) return;
+        powerProfile = order[idx];
+        Quickshell.execDetached(["powerprofilesctl", "set", cli[idx]]);
+    }
 
     function syncDetailed() {
         if (active && detailed) {

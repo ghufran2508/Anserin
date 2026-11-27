@@ -900,11 +900,43 @@ Scope {
                         return ThemeBackend.text;
                     }
 
-                    // Backdrop: clear while the desktop is full size (it matches the real one), solid once open so the
-                    // windows behind the desktop do not show through between the panels.
+                    // Studio Backdrop: frosted dark scrim + ambient radial aurora + precision dot-matrix grid
                     Rectangle {
                         anchors.fill: parent
-                        color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, redactorMode.layoutP)
+                        color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, redactorMode.layoutP * (ThemeBackend.isLightTheme ? 0.56 : 0.86))
+
+                        Canvas {
+                            id: studioBackdropCvs
+                            anchors.fill: parent
+                            opacity: redactorMode.layoutP
+                            readonly property var _k: [ThemeBackend.mauve.toString(), ThemeBackend.sapphire.toString(), ThemeBackend.isLightTheme, width, height]
+                            on_KChanged: requestPaint()
+                            onPaint: {
+                                const ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                const orb = (cx, cy, r, col, a) => {
+                                    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+                                    g.addColorStop(0.0, Qt.rgba(col.r, col.g, col.b, a));
+                                    g.addColorStop(0.5, Qt.rgba(col.r, col.g, col.b, a * 0.28));
+                                    g.addColorStop(1.0, "transparent");
+                                    ctx.fillStyle = g;
+                                    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+                                };
+                                orb(width * 0.20, height * 0.24, Math.min(width, height) * 0.48, ThemeBackend.mauve, 0.20);
+                                orb(width * 0.80, height * 0.76, Math.min(width, height) * 0.44, ThemeBackend.sapphire, 0.16);
+
+                                // Subtle ws5 dot-matrix grid across studio surround
+                                ctx.fillStyle = Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, ThemeBackend.isLightTheme ? 0.26 : 0.22);
+                                const step = Math.max(24, Math.round(s(32)));
+                                for (let gx = 16; gx < width; gx += step) {
+                                    for (let gy = 16; gy < height; gy += step) {
+                                        const major = ((gx - 16) % (step * 4) === 0 && (gy - 16) % (step * 4) === 0);
+                                        const sz = major ? 2.4 : 1.2;
+                                        ctx.fillRect(gx, gy, sz, sz);
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     MouseArea {
@@ -1036,7 +1068,7 @@ Scope {
                         }
                     }
 
-                    // a thin frame around the shrunk desktop
+                    // Sleek ws5 frosted accent frame around the shrunk desktop canvas
                     Rectangle {
                         x: deskCanvas.x
                         y: deskCanvas.y
@@ -1044,12 +1076,13 @@ Scope {
                         height: deskCanvas.height * redactorMode.deskScale
                         color: "transparent"
                         radius: ThemeBackend.borderRadius * redactorMode.layoutP
-                        border.width: 1
-                        border.color: Qt.alpha(ThemeBackend.surface2, 0.8 * redactorMode.layoutP)
+                        border.width: 1.5
+                        border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.52 * redactorMode.layoutP)
                         visible: redactorMode.layoutP > 0.01
                     }
 
-                    // the selected widget's tools (its bottomChrome is placed here) directly above the shrunk desktop
+                    // Top studio strip above the shrunk desktop:
+                    // Shows sleek ws5 "Widget Redactor" header pill when nothing is selected, or selected widget's tools when selected.
                     Item {
                         id: topToolsHost
                         x: redactorMode.deskXTarget
@@ -1058,6 +1091,57 @@ Scope {
                         height: redactorMode.topStripHeight
                         opacity: redactorMode.layoutP
                         z: 150000
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            height: s(46); width: redHeadRow.implicitWidth + s(26); radius: height / 2
+                            color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
+                            border.width: 1.2; border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.52)
+                            opacity: redactorMode.selectedId === "" ? 1.0 : 0.0
+                            scale: redactorMode.selectedId === "" ? 1.0 : 0.92
+                            visible: opacity > 0.02
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                            Behavior on scale { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
+
+                            Row {
+                                id: redHeadRow; anchors.centerIn: parent; spacing: s(10)
+                                Rectangle {
+                                    width: s(28); height: s(28); radius: width / 2
+                                    color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.20)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    Text { anchors.centerIn: parent; text: "󰕮"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(s(14)); color: ThemeBackend.mauve }
+                                }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 0
+                                    Text { text: "Widget Redactor"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(s(12)); font.bold: true; color: ThemeBackend.text }
+                                    Text { text: "Drag · Resize · Snap"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(s(9.5)); color: ThemeBackend.subtext0 }
+                                }
+                                Rectangle { width: 1; height: s(20); color: Qt.alpha(ThemeBackend.surface2, 0.7); anchors.verticalCenter: parent.verticalCenter }
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: s(30); width: gridPillRow.implicitWidth + s(16); radius: height / 2
+                                    color: redactorMode.gridEnabled ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.24) : ThemeBackend.surface1
+                                    border.width: 1; border.color: redactorMode.gridEnabled ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface2, 0.5)
+                                    scale: gridPillMa.pressed ? 0.94 : 1.0
+                                    Behavior on scale { SpringAnimation { spring: ExMotion.qtSpring("spatialFast"); damping: ExMotion.qtDamping("spatialFast") } }
+                                    Row {
+                                        id: gridPillRow; anchors.centerIn: parent; spacing: s(5)
+                                        Text { text: "󰓾"; font.family: ThemeBackend.iconFont; font.pixelSize: Math.round(s(12)); color: redactorMode.gridEnabled ? ThemeBackend.mauve : ThemeBackend.subtext0; anchors.verticalCenter: parent.verticalCenter }
+                                        Text { text: redactorMode.gridEnabled ? "Snap Grid ON" : "Free Snap"; font.family: ThemeBackend.fontFamily; font.pixelSize: Math.round(s(10.5)); font.bold: true; color: redactorMode.gridEnabled ? ThemeBackend.mauve : ThemeBackend.text; anchors.verticalCenter: parent.verticalCenter }
+                                    }
+                                    MouseArea {
+                                        id: gridPillMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Sounds.playSfx("reusables/clickbutton/click.wav", 0.7);
+                                            let on = !redactorMode.gridEnabled;
+                                            redactorMode.gridEnabled = on;
+                                            if (on) redactorMode.snapAllWidgetsToGrid();
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // Full-height left preview panel: hidden until a widget is clicked, slides smoothly via GPU Translate

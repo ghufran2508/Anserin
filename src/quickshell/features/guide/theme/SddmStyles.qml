@@ -44,7 +44,7 @@ Item {
             Layout.fillWidth: true
             columns: 2
             columnSpacing: root.rootObj.s(12)
-            carousel: false   // only two cards: both are shown side by side
+            carousel: true
 
             Repeater {
                 model: [{
@@ -53,6 +53,9 @@ Item {
                 }, {
                     "key": "new",
                     "name": "New"
+                }, {
+                    "key": "win11",
+                    "name": "Win11"
                 }]
 
                 Rectangle {

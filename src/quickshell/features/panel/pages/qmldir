@@ -12,6 +12,8 @@ WallpaperPage 1.0 WallpaperPage.qml
 SystemRings 1.0 SystemRings.qml
 SystemBento 1.0 SystemBento.qml
 SystemSmart 1.0 SystemSmart.qml
+SystemMinimal 1.0 SystemMinimal.qml
+SystemMiniArc 1.0 SystemMiniArc.qml
 BubbleMonitor 1.0 BubbleMonitor.qml
 UserHero 1.0 UserHero.qml
 UserSlide 1.0 UserSlide.qml

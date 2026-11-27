@@ -76,6 +76,20 @@ Item {
             property real startWidgetX
             property real startWidgetY
 
+            // Tactile ws5 spring corner dot handle (visible on the 4 corners when selected)
+            Rectangle {
+                visible: resizeMa.corner && handlesRoot.activeSelected
+                anchors.centerIn: parent
+                width: handlesRoot.s(9) * handlesRoot.unshrink
+                height: width
+                radius: width * 0.5
+                color: ThemeBackend.mauve
+                border.width: Math.max(1.5, handlesRoot.s(1.6) * handlesRoot.unshrink)
+                border.color: ThemeBackend.base
+                scale: resizeMa.pressed ? 1.32 : (resizeMa.containsMouse ? 1.18 : 1.0)
+                Behavior on scale { SpringAnimation { spring: 8.5; damping: 0.5 } }
+            }
+
             onPressed: (mouse) => {
                 if (!handlesRoot.widgetProxyItem || !handlesRoot.itemModel || !handlesRoot.workspace) return;
                 handlesRoot.widgetProxyItem.bringToFront();

@@ -65,16 +65,23 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: ThemeBackend.borderRadius
-        color: barGlass.active ? "transparent" : ThemeBackend.base
-        border.width: 1
-        border.color: Qt.alpha(ThemeBackend.surface1, 0.65)
+        radius: Math.max(root.s(20), ThemeBackend.borderRadius)
+        color: barGlass.active ? "transparent" : Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
+        border.width: 1.2
+        border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.44)
 
         WallpaperBlur {
             id: barGlass
             z: -1
             anchors.fill: parent
             radius: parent.radius
+        }
+
+        // Luminous top specular rim matching ws5 Studio dock
+        Rectangle {
+            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+            anchors.leftMargin: root.s(28); anchors.rightMargin: root.s(28); height: 1.5
+            color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
         }
 
         MouseArea {
