@@ -219,7 +219,7 @@ Item {
         height: pill.pillHeight
         clip: true
 
-        // Click opens Left Panel Music; no wheel scrolling so the bar stays steady
+        // Click opens the mini control (MusicBar) / Left Panel Music elsewhere; no wheel scrolling so the bar stays steady
         MouseArea {
             id: pillMa
             anchors.fill: parent
@@ -245,7 +245,7 @@ Item {
                 Behavior on color { ColorAnimation { duration: 180 } }
             }
 
-            // Circular Album Cover (hover reveals Play/Pause micro-button without widening pill)
+            // Circular Album Cover (the whole capsule is one click target: it opens the Music bar's mini control)
             Item {
                 width: Scaler.s(22); height: Scaler.s(22); anchors.verticalCenter: parent.verticalCenter
                 Rectangle { id: covMask; anchors.fill: parent; radius: width * 0.5; visible: false; layer.enabled: true }
@@ -260,27 +260,6 @@ Item {
                 MultiEffect { anchors.fill: parent; source: covImg; maskEnabled: true; maskSource: covMask; visible: covImg.status === Image.Ready }
                 Rectangle { anchors.fill: parent; radius: width * 0.5; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
 
-                Rectangle {
-                    anchors.fill: parent; radius: width * 0.5
-                    color: Qt.rgba(0.04, 0.05, 0.08, 0.72)
-                    opacity: !pill.preview && (pillMa.containsMouse || covMa.containsMouse) ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
-                    Text {
-                        anchors.centerIn: parent
-                        text: pill.isPlaying ? "󰏤" : "󰐊"
-                        font.family: ThemeBackend.iconFont; font.pixelSize: Scaler.s(11); color: "#ffffff"
-                    }
-                }
-                MouseArea {
-                    id: covMa; anchors.fill: parent; enabled: !pill.preview; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: (e) => {
-                        e.accepted = true;
-                        if (pill.player) {
-                            Sounds.playSfx(pill.isPlaying ? "reusables/toggle/sfx.wav" : "reusables/switch/sfx.wav");
-                            MprisController.togglePlaying(pill.player);
-                        }
-                    }
-                }
             }
 
             // Music note glyph + Single-Line Paginated Synced Lyric

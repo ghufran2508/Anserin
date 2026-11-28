@@ -34,6 +34,7 @@ Column {
     readonly property bool musicSpinRecord: Config.getSetting("bar.musicSpinningRecord", (bs.musicStyle || "full") === "record")
     readonly property bool musicBarEnabled: Config.getSetting("panel.musicBar.enabled", false) === true
     readonly property string musicBarPos: Config.getSetting("panel.musicBar.position", "top") === "bottom" ? "bottom" : "top"
+    readonly property bool musicBarAutoHide: Config.getSetting("panel.musicBar.autoHide", false) === true
 
     readonly property bool showDate: bs.timeShowDate !== undefined ? bs.timeShowDate : (bs.showDate !== undefined ? bs.showDate : true)
     readonly property string timeFormat: bs.time && bs.time.format !== undefined ? bs.time.format : "HH:mm:ss"
@@ -209,6 +210,14 @@ Column {
             options: ["Top", "Bottom"]
             currentIndex: page.musicBarPos === "bottom" ? 1 : 0
             onPicked: (idx) => { Config.setSetting("panel.musicBar.position", idx === 1 ? "bottom" : "top"); page.app.sfx.playSwitch(); }
+        }
+        // keep it hidden even while music plays; pointing at its spot on the frame edge brings it out
+        SToggle {
+            app: page.app
+            visible: page.musicBarEnabled
+            width: parent.width; icon: "󰘖"; title: "Music bar auto hide"; geoShape: "teardrop"
+            checked: page.musicBarAutoHide
+            onToggled: (v) => { Config.setSetting("panel.musicBar.autoHide", v); page.app.sfx.playToggle(v); }
         }
     }
 
