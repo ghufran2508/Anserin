@@ -108,7 +108,7 @@ Item {
 
     property bool lyricsSubscribed: false
 
-    // the Equalizer / Lyrics section (0 / 1), and the actions the Ambient stage shares with the other styles
+    // the Equalizer / Lyrics / Audio section (0 / 1 / 2), and the actions the custom stages share with the other styles
     property alias sectionIndex: bottomSectionSwitch.currentIndex
     function seekTo(val) {
         if (!root.targetPlayer || !root.targetPlayer.canSeek) return;
@@ -157,22 +157,25 @@ Item {
         }
     }
 
+    // Tab / Shift+Tab step through the sections in the order the style shows them (Smart has no Audio section;
+    // Minimal's tabs read Lyrics, Equalizer, Audio)
+    function stepSection(dir) {
+        const order = root.appearance === "m5" ? [0, 1] : (root.appearance === "minimal" ? [1, 0, 2] : [0, 1, 2]);
+        const at = Math.max(0, order.indexOf(bottomSectionSwitch.currentIndex));
+        bottomSectionSwitch.currentIndex = order[(at + dir + order.length) % order.length];
+        root.updateLyricsSubscription();
+    }
+
     Shortcut {
         sequence: "Tab"
         enabled: root.active
-        onActivated: {
-            bottomSectionSwitch.currentIndex = (bottomSectionSwitch.currentIndex === 0 ? 1 : 0);
-            root.updateLyricsSubscription();
-        }
+        onActivated: root.stepSection(1)
     }
 
     Shortcut {
         sequence: "Backtab"
         enabled: root.active
-        onActivated: {
-            bottomSectionSwitch.currentIndex = (bottomSectionSwitch.currentIndex === 0 ? 1 : 0);
-            root.updateLyricsSubscription();
-        }
+        onActivated: root.stepSection(-1)
     }
 
     onActiveChanged: {
@@ -1080,12 +1083,13 @@ Item {
                             id: bottomSectionSwitch
                             objectName: "music-bottom-section"
                             Layout.preferredHeight: root.s(26)
-                            Layout.preferredWidth: root.s(180)
+                            Layout.preferredWidth: root.s(root.appearance === "m3" ? 220 : 260)
                             implicitHeight: root.s(26)
-                            implicitWidth: root.s(180)
+                            implicitWidth: root.s(root.appearance === "m3" ? 220 : 260)
                             options: [
                                 typeof I18n !== "undefined" ? I18n.t("music.equalizer", "Equalizer") : "Equalizer",
-                                typeof I18n !== "undefined" ? I18n.t("music.lyrics", "Lyrics") : "Lyrics"
+                                typeof I18n !== "undefined" ? I18n.t("music.lyrics", "Lyrics") : "Lyrics",
+                                typeof I18n !== "undefined" ? I18n.t("music.audio", "Audio") : "Audio"
                             ]
                             // the style's first page (firstSection), set again on each opening in the Anserin interface
                             currentIndex: root.firstSection()
@@ -1117,6 +1121,7 @@ Item {
                         ClickButton {
                             id: actionBtn
                             objectName: "music-action"
+                            visible: bottomSectionSwitch.currentIndex !== 2
                             Layout.preferredHeight: root.s(26)
                             Layout.preferredWidth: root.actionBtnCurrentWidth
                             implicitWidth: root.actionBtnCurrentWidth
@@ -1159,7 +1164,7 @@ Item {
                             Layout.preferredHeight: root.s(26)
                             Layout.preferredWidth: (presetLabelText.implicitWidth + root.s(12)) * Math.max(0.0, 1.0 - root.presetSlideProgress)
                             implicitWidth: Layout.preferredWidth
-                            visible: root.presetSlideProgress < 0.99
+                            visible: root.presetSlideProgress < 0.99 && bottomSectionSwitch.currentIndex !== 2
                             opacity: Math.max(0.0, 1.0 - root.presetSlideProgress)
                             clip: true
 
@@ -1196,6 +1201,14 @@ Item {
 
                         MusicLyricsPanel {
                             id: lyricsView
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            hostRoot: root
+                            sectionIndex: bottomSectionSwitch.currentIndex
+                        }
+
+                        MusicAudioPanel {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: parent.width

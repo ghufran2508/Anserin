@@ -1043,6 +1043,7 @@
     "via_source": "Via {source}",
     "offline": "Offline",
     "equalizer": "Equalizer",
+    "audio": "Audio",
     "eq": {
       "apply": "Apply",
       "saved": "Saved"

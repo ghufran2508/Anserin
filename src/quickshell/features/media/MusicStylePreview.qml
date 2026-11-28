@@ -95,7 +95,7 @@ Item {
         y: (root.split ? 84 : root.stage ? 200 : 322)*root.unit
         width: (root.split ? 275 : 569)*root.unit
         height: (root.split ? 336 : root.stage ? 170 : 145)*root.unit
-        Caption { y: -42*root.unit; text: "EQ     Lyrics"; color: ThemeBackend.mauve }
+        Caption { y: -42*root.unit; text: "EQ     Lyrics     Audio"; color: ThemeBackend.mauve }
         Repeater {
             model: root.customStage ? 0 : 10
             Rectangle {

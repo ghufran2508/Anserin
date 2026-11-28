@@ -10,7 +10,8 @@ Item {
 
     function s(v) { return hostRoot ? hostRoot.s(v) : Scaler.s(v); }
 
-    x: sectionIndex === 1 ? 0 : parent.width + s(24)
+    // Equalizer is to its left, Audio to its right
+    x: sectionIndex === 1 ? 0 : (sectionIndex === 2 ? -parent.width - s(24) : parent.width + s(24))
     opacity: sectionIndex === 1 ? 1.0 : 0.0
     visible: opacity > 0.0
     clip: true
