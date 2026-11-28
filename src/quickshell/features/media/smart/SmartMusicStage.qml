@@ -2,11 +2,13 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "../../../"
-import "../../panel"
+import "../../../ui/expressive"
 import "."
 
-// Smart Music style ("m5" — Smart Glasses HUD + Liquid Mercury Wave GPU EQ + B · Harp SFX).
-// Drawn at exact Left Panel Music design size (625 x 565) and scaled by MusicPopup (`host`).
+// Smart Music style ("m5", Smart Glasses HUD): drawn at the Music page's design size (625 x 565) and scaled by
+// MusicPopup (`host`). Left: big elapsed clock, title, output + source rows, Classic-style lyrics or the
+// liquid-mercury Equalizer, and a morphing bottom bar. Right: a spinning vinyl with a glowing arc to seek
+// (time shows only while dragging). Behind: slow blurred orbs. Edit panel → Music: Smart sets the Tone.
 Item {
     id: stage
 
@@ -17,646 +19,376 @@ Item {
     width: 625
     height: 565
 
-    // ---------- Live host / service bindings ----------
-    readonly property var player: host.targetPlayer
-    readonly property bool active: Boolean(stage.visible && host && host.active)
-    readonly property bool playing: Boolean(player && player.isPlaying)
-    readonly property bool eqOpen: host.sectionIndex === 0
-    readonly property bool toneTheme: Boolean(PanelLayout.music && PanelLayout.music.m5Tone === "theme")
-    readonly property real length: player ? Math.max(0, Number(player.length || 0)) : 0
-    readonly property real trackPos: Math.max(0, Number(host.currentLivePosition || 0))
-    readonly property real progressFrac: length > 0 ? Math.max(0, Math.min(1, trackPos / length)) : 0
-
-    // Debounced album cover (holds briefly on same song to avoid browser seek cover flashes)
-    function fileUrl(path) { return path ? (path.startsWith("file://") || path.startsWith("http") ? path : "file://" + path) : ""; }
-    function plainTitle(t) { return String(t || "").replace(/^\(\d+\)\s*/, "").replace(/\s+-\s+YouTube$/, "").trim(); }
-    readonly property string liveCover: host.hasTargetPlayer ? fileUrl(host.activeArtUrl) : ""
-    readonly property string songKey: player ? plainTitle(player.trackTitle) + "\n" + (player.trackArtist || "") : ""
-    property string cover: ""
-    property string coverSong: ""
-    function takeCover() { coverHold.stop(); cover = liveCover; coverSong = songKey; }
-    function weighCover() {
-        if (liveCover === cover) { coverHold.stop(); return; }
-        if (cover === "" || songKey !== coverSong) takeCover();
-        else coverHold.restart();
-    }
-    onLiveCoverChanged: weighCover()
-    onSongKeyChanged: weighCover()
-    Timer { id: coverHold; interval: 1500; onTriggered: stage.takeCover() }
-
-    // Audio volume & output cycling
-    readonly property real volumePct: Audio.defaultSink && Audio.defaultSink.audio ? Math.round(Audio.defaultSink.audio.volume * 100) : 0
-    readonly property bool outputMuted: Boolean(Audio.defaultSink && Audio.defaultSink.audio && Audio.defaultSink.audio.muted)
-    readonly property string deviceIcon: host.activeDeviceIcon || "󰓃"
-    readonly property string deviceName: host.activeDeviceName || I18n.t("music.speaker")
-    readonly property string sourceLabel: player ? (player.identity || player.desktopEntry || "Media") : I18n.t("music.offline")
-    readonly property string trackTitleText: player && player.trackTitle ? plainTitle(player.trackTitle) : I18n.t("music.nothing_playing")
-    readonly property string trackSubText: {
-        if (!player) return "";
-        const a = String(player.trackArtist || "").trim();
-        const b = String(player.trackAlbum || "").trim();
-        if (a && b && a !== b) return a + "  ·  " + b;
-        return a || b;
+    SmartMusicState {
+        id: musicState
+        host: stage.host
+        active: stage.visible && Boolean(stage.host && stage.host.active)
     }
 
-    function cycleOutput() {
-        const list = Audio.outputs || [];
-        if (list.length < 2) return;
-        let idx = -1;
-        for (let i = 0; i < list.length; i++) {
-            if (Audio.defaultSink && list[i].id === Audio.defaultSink.id) { idx = i; break; }
-        }
-        Audio.setDefaultOutput(list[(idx + 1) % list.length]);
-        Sounds.playSfx("reusables/iconbutton/click.wav");
-    }
-
-    function stepVolume(delta) {
-        if (!Audio.defaultSink) return;
-        const next = Math.max(0, Math.min(100, Math.round(volumePct + delta)));
-        if (next > 0 && outputMuted) Audio.toggleMute(Audio.defaultSink);
-        Audio.setVolume(Audio.defaultSink, next);
-        Sounds.playSfx("reusables/draggable/tick.wav", 0.6);
-    }
-
-    // ---------- Palette (Mirror white or Matugen Theme accent) ----------
-    readonly property color cAccent: ThemeBackend.mauve
-    readonly property color ink: toneTheme ? Qt.tint("#ffffff", Qt.rgba(cAccent.r, cAccent.g, cAccent.b, 0.22)) : "#ffffff"
-    readonly property color inkSoft: Qt.rgba(ink.r, ink.g, ink.b, 0.74)
-    readonly property color inkMuted: Qt.rgba(ink.r, ink.g, ink.b, 0.45)
-    readonly property color hairline: toneTheme ? Qt.rgba(cAccent.r, cAccent.g, cAccent.b, 0.30) : Qt.rgba(1, 1, 1, 0.16)
-    readonly property color accent: toneTheme ? cAccent : "#ffffff"
-    readonly property color onAccent: {
-        const lum = 0.2126 * accent.r + 0.7152 * accent.g + 0.0722 * accent.b;
-        return lum > 0.52 ? "#06080c" : "#ffffff";
-    }
-    readonly property color glowColor: toneTheme ? ThemeBackend.mauve : Qt.tint(ThemeBackend.mauve, Qt.rgba(0.5, 0.65, 1.0, 0.35))
-
-    // ---------- Live Lyrics ----------
-    readonly property var lyricLines: Lyrics.hasLyrics ? (Lyrics.lyrics || []) : []
-    readonly property int activeLyricIdx: {
-        const ls = lyricLines;
-        if (!ls || ls.length === 0) return -1;
-        const pos = Number(Lyrics.currentPosition || stage.trackPos || 0);
-        let idx = 0;
-        for (let i = 0; i < ls.length; i++) {
-            const t = Number(ls[i].time !== undefined ? ls[i].time : (ls[i].t || 0));
-            if (pos >= t) idx = i;
-        }
-        return idx;
-    }
-    readonly property string emptyLyricsMsg: !host.hasTargetPlayer
-        ? I18n.t("music.nothing_playing")
-        : (Lyrics.loading ? I18n.t("music.searching_lyrics") : I18n.t("music.no_lyrics"))
-
-    // ---------- 10-band Equalizer + GPU Shader + Ball-Impact Cascade ----------
-    EqAudioEngine { id: eqAudio }
-
-    readonly property var presets: [
-        { name: "Flat",    gains: [ 0,  0,  0,  0,  0,  0,  0,  0,  0,  0] },
-        { name: "Bass",    gains: [ 5,  7,  5,  2,  1,  0,  0,  0,  1,  2] },
-        { name: "Treble",  gains: [-2, -1,  0,  1,  2,  3,  4,  5,  6,  6] },
-        { name: "Vocal",   gains: [-2, -1,  1,  3,  5,  5,  4,  2,  1,  0] },
-        { name: "Pop",     gains: [ 2,  4,  2,  0,  1,  2,  4,  2,  1,  2] },
-        { name: "Rock",    gains: [ 5,  4,  2, -1, -2, -1,  2,  4,  5,  6] },
-        { name: "Jazz",    gains: [ 3,  3,  1,  1,  1,  1,  2,  1,  2,  3] },
-        { name: "Classic", gains: [ 0,  1,  2,  2,  2,  2,  1,  2,  3,  4] }
-    ]
-    readonly property var freqLabels: ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
-
-    function readGainsFrom(obj) {
-        const d = obj || {};
-        const out = [];
-        for (let i = 1; i <= 10; i++) out.push(Number(d["b" + i]) || 0);
-        return out;
-    }
-
-    property var eqGains:      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   // Ghost / pending target gains
-    property var eqShown:      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   // Live liquid mercury wave
-    property var eqLiveTarget: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]   // Spring target for live wave
-    property var eqVel:        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    property var cascadeStart: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    property var cascadeGoal:  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    property var bandHitFired: [false, false, false, false, false, false, false, false, false, false]
-
-    property bool presetMenuOpen: false
-    property real shaderTime: 1.4
-    property real cascadeProgress: -2.0
-    property real cascadeFade: 0.0
-    property bool cascadeActive: false
-    property real dragPulse: 0.0
-    property real rippleBand: -1.0
-    property real rippleAge: 1.0
-
-    readonly property bool eqPending: Boolean(host.eqData && host.eqData.pending)
-    readonly property string activePresetName: (host.eqData && host.eqData.preset) ? String(host.eqData.preset) : "Flat"
-    readonly property int presetIdx: {
-        for (let i = 0; i < presets.length; i++) if (presets[i].name === activePresetName) return i;
-        return 0;
-    }
-    readonly property bool customPreset: activePresetName === "Custom"
-
-    function syncEqFromHost(snapAll) {
-        const saved = readGainsFrom(host.savedEqData || host.eqData);
-        const live = readGainsFrom(host.eqData);
-        eqGains = live;
-        if (!cascadeActive) {
-            eqLiveTarget = saved;
-            if (snapAll) {
-                eqShown = saved.slice();
-                eqVel = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-            }
-        }
-    }
-
-    Connections {
-        target: stage.host
-        ignoreUnknownSignals: true
-        function onEqDataChanged() {
-            if (!eqStage.dragging && !stage.cascadeActive) stage.syncEqFromHost(false);
-        }
-        function onSavedEqDataChanged() {
-            if (!stage.cascadeActive) stage.syncEqFromHost(false);
-        }
-    }
-
-    onEqOpenChanged: presetMenuOpen = false
-
-    Component.onCompleted: {
-        takeCover();
-        syncEqFromHost(true);
-    }
-
-    function launchCascade(fromGains, toGains) {
-        cascadeAnim.stop();
-        cascadeStart = fromGains.slice();
-        cascadeGoal = toGains.slice();
-        eqGains = toGains.slice();
-        bandHitFired = [false, false, false, false, false, false, false, false, false, false];
-        cascadeFade = 0.0;
-        cascadeProgress = -1.0;
-        cascadeActive = true;
-        eqAudio.playSweepBed();
-        cascadeAnim.restart();
-    }
-
-    function pickPreset(i) {
-        if (!host.manualEqEnabled) return;
-        const idx = (i + presets.length) % presets.length;
-        const p = presets[idx];
-        presetMenuOpen = false;
-        launchCascade(eqShown.slice(), p.gains.slice());
-        host.applyPresetOptimistically(p.name);
-    }
-
-    function saveEq() {
-        if (!host.manualEqEnabled || !eqPending) return;
-        presetMenuOpen = false;
-        launchCascade(eqShown.slice(), eqGains.slice());
-        host.applyPendingEq();
-    }
-
-    function toggleEq() {
-        presetMenuOpen = false;
-        host.sectionIndex = eqOpen ? 1 : 0;
-        Sounds.playSfx("reusables/iconbutton/click.wav");
-    }
-
-    function clipRoundedRect(ctx, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(r, 0);
-        ctx.lineTo(w - r, 0);
-        ctx.arcTo(w, 0, w, r, r);
-        ctx.lineTo(w, h - r);
-        ctx.arcTo(w, h, w - r, h, r);
-        ctx.lineTo(r, h);
-        ctx.arcTo(0, h, 0, h - r, r);
-        ctx.lineTo(0, r);
-        ctx.arcTo(0, 0, r, 0, r);
-        ctx.closePath();
-        ctx.clip();
-    }
-
-    // Exact 1.6s Ball-Impact Cascade timeline (650ms OutSine + 150ms hold + 800ms OutQuad)
-    SequentialAnimation {
-        id: cascadeAnim
-        NumberAnimation {
-            target: stage; property: "cascadeProgress"
-            from: -1.0; to: 10.0
-            duration: 650
-            easing.type: Easing.OutSine
-        }
-        PauseAnimation { duration: 150 }
-        NumberAnimation {
-            target: stage; property: "cascadeFade"
-            from: 0.0; to: 1.0
-            duration: 800
-            easing.type: Easing.OutQuad
-        }
-        ScriptAction {
-            script: {
-                stage.cascadeActive = false;
-                stage.cascadeProgress = -2.0;
-                stage.cascadeFade = 0.0;
-                stage.eqLiveTarget = stage.cascadeGoal.slice();
-            }
-        }
-    }
-
-    // 60fps Ball-Impact Firing + Liquid Spring Physics (zero-idle: strictly paused when hidden or in Lyrics mode)
-    FrameAnimation {
-        running: stage.active && stage.eqOpen
-        onTriggered: {
-            const dt = Math.min(0.033, Math.max(0.004, frameTime));
-            stage.shaderTime += dt * (stage.playing ? 1.0 : 0.35);
-
-            if (stage.cascadeActive) {
-                let liveChanged = false;
-                const nextLive = stage.eqLiveTarget.slice();
-                const nextVHit = stage.eqVel.slice();
-                const nextFired = stage.bandHitFired.slice();
-                for (let i = 0; i < 10; i++) {
-                    if (!nextFired[i] && stage.cascadeProgress >= i) {
-                        nextFired[i] = true;
-                        const delta = stage.cascadeGoal[i] - stage.cascadeStart[i];
-                        const dir = delta > 0.25 ? 1 : (delta < -0.25 ? -1 : 0);
-                        nextLive[i] = stage.cascadeGoal[i];
-                        if (dir !== 0) {
-                            nextVHit[i] += dir * (18.0 + Math.abs(delta) * 4.6);
-                            stage.rippleBand = i;
-                            stage.rippleAge = 0.01;
-                        }
-                        eqAudio.playBand(i, dir);
-                        liveChanged = true;
-                    }
-                }
-                if (liveChanged) {
-                    stage.bandHitFired = nextFired;
-                    stage.eqLiveTarget = nextLive;
-                    stage.eqVel = nextVHit;
-                }
-            }
-
-            let changed = false;
-            const nextS = stage.eqShown.slice();
-            const nextV = stage.eqVel.slice();
-            const k = 220.0, d = 15.0;
-            for (let i = 0; i < 10; i++) {
-                const diff = stage.eqLiveTarget[i] - nextS[i];
-                if (Math.abs(diff) > 0.003 || Math.abs(nextV[i]) > 0.003) {
-                    const acc = diff * k - nextV[i] * d;
-                    nextV[i] += acc * dt;
-                    nextS[i] += nextV[i] * dt;
-                    changed = true;
-                } else if (nextS[i] !== stage.eqLiveTarget[i]) {
-                    nextS[i] = stage.eqLiveTarget[i];
-                    nextV[i] = 0;
-                    changed = true;
-                }
-            }
-            if (changed) {
-                stage.eqShown = nextS;
-                stage.eqVel = nextV;
-            }
-
-            if (stage.rippleAge < 1.0) stage.rippleAge = Math.min(1.0, stage.rippleAge + dt * 1.45);
-            const dpTarget = eqStage.dragging ? 1.0 : 0.0;
-            stage.dragPulse += (dpTarget - stage.dragPulse) * Math.min(1.0, dt * 12.0);
-        }
-    }
-
-    property real beatPhase: 0.0
-    NumberAnimation on beatPhase {
-        from: 0; to: Math.PI * 2; duration: 2400; loops: Animation.Infinite
-        running: stage.active && stage.playing
-    }
-
-    // ==================== EXACT 625 x 565 SMART GLASSES SURFACE ====================
     Rectangle {
-        id: page
+        id: card
         anchors.fill: parent
         radius: Math.min(ThemeBackend.clampedBorderRadius, 22)
-        color: "#06080c"
-        clip: true
+        color: st ? st.cPageBg : ThemeBackend.base
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.14)
+        border.color: st ? st.cOutline : ThemeBackend.surface2
+        clip: true
 
-        // Subtle blurred cover tint + optical sheen + right-disc halo
-        Image {
-            id: bgArt
+        readonly property var st: musicState
+
+        readonly property bool orbsEnabled: Boolean(st && st.showBgOrbs)
+        readonly property real orbitPhase: st ? st.orbitTime : 0.7
+
+        Rectangle {
+            id: cardMask
             anchors.fill: parent
-            source: stage.cover
-            sourceSize.width: 180
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            retainWhileLoading: true
+            radius: card.radius
             visible: false
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: bgArt
-            blurEnabled: true
-            blur: 1.0
-            blurMax: 64
-            saturation: 0.25
-            autoPaddingEnabled: false
-            opacity: stage.cover !== "" ? 0.22 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 450 } }
+            layer.enabled: true
         }
 
-        Canvas {
-            anchors.fill: parent
-            readonly property var _k: [stage.glowColor.toString(), stage.beatPhase, stage.toneTheme, page.radius, width, height]
-            on_KChanged: requestPaint()
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                if (width <= 8 || height <= 8) return;
-                ctx.save();
-                stage.clipRoundedRect(ctx, width, height, page.radius);
-
-                const g = ctx.createLinearGradient(0, 0, width, height);
-                g.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.05));
-                g.addColorStop(0.45, "transparent");
-                g.addColorStop(1.0, Qt.rgba(0.5, 0.7, 1.0, 0.06));
-                ctx.fillStyle = g;
-                ctx.fillRect(0, 0, width, height);
-
-                const c1 = stage.glowColor;
-                const pulse = 0.025 * Math.sin(stage.beatPhase);
-                const dg = ctx.createRadialGradient(width * 0.88, height * 0.50, 20, width * 0.88, height * 0.50, 255);
-                dg.addColorStop(0.0, Qt.rgba(c1.r, c1.g, c1.b, 0.28 + pulse));
-                dg.addColorStop(1.0, "transparent");
-                ctx.fillStyle = dg;
-                ctx.fillRect(0, 0, width, height);
-                ctx.restore();
-            }
-        }
-
-        // ==================== RIGHT ARCHITECTURAL VINYL DISC (340 x 340) ====================
+        // Rounded-corner clipped visual interior (Orbs + optical sheen + right clipped vinyl stage)
         Item {
-            id: discWrap
-            x: parent.width - 196
-            y: (parent.height - 340) * 0.5
-            width: 340; height: 340
-            opacity: stage.host.introCover
-
-            Canvas {
-                anchors.centerIn: parent; width: 372; height: 372
-                readonly property var _k: [stage.progressFrac, stage.playing, stage.accent.toString(), stage.toneTheme]
-                on_KChanged: requestPaint()
-                onPaint: {
-                    const ctx = getContext("2d");
-                    ctx.reset();
-                    const cx = width * 0.5, cy = height * 0.5, R = 178;
-                    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-                    ctx.lineWidth = 1.2; ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.14); ctx.stroke();
-
-                    if (stage.progressFrac > 0.002) {
-                        ctx.beginPath();
-                        ctx.arc(cx, cy, R, -Math.PI * 0.5, -Math.PI * 0.5 - Math.PI * stage.progressFrac, true);
-                        ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.strokeStyle = stage.accent; ctx.stroke();
-                    }
-                }
+            id: clippedInterior
+            anchors.fill: parent
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: cardMask
             }
 
+            // 1. WS4-STYLE WHISPER-SOFT AMBIENT ORBS (endless Lissajous drift + subtle Cava bass breath)
             Item {
-                id: cDisc
+                id: orbsLayer
                 anchors.fill: parent
-                RotationAnimation on rotation {
-                    from: 0; to: 360; duration: 14000; loops: Animation.Infinite
-                    running: stage.active && stage.playing
-                }
-                Rectangle { anchors.fill: parent; radius: 170; color: "#11151e" }
-                Rectangle { id: cMask; anchors.fill: parent; radius: 170; visible: false; layer.enabled: true }
-                Image {
-                    id: cImg
+                opacity: card.orbsEnabled ? 1.0 : 0.0
+                visible: opacity > 0.01
+                Behavior on opacity { NumberAnimation { duration: 300 } }
+
+                Item {
+                    id: orbsSrc
                     anchors.fill: parent
                     visible: false
-                    source: stage.cover
-                    sourceSize.width: Math.round(340 * Math.max(1, stage.renderScale))
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    retainWhileLoading: true
-                    smooth: true
-                }
-                MultiEffect { anchors.fill: parent; source: cImg; maskEnabled: true; maskSource: cMask; visible: cImg.status === Image.Ready }
-                Text {
-                    visible: cImg.status !== Image.Ready
-                    anchors.centerIn: parent
-                    text: "󰎈"
-                    font.family: ThemeBackend.iconFont
-                    font.pixelSize: 64
-                    color: Qt.rgba(1, 1, 1, 0.16)
-                }
-                Rectangle { anchors.fill: parent; radius: 170; color: "transparent"; border.width: 1.6; border.color: Qt.rgba(1, 1, 1, 0.28) }
-                Rectangle { anchors.centerIn: parent; width: 250; height: 250; radius: 125; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10) }
-                Rectangle { anchors.centerIn: parent; width: 170; height: 170; radius: 85; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.10) }
-                Rectangle { anchors.centerIn: parent; width: 58; height: 58; radius: 29; color: "#06080c"; border.width: 1.8; border.color: stage.accent }
-            }
+                    layer.enabled: orbsLayer.visible
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (stage.player) {
-                        Sounds.playSfx(stage.playing ? "reusables/toggle/sfx.wav" : "reusables/switch/sfx.wav");
-                        MprisController.togglePlaying(stage.player);
+                    readonly property real bassLift: (card.st && card.st.playing) ? (1.0 + card.st.bassEnergy * 0.085) : 1.0
+                    readonly property real playFade: (card.st && card.st.playing) ? 1.0 : 0.72
+
+                    // Primary orb (matches ws4 Weather/System 340px drift geometry)
+                    Rectangle {
+                        width: 340; height: 340; radius: 170
+                        scale: orbsSrc.bassLift
+                        x: parent.width * 0.44 - 170 + Math.cos(card.orbitPhase) * 145
+                        y: parent.height * 0.36 - 170 + Math.sin(card.orbitPhase * 0.79) * 85
+                        color: card.st ? card.st.orbColor1 : ThemeBackend.mauve
+                        Behavior on color { ColorAnimation { duration: 600 } }
+                        opacity: (card.st && card.st.isLight ? 0.17 : 0.15) * orbsSrc.playFade
+                        Behavior on opacity { NumberAnimation { duration: 500 } }
+                    }
+
+                    // Secondary harmonic orb counter-drifting smoothly (360px)
+                    Rectangle {
+                        width: 360; height: 360; radius: 180
+                        scale: orbsSrc.bassLift
+                        x: parent.width * 0.56 - 180 + Math.sin(card.orbitPhase * 0.61 + 2.1) * -150
+                        y: parent.height * 0.68 - 180 + Math.cos(card.orbitPhase * 0.83 + 1.0) * 90
+                        color: card.st ? card.st.orbColor2 : ThemeBackend.blue
+                        Behavior on color { ColorAnimation { duration: 600 } }
+                        opacity: (card.st && card.st.isLight ? 0.14 : 0.12) * orbsSrc.playFade
+                        Behavior on opacity { NumberAnimation { duration: 500 } }
+                    }
+
+                    // Subtle third atmospheric accent orb drifting softly behind lower HUD
+                    Rectangle {
+                        width: 280; height: 280; radius: 140
+                        x: parent.width * 0.32 - 140 + Math.cos(card.orbitPhase * 0.53 + 3.4) * 120
+                        y: parent.height * 0.74 - 140 + Math.sin(card.orbitPhase * 0.71 + 2.2) * 65
+                        color: card.st ? card.st.orbColor3 : ThemeBackend.lavender
+                        Behavior on color { ColorAnimation { duration: 600 } }
+                        opacity: (card.st && card.st.isLight ? 0.11 : 0.09) * orbsSrc.playFade
+                        Behavior on opacity { NumberAnimation { duration: 500 } }
+                    }
+
+                    // Seamless vinyl-disc bass-reactive halo (shares full-card blur pass -> zero seam!)
+                    Rectangle {
+                        width: 340; height: 340; radius: 170
+                        x: parent.width - 196
+                        y: (parent.height - 340) * 0.5
+                        scale: 1.0 + (card.st && card.st.playing ? card.st.bassEnergy * 0.10 : 0.0)
+                        color: card.st ? card.st.orbColor1 : ThemeBackend.mauve
+                        Behavior on color { ColorAnimation { duration: 600 } }
+                        opacity: card.st
+                            ? ((card.st.isLight ? 0.16 : 0.22) + (card.st.playing ? card.st.bassEnergy * 0.14 : 0.0))
+                            : 0.18
                     }
                 }
+
+                MultiEffect {
+                    anchors.fill: parent
+                    source: orbsSrc
+                    blurEnabled: true
+                    blur: 1.0
+                    blurMax: 64
+                    autoPaddingEnabled: false
+                    opacity: card.st && card.st.isGlass ? 0.66 : 1.0
+                }
+            }
+
+            // 2. Subtle optical glass sheen across the card surface
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0.0; color: card.st && card.st.isLight ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.045) }
+                    GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
+                    GradientStop { position: 1.0; color: card.st ? Qt.rgba(card.st.orbColor1.r, card.st.orbColor1.g, card.st.orbColor1.b, card.st.isLight ? 0.05 : 0.04) : Qt.rgba(1, 1, 1, 0.0) }
+                }
+            }
+
+            // 3. RIGHT ARCHITECTURAL VINYL DISC + INTERACTIVE GLOWING SEEK ARC
+            SmartMusicVinylStage {
+                id: vinylStage
+                st: card.st
+                x: parent.width - 196 - 28
+                y: (parent.height - height) * 0.5
             }
         }
 
-        // ==================== LEFT SMART GLASSES AR HUD STACK ====================
+        // 4. LEFT SMART GLASSES AR HUD STACK
         ColumnLayout {
             id: hudCol
-            anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
             anchors.margins: 28
             width: 376
-            spacing: 14
+            spacing: 15
 
-            // 1. HERO ELAPSED CLOCK + HAIRLINE SCRUBBER + TRACK INFO
+            // ── 4A. HERO ELAPSED CLOCK (NO HAIRLINE SCRUBBER!) + TRACK IDENTITY ──
             Column {
-                Layout.fillWidth: true; Layout.fillHeight: false; spacing: 4
-                opacity: stage.host.introText
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                spacing: 6
 
                 Row {
-                    spacing: 6
+                    spacing: 8
+
                     Text {
-                        text: stage.host.formatTime(stage.trackPos)
-                        font.family: ThemeBackend.fontFamily; font.pixelSize: 44; font.weight: Font.ExtraLight
-                        font.letterSpacing: -1.2; color: stage.ink; lineHeight: 0.95
+                        text: card.st ? card.st.formatTime(card.st.trackPos) : "00:00"
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: 44
+                        font.weight: Font.ExtraLight
+                        font.letterSpacing: -1.2
+                        color: card.st ? card.st.ink : ThemeBackend.text
+                        lineHeight: 0.95
                     }
+
                     Text {
-                        text: "/ " + stage.host.formatTime(stage.length)
-                        anchors.bottom: parent.bottom; anchors.bottomMargin: 6
-                        font.family: ThemeBackend.fontFamily; font.pixelSize: 13; font.weight: Font.Light; color: stage.inkMuted
+                        text: "/ " + (card.st ? card.st.formatTime(card.st.duration) : "00:00")
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 6
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: 13
+                        font.weight: Font.Light
+                        color: card.st ? card.st.inkMuted : ThemeBackend.subtext1
                     }
-                }
 
-                // Hairline progress scrubber (click & drag to seek)
-                Item {
-                    width: 244; height: 12
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 1
-                        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: stage.hairline } GradientStop { position: 1.0; color: "transparent" } }
-                    }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width * stage.progressFrac
-                        height: scrubMa.containsMouse || scrubMa.pressed ? 2.2 : 1.4
-                        radius: 1; color: stage.accent
-                        Behavior on height { NumberAnimation { duration: 140 } }
-                    }
-                    MouseArea {
-                        id: scrubMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        enabled: stage.length > 0 && Boolean(stage.player && stage.player.canSeek)
-                        onPressed: (e) => {
-                            stage.host.seekTo(Math.max(0, Math.min(1, e.x / width)) * stage.length);
-                            Sounds.playSfx("reusables/draggable/tick.wav", 0.55);
-                        }
-                        onPositionChanged: (e) => { if (pressed) stage.host.seekTo(Math.max(0, Math.min(1, e.x / width)) * stage.length); }
-                    }
-                }
-
-                Text {
-                    width: parent.width; elide: Text.ElideRight
-                    text: stage.trackTitleText
-                    font.family: ThemeBackend.fontFamily; font.pixelSize: 20; font.weight: Font.Light; color: stage.ink; topPadding: 1
-                }
-                Text {
-                    visible: stage.trackSubText !== ""
-                    width: parent.width; elide: Text.ElideRight
-                    text: stage.trackSubText
-                    font.family: ThemeBackend.fontFamily; font.pixelSize: 12; font.weight: Font.Light; color: stage.inkSoft
-                }
-            }
-
-            // 2. HUD TELEMETRY ROWS: Speaker · Vol% & via <Player>
-            Column {
-                Layout.fillWidth: true; Layout.fillHeight: false; spacing: 7
-                opacity: stage.host.introControls
-
-                // Row 1: Speaker (click cycles output, wheel adjusts volume)
-                Item {
-                    width: Math.min(340, spkRow.implicitWidth + 8); height: 22
+                    // Subtle 5-bar live acoustic micro-meter beside timestamp
                     Row {
-                        id: spkRow; anchors.verticalCenter: parent.verticalCenter; spacing: 9
-                        Text { text: stage.outputMuted ? "󰖁" : stage.deviceIcon; font.family: ThemeBackend.iconFont; font.pixelSize: 15; color: stage.accent; anchors.verticalCenter: parent.verticalCenter }
-                        Text {
-                            width: Math.min(implicitWidth, 300); elide: Text.ElideRight
-                            text: stage.deviceName + "  ·  " + (stage.outputMuted ? "Muted" : (Math.round(stage.volumePct) + "%"))
-                            font.family: ThemeBackend.fontFamily; font.pixelSize: 13; font.weight: Font.Light
-                            color: spkMa.containsMouse ? stage.ink : stage.inkSoft
-                        }
-                    }
-                    MouseArea {
-                        id: spkMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: stage.cycleOutput()
-                        onWheel: (w) => { stage.stepVolume(w.angleDelta.y > 0 ? 5 : -5); w.accepted = true; }
-                    }
-                }
-
-                // Row 2: via <Source> (click cycles MPRIS players when >= 2)
-                Item {
-                    readonly property bool canCycle: stage.host.playerList && stage.host.playerList.length >= 2
-                    width: Math.min(340, viaRow.implicitWidth + 8); height: 22
-                    Row {
-                        id: viaRow; anchors.verticalCenter: parent.verticalCenter; spacing: 9
-                        Text { text: "󰎈"; font.family: ThemeBackend.iconFont; font.pixelSize: 15; color: stage.accent; anchors.verticalCenter: parent.verticalCenter }
-                        Text {
-                            width: Math.min(implicitWidth, 300); elide: Text.ElideRight
-                            text: I18n.t("music.via_source", { "source": stage.sourceLabel })
-                            font.family: ThemeBackend.fontFamily; font.pixelSize: 13; font.weight: Font.Light
-                            color: viaMa.containsMouse && parent.parent.canCycle ? stage.ink : stage.inkSoft
-                        }
-                    }
-                    MouseArea {
-                        id: viaMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true
-                        cursorShape: parent.canCycle ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: if (parent.canCycle) {
-                            Sounds.playSfx("reusables/iconbutton/click.wav");
-                            stage.host.selectPlayerByIndex((stage.host.currentPlayerIndex + 1) % stage.host.playerList.length);
-                        }
-                    }
-                }
-            }
-
-            // Hairline divider
-            Rectangle {
-                Layout.fillWidth: false; Layout.preferredWidth: 244; Layout.preferredHeight: 1; Layout.fillHeight: false
-                opacity: stage.host.introSeparator
-                gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: stage.hairline } GradientStop { position: 1.0; color: "transparent" } }
-            }
-
-            // 3. ADAPTIVE MIDDLE STAGE: Lyrics <-> 10-band Liquid Mercury GPU Equalizer
-            Item {
-                id: midStage
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                // ----- A. FLOATING HUD LYRICS -----
-                Item {
-                    anchors.fill: parent
-                    opacity: !stage.eqOpen ? stage.host.introControls : 0.0
-                    visible: opacity > 0.01
-                    y: !stage.eqOpen ? 0 : -12
-                    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                    Behavior on y { SpringAnimation { spring: 4.2; damping: 0.36 } }
-
-                    Text {
-                        visible: stage.lyricLines.length === 0
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width; wrapMode: Text.WordWrap
-                        text: stage.emptyLyricsMsg
-                        font.family: ThemeBackend.fontFamily; font.pixelSize: 13; font.weight: Font.Light
-                        color: stage.inkMuted
-                    }
-
-                    Column {
-                        visible: stage.lyricLines.length > 0
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width; spacing: 9
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 8
+                        spacing: 3
+                        opacity: card.st && card.st.playing ? 0.92 : 0.30
+                        Behavior on opacity { NumberAnimation { duration: 240 } }
 
                         Repeater {
-                            model: stage.lyricLines
-                            Text {
-                                required property var modelData; required property int index
-                                readonly property bool cur: index === stage.activeLyricIdx
-                                readonly property real lineTime: Number(modelData.time !== undefined ? modelData.time : (modelData.t || 0))
-                                visible: stage.activeLyricIdx >= 0 && Math.abs(index - stage.activeLyricIdx) <= 1
-                                width: parent.width; wrapMode: Text.WordWrap
-                                text: String(modelData.text || "♪")
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: cur ? 16 : 12
-                                font.weight: cur ? Font.Normal : Font.ExtraLight
-                                color: cur ? stage.ink : stage.inkMuted
-                                Behavior on opacity { NumberAnimation { duration: 220 } }
-                                MouseArea {
-                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        stage.host.seekTo(lineTime);
-                                        Sounds.playSfx("reusables/clickbutton/click.wav");
-                                    }
+                            model: 5
+                            Item {
+                                required property int index
+                                width: 2; height: 14
+                                readonly property real lvl: (card.st && card.st.bars5 && card.st.bars5.length > index)
+                                    ? Number(card.st.bars5[index] || 0.08) : 0.08
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    width: 2
+                                    height: Math.max(2, Math.round(2 + lvl * 12))
+                                    radius: 1
+                                    color: card.st ? card.st.accent : ThemeBackend.mauve
                                 }
                             }
                         }
                     }
                 }
 
-                // ----- B. 10-BAND LIQUID MERCURY GPU-SHADER EQUALIZER -----
-                SmartMusicEqStage {
-                    id: eqStage
-                    anchors.fill: parent
-                    stageRef: stage
+                // Track Title with smooth horizontal marquee when overflowing
+                Item {
+                    id: titleClip
+                    width: parent.width
+                    height: 28
+                    clip: true
+                    readonly property bool overflows: titlePrimary.implicitWidth > width
+
+                    Item {
+                        id: marqueeWrap
+                        height: parent.height
+                        Row {
+                            spacing: 42
+                            Text {
+                                id: titlePrimary
+                                text: card.st ? card.st.trackTitle : ""
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: 20
+                                font.weight: Font.Light
+                                color: card.st ? card.st.ink : ThemeBackend.text
+                            }
+                            Text {
+                                visible: titleClip.overflows
+                                text: titlePrimary.text
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: 20
+                                font.weight: Font.Light
+                                color: card.st ? card.st.ink : ThemeBackend.text
+                            }
+                        }
+                        SequentialAnimation on x {
+                            loops: Animation.Infinite
+                            running: card.visible && titleClip.overflows && Boolean(card.st && card.st.active)
+                            PauseAnimation { duration: 2400 }
+                            NumberAnimation {
+                                from: 0
+                                to: -(titlePrimary.implicitWidth + 42)
+                                duration: Math.max(2400, (titlePrimary.implicitWidth + 42) * 24)
+                            }
+                            PropertyAction { target: marqueeWrap; property: "x"; value: 0 }
+                        }
+                        Binding { target: marqueeWrap; property: "x"; value: 0; when: !titleClip.overflows }
+                    }
+                }
+
+                Text {
+                    visible: Boolean(card.st && card.st.trackSub !== "")
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: card.st ? card.st.trackSub : ""
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.Light
+                    color: card.st ? card.st.inkSoft : ThemeBackend.subtext0
                 }
             }
-            // 4. DYNAMIC BOTTOM BAR (width = 376px)
-            SmartMusicBottomBar {
-                id: bottomBar
-                stageRef: stage
+
+            // ── 4B. TELEMETRY ROWS: Speaker · Vol% & via <Source> ──
+            Column {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 42
                 Layout.fillHeight: false
+                spacing: 7
+
+                // Speaker + Volume (click cycles output, wheel steps volume)
+                Item {
+                    width: Math.min(340, spkRow.implicitWidth + 8); height: 22
+                    Row {
+                        id: spkRow; anchors.verticalCenter: parent.verticalCenter; spacing: 9
+                        Text {
+                            text: card.st ? card.st.deviceIcon : "󰓃"
+                            font.family: ThemeBackend.iconFont; font.pixelSize: 15
+                            color: card.st ? card.st.accent : ThemeBackend.mauve
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            width: Math.min(implicitWidth, 300); elide: Text.ElideRight
+                            text: card.st ? (card.st.deviceName + ", " + (card.st.outputMuted ? "Muted" : (Math.round(card.st.volumePct) + "%"))) : ""
+                            font.family: ThemeBackend.fontFamily; font.pixelSize: 13; font.weight: Font.Light
+                            color: spkMa.containsMouse ? (card.st ? card.st.ink : ThemeBackend.text) : (card.st ? card.st.inkSoft : ThemeBackend.subtext0)
+                        }
+                    }
+                    MouseArea {
+                        id: spkMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: if (card.st) card.st.cycleOutput()
+                        onWheel: (w) => { if (card.st) card.st.stepVolume(w.angleDelta.y > 0 ? 5 : -5); w.accepted = true; }
+                    }
+                }
+
+                // via <Source> (live breathing status dot + click cycles the player)
+                Item {
+                    id: viaItem
+                    readonly property bool canCycle: Boolean(card.st && card.st.canCycleSource)
+                    width: Math.min(340, viaRow.implicitWidth + 8); height: 22
+                    Row {
+                        id: viaRow; anchors.verticalCenter: parent.verticalCenter; spacing: 9
+                        Text {
+                            text: "󰎈"
+                            font.family: ThemeBackend.iconFont; font.pixelSize: 15
+                            color: card.st ? card.st.accent : ThemeBackend.mauve
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            width: Math.min(implicitWidth, 286); elide: Text.ElideRight
+                            text: I18n.t("music.via_source", { "source": card.st ? card.st.sourceLabel : "Media" })
+                            font.family: ThemeBackend.fontFamily; font.pixelSize: 13; font.weight: Font.Light
+                            color: (viaMa.containsMouse && viaItem.canCycle)
+                                ? (card.st ? card.st.ink : ThemeBackend.text)
+                                : (card.st ? card.st.inkSoft : ThemeBackend.subtext0)
+                        }
+                        Rectangle {
+                            visible: Boolean(card.st && card.st.playing)
+                            width: 6; height: 6; radius: 3
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: card.st ? card.st.accent : ThemeBackend.mauve
+                            opacity: card.st ? (0.45 + card.st.bassEnergy * 0.55) : 0.6
+                        }
+                    }
+                    MouseArea {
+                        id: viaMa; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true
+                        cursorShape: viaItem.canCycle ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: if (viaItem.canCycle && card.st) card.st.cycleSource()
+                    }
+                }
+            }
+
+            // Delicate fading hairline divider
+            Rectangle {
+                Layout.fillWidth: false; Layout.preferredWidth: 244; Layout.preferredHeight: 1; Layout.fillHeight: false
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: card.st ? card.st.hairline : ThemeBackend.surface2 }
+                    GradientStop { position: 1.0; color: card.st ? Qt.rgba(card.st.hairline.r, card.st.hairline.g, card.st.hairline.b, 0.0) : Qt.rgba(1, 1, 1, 0.0) }
+                }
+            }
+
+            // ── 4C. ADAPTIVE MIDDLE STAGE: Kinetic Lyrics <-> 10-Band Liquid Mercury GPU EQ ──
+            Item {
+                id: midStage
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                SmartMusicLyricsStage {
+                    anchors.fill: parent
+                    st: card.st
+                    opacity: (card.st && !card.st.eqOpen) ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    y: (card.st && !card.st.eqOpen) ? 0 : -12
+                    Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                    Behavior on y { SpringAnimation { spring: ExMotion.qtSpring("spatialDefault"); damping: ExMotion.qtDamping("spatialDefault") } }
+                }
+
+                SmartMusicEqStage {
+                    anchors.fill: parent
+                    st: card.st
+                    opacity: (card.st && card.st.eqOpen) ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    y: (card.st && card.st.eqOpen) ? 0 : 14
+                    Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                    Behavior on y { SpringAnimation { spring: ExMotion.qtSpring("spatialDefault"); damping: ExMotion.qtDamping("spatialDefault") } }
+                }
+            }
+
+            // ── 4D. EXPRESSIVE MORPHING BOTTOM BAR ──
+            SmartMusicBottomBar {
+                st: card.st
+                Layout.fillWidth: true
+                Layout.preferredHeight: 44
+                Layout.fillHeight: false
+                onPickLyricsFile: card.st.pickLyricsFile()
             }
         }
     }

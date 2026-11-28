@@ -232,72 +232,112 @@ Item {
         }
     }
 
-    // Smart ("m5"): sketch of Smart Glasses HUD at 625 x 565 (media/smart/SmartMusicStage.qml):
-    // deep smoked obsidian card, left AR HUD clock + hairline scrubber + lyrics + bottom pills, right clipped vinyl disc + progress ring
+    // Smart ("m5"): sketch at 625 x 565 (media/smart/SmartMusicStage.qml) following its Edit panel choices:
+    // Tone Mirror / Theme (m5Tone) and Background Orbs / Plain (m5Background). Left: clock, title, output and
+    // source rows, Classic-style lyrics, bottom bar; right: the clipped vinyl with its glowing seek arc.
     Loader {
         active: root.stage
         sourceComponent: Item {
+            id: smartSketch
+            readonly property bool toneTheme: PanelLayout.music.m5Tone === "theme"
+            readonly property bool orbs: PanelLayout.music.m5Background !== "plain"
+            readonly property bool light: ThemeBackend.isLightTheme
+            readonly property color mirror: light ? "#151a24" : "#ffffff"
+            readonly property color ink: toneTheme ? Qt.tint(mirror, Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18)) : mirror
+            readonly property color accent: toneTheme ? ThemeBackend.mauve : mirror
+            function soft(a) { return Qt.rgba(ink.r, ink.g, ink.b, a); }
             width: 625; height: 565
             transform: Scale { xScale: root.unit; yScale: root.unit }
             layer.enabled: true
-            layer.effect: MultiEffect { maskEnabled: true; maskSource: cardCorners }
-            Rectangle { id: cardCorners; anchors.fill: parent; radius: ThemeBackend.clampedBorderRadius; visible: false; layer.enabled: true }
+            layer.effect: MultiEffect { maskEnabled: true; maskSource: smartCorners }
+            Rectangle { id: smartCorners; anchors.fill: parent; radius: ThemeBackend.clampedBorderRadius; visible: false; layer.enabled: true }
 
-            Rectangle { anchors.fill: parent; color: "#06080c" }
-
-            // Right clipped vinyl disc + circular progress arc
+            Rectangle { anchors.fill: parent; color: ThemeBackend.base }
             Item {
-                x: 625 - 196; y: (565 - 340) * 0.5; width: 340; height: 340
-                Shape {
-                    anchors.centerIn: parent; width: 372; height: 372
-                    ShapePath {
-                        strokeColor: Qt.rgba(1, 1, 1, 0.16); strokeWidth: 2; fillColor: "transparent"
-                        PathAngleArc { centerX: 186; centerY: 186; radiusX: 178; radiusY: 178; startAngle: 0; sweepAngle: 360 }
-                    }
-                    ShapePath {
-                        strokeColor: ThemeBackend.mauve; strokeWidth: 3.5; fillColor: "transparent"; capStyle: ShapePath.RoundCap
-                        PathAngleArc { centerX: 186; centerY: 186; radiusX: 178; radiusY: 178; startAngle: -90; sweepAngle: -105 }
+                visible: smartSketch.orbs
+                anchors.fill: parent
+                layer.enabled: visible
+                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64; autoPaddingEnabled: false }
+                Repeater {
+                    model: [[210, 300, 330, 0.15], [420, 200, 360, 0.12], [330, 450, 280, 0.10]]
+                    Rectangle {
+                        required property var modelData
+                        x: modelData[0] - width / 2; y: modelData[1] - height / 2
+                        width: modelData[2]; height: width; radius: width / 2
+                        color: ThemeBackend.mauve; opacity: modelData[3]
                     }
                 }
+            }
+
+            // right: clipped vinyl + seek arc over its left half
+            Item {
+                x: 597 - 186; y: 281 - 186; width: 372; height: 372
                 Rectangle {
-                    anchors.fill: parent; radius: 170; color: "#11151e"
-                    border.width: 2; border.color: Qt.rgba(1, 1, 1, 0.25)
-                    ImageBox {
-                        anchors.fill: parent
-                        source: MprisController.artUrl
-                        cornerRadius: 170
-                        fillMode: Image.PreserveAspectCrop
+                    anchors.centerIn: parent; width: 340; height: 340; radius: 170
+                    color: smartSketch.light ? "#e9edf4" : "#0b0e14"
+                    border.width: 1; border.color: smartSketch.soft(0.18)
+                    Repeater {
+                        model: [300, 260, 220, 180, 140]
+                        Rectangle {
+                            required property int modelData
+                            anchors.centerIn: parent; width: modelData; height: modelData; radius: modelData / 2
+                            color: "transparent"; border.width: 1; border.color: smartSketch.soft(0.07)
+                        }
                     }
-                    Rectangle { anchors.centerIn: parent; width: 58; height: 58; radius: 29; color: "#06080c"; border.width: 2; border.color: ThemeBackend.mauve }
+                    Rectangle {
+                        anchors.centerIn: parent; width: 62; height: 62; radius: 31
+                        color: ThemeBackend.base; border.width: 2; border.color: smartSketch.accent
+                    }
+                }
+                Shape {
+                    anchors.fill: parent
+                    ShapePath {
+                        strokeColor: smartSketch.soft(0.14); strokeWidth: 1.3; fillColor: "transparent"
+                        PathAngleArc { centerX: 186; centerY: 186; radiusX: 179; radiusY: 179; startAngle: 0; sweepAngle: 360 }
+                    }
+                    ShapePath {
+                        strokeColor: smartSketch.accent; strokeWidth: 2.8; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                        PathAngleArc { centerX: 186; centerY: 186; radiusX: 179; radiusY: 179; startAngle: -90; sweepAngle: -70 }
+                    }
                 }
             }
 
-            // Left HUD stack sketch
+            // left: clock, title, rows, lyrics
             Column {
-                x: 28; y: 28; width: 350; spacing: 14
-                Column {
-                    width: parent.width; spacing: 6
-                    Text { text: "01:30  / 03:58"; color: "#ffffff"; font.family: ThemeBackend.fontFamily; font.pixelSize: 38; font.weight: Font.ExtraLight }
-                    Rectangle { width: 244; height: 2; color: Qt.rgba(1, 1, 1, 0.18); Rectangle { width: 112; height: 2; color: "#ffffff" } }
-                    Text { text: "Smart Music"; color: "#ffffff"; font.family: ThemeBackend.fontFamily; font.pixelSize: 20; font.weight: Font.Light }
-                    Text { text: "Speaker · via Player"; color: Qt.rgba(1, 1, 1, 0.65); font.family: ThemeBackend.fontFamily; font.pixelSize: 12; font.weight: Font.Light }
+                x: 32; y: 30; width: 380; spacing: 0
+                Row {
+                    spacing: 8
+                    Text { text: "01:30"; color: smartSketch.ink; font.family: ThemeBackend.fontFamily; font.pixelSize: 46; font.weight: Font.Light }
+                    Text { anchors.baseline: parent.children[0].baseline; text: "/ 03:30"; color: smartSketch.soft(0.46); font.family: ThemeBackend.fontFamily; font.pixelSize: 14 }
                 }
-                Rectangle { width: 244; height: 1; color: Qt.rgba(1, 1, 1, 0.16) }
+                Item { width: 1; height: 8 }
+                Text { text: "Smart Music"; color: smartSketch.ink; font.family: ThemeBackend.fontFamily; font.pixelSize: 21 }
+                Item { width: 1; height: 6 }
+                Text { text: "Artist, Album"; color: smartSketch.soft(0.74); font.family: ThemeBackend.fontFamily; font.pixelSize: 13 }
+                Item { width: 1; height: 18 }
+                Text { text: "Speaker, 35%"; color: smartSketch.soft(0.74); font.family: ThemeBackend.fontFamily; font.pixelSize: 13 }
+                Item { width: 1; height: 12 }
+                Text { text: "Via Player"; color: smartSketch.soft(0.74); font.family: ThemeBackend.fontFamily; font.pixelSize: 13 }
+                Item { width: 1; height: 16 }
+                Rectangle { width: 230; height: 1; color: smartSketch.soft(0.16) }
+                Item { width: 1; height: 24 }
                 Column {
-                    width: parent.width; spacing: 8; topPadding: 34
-                    Text { text: "Floating glass lyrics"; color: "#ffffff"; font.family: ThemeBackend.fontFamily; font.pixelSize: 16; font.weight: Font.Normal }
-                    Text { text: "Liquid Mercury EQ ready"; color: Qt.rgba(1, 1, 1, 0.45); font.family: ThemeBackend.fontFamily; font.pixelSize: 12; font.weight: Font.ExtraLight }
+                    spacing: 14
+                    Text { text: "Soft light across the glass"; color: smartSketch.ink; opacity: 0.38; font.family: ThemeBackend.fontFamily; font.pixelSize: 15; font.bold: true }
+                    Text { text: "Every quiet signal"; color: smartSketch.ink; opacity: 0.6; font.family: ThemeBackend.fontFamily; font.pixelSize: 16; font.bold: true }
+                    Text { text: "finds a warmer frequency"; color: smartSketch.accent; font.family: ThemeBackend.fontFamily; font.pixelSize: 18; font.bold: true }
+                    Text { text: "in the dark"; color: smartSketch.ink; opacity: 0.6; font.family: ThemeBackend.fontFamily; font.pixelSize: 16; font.bold: true }
                 }
             }
 
-            // Bottom bar sketch
+            // bottom bar
             Row {
-                x: 28; y: 565 - 28 - 40; spacing: 10
-                Rectangle { width: 36; height: 36; radius: 18; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
-                Rectangle { width: 42; height: 42; radius: 21; color: "#ffffff" }
-                Rectangle { width: 36; height: 36; radius: 18; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
-                Rectangle { width: 96; height: 36; radius: 18; color: Qt.rgba(1, 1, 1, 0.08); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.20) }
-                Rectangle { width: 84; height: 36; radius: 18; color: Qt.rgba(1, 1, 1, 0.08); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.20) }
+                x: 32; y: 565 - 32 - 44; spacing: 10
+                Rectangle { width: 36; height: 36; radius: 18; anchors.verticalCenter: parent.verticalCenter; color: smartSketch.soft(0.08); border.width: 1; border.color: smartSketch.soft(0.18) }
+                Rectangle { width: 44; height: 44; radius: 22; color: smartSketch.accent }
+                Rectangle { width: 36; height: 36; radius: 18; anchors.verticalCenter: parent.verticalCenter; color: smartSketch.soft(0.08); border.width: 1; border.color: smartSketch.soft(0.18) }
+                Rectangle { width: 102; height: 36; radius: 18; anchors.verticalCenter: parent.verticalCenter; color: smartSketch.soft(0.08); border.width: 1; border.color: smartSketch.soft(0.18) }
+                Rectangle { width: 88; height: 36; radius: 18; anchors.verticalCenter: parent.verticalCenter; color: smartSketch.soft(0.08); border.width: 1; border.color: smartSketch.soft(0.18) }
             }
         }
     }
