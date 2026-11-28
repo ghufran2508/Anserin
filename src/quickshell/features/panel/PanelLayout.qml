@@ -14,7 +14,7 @@ import "../../"
 //                  network: "classic" | "radar" | "gargantua" }
 //   panel.smartWeather  { arc: bool, tone: "mirror" | "theme" } for the Smart Weather style (Edit panel's Smart bar)
 //   panel.gargantua     { colour: "copper" | "champagne", tilt: bool, unified: bool } for the Gargantua Network style
-//   panel.music    the Anserin interface's own copy of Theme → Music (style "original" | "m3" | "m5", the covers,
+//   panel.music    the Anserin interface's own copy of Theme → Music (style "original" | "m3" | "m5" | "minimal", the covers,
 //                  m3Background, cavaEnabled, and <style>FirstPage "lyrics" | "eq"), set in Edit panel → Style →
 //                  Music. It starts as a copy of theme.music the first time the Anserin interface runs without one;
 //                  Dynamic EQ stays theme.music.dynamicEq, as it sets the sound itself.

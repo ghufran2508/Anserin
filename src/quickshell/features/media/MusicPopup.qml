@@ -11,6 +11,7 @@ import "../../"
 import "../../ui"
 import "../../ui/media"
 import "smart"
+import "minimal"
 import "."
 
 Item {
@@ -516,7 +517,7 @@ Item {
         from: 0; to: Math.PI * 2
         duration: 90000
         loops: Animation.Infinite
-        running: root.active && root.appearance !== "minimal" && root.appearance !== "m5"
+        running: root.active && root.appearance !== "m5" && root.appearance !== "minimal"
     }
 
     property real eqLightningProgress: 0.0
@@ -853,7 +854,7 @@ Item {
                     NumberAnimation on rotation {
                         from: 0; to: 360; duration: 5000
                         loops: Animation.Infinite
-                        running: root.active && root.appearance !== "minimal"
+                        running: root.active
                     }
 
                     gradient: Gradient {
@@ -866,7 +867,6 @@ Item {
             }
 
             MultiEffect {
-                visible: root.appearance !== "minimal"
                 source: gradContainer
                 anchors.fill: parent
                 maskEnabled: true
@@ -877,7 +877,7 @@ Item {
         Rectangle {
             id: innerBg
             anchors.fill: parent
-            anchors.margins: root.appearance === "minimal" ? 0 : root.s(3)
+            anchors.margins: root.s(3)
             color: materialGlass.active ? "transparent" : ThemeBackend.base
             WallpaperBlur {
                 id: materialGlass

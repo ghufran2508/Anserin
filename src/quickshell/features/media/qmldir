@@ -7,3 +7,4 @@ MusicPresetButton 1.0 MusicPresetButton.qml
 MusicEqBandSlider 1.0 MusicEqBandSlider.qml
 MusicEqPanel 1.0 MusicEqPanel.qml
 MusicLyricsPanel 1.0 MusicLyricsPanel.qml
+MusicEqState 1.0 MusicEqState.qml

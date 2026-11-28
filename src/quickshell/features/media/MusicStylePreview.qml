@@ -135,70 +135,98 @@ Item {
         }
     }
 
-    // Minimal ("minimal"): Expressive aurora card + wide spectrum visualizer + Lyrics / Equalizer / Output
+    // Minimal ("minimal"): sketch at 625 x 565 (media/minimal/MinimalMusicStage.qml), following its Edit panel
+    // choices: Background Orbs / Plain, Visualizer (20 bars), Wave (the light wave behind the top deck)
     Loader {
         active: root.minimal
         sourceComponent: Item {
+            readonly property bool orbs: PanelLayout.music.minimalBackground !== "plain"
+            readonly property bool bars: PanelLayout.music.minimalBars !== false
+            readonly property bool wave: PanelLayout.music.minimalWave !== false
+            readonly property color accent: ThemeBackend.mauve
             width: 625; height: 565
             transform: Scale { xScale: root.unit; yScale: root.unit }
-            Rectangle {
-                anchors.fill: parent; radius: ThemeBackend.clampedBorderRadius; color: ThemeBackend.base; clip: true
-                // Hero card sketch
-                Rectangle {
-                    x: 16; y: 16; width: 593; height: 174; radius: 22; color: ThemeBackend.surface0
-                    border.width: 1; border.color: Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.5)
+            layer.enabled: true
+            layer.effect: MultiEffect { maskEnabled: true; maskSource: minimalCorners }
+            Rectangle { id: minimalCorners; anchors.fill: parent; radius: ThemeBackend.clampedBorderRadius; visible: false; layer.enabled: true }
+
+            Rectangle { anchors.fill: parent; color: ThemeBackend.base }
+            Item {
+                visible: parent.orbs
+                anchors.fill: parent
+                layer.enabled: visible
+                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64; autoPaddingEnabled: false }
+                Repeater {
+                    model: [[150, 200, 340, 0.16], [400, 300, 380, 0.13], [300, 420, 280, 0.11]]
                     Rectangle {
-                        x: 14; y: 14; width: 92; height: 92; radius: 20; color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.22)
-                        ImageBox { anchors.fill: parent; source: MprisController.artUrl; cornerRadius: 20; fillMode: Image.PreserveAspectCrop }
+                        required property var modelData
+                        x: modelData[0] - width / 2; y: modelData[1] - height / 2
+                        width: modelData[2]; height: width; radius: width / 2
+                        color: ThemeBackend.mauve; opacity: modelData[3]
                     }
-                    Text { x: 120; y: 20; text: "Minimal Music"; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: 17; font.bold: true }
-                    Text { x: 120; y: 44; text: "Wide Visualizer · Equalizer"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: 11 }
-                    Row {
-                        x: 120; y: 74; spacing: 8
-                        Rectangle { width: 32; height: 32; radius: 16; color: ThemeBackend.surface1 }
-                        Rectangle { width: 36; height: 36; radius: 14; color: ThemeBackend.mauve }
-                        Rectangle { width: 32; height: 32; radius: 16; color: ThemeBackend.surface1 }
-                        Row {
-                            leftPadding: 14; spacing: 4; anchors.verticalCenter: parent.verticalCenter
-                            Repeater {
-                                model: [10, 18, 26, 32, 24, 34, 28, 18, 12, 22, 30, 20, 14]
-                                Rectangle { required property int modelData; width: 5; height: modelData; radius: 2.5; anchors.verticalCenter: parent.verticalCenter; color: ThemeBackend.mauve }
-                            }
-                        }
-                    }
-                    Rectangle { x: 14; y: 144; width: 565; height: 4; radius: 2; color: ThemeBackend.surface2; Rectangle { width: 240; height: 4; radius: 2; color: ThemeBackend.mauve } }
                 }
-                // Segmented tabs sketch
+            }
+            Shape {
+                visible: parent.wave
+                anchors.fill: parent
+                opacity: 0.55
+                ShapePath {
+                    strokeColor: ThemeBackend.mauve; strokeWidth: 3; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                    startX: 220; startY: 150
+                    PathCubic { x: 420; y: 140; control1X: 290; control1Y: 90; control2X: 350; control2Y: 200 }
+                    PathCubic { x: 610; y: 135; control1X: 490; control1Y: 80; control2X: 560; control2Y: 190 }
+                }
+            }
+            // sleeve + vinyl
+            Rectangle { x: 52; y: 50; width: 148; height: 148; radius: 74; color: "#0e1217"; border.width: 1.5; border.color: Qt.rgba(1, 1, 1, 0.16)
+                Rectangle { anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: ThemeBackend.mauve } }
+            Rectangle {
+                x: 20; y: 44; width: 160; height: 160; radius: 22; color: ThemeBackend.surface1
+                ImageBox { anchors.fill: parent; source: MprisController.artUrl; cornerRadius: 22; fillMode: Image.PreserveAspectCrop }
+            }
+            Text { x: 234; y: 62; text: "Minimal Music"; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: 21; font.bold: true }
+            Text { x: 234; y: 94; text: "Artist"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: 13 }
+            Row {
+                x: 234; y: 144; spacing: 10
+                Rectangle { width: 38; height: 38; radius: 19; color: ThemeBackend.surface1; anchors.verticalCenter: parent.verticalCenter }
+                Rectangle { width: 52; height: 52; radius: 26; color: ThemeBackend.mauve }
+                Rectangle { width: 38; height: 38; radius: 19; color: ThemeBackend.surface1; anchors.verticalCenter: parent.verticalCenter }
+            }
+            Row {
+                visible: parent.bars
+                x: 605 - width; y: 154; spacing: 4
+                Repeater {
+                    model: [8, 14, 22, 30, 18, 26, 32, 20, 12, 24, 30, 16, 10, 22, 28, 18, 12, 20, 14, 8]
+                    Rectangle { required property int modelData; width: 4; height: modelData; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: ThemeBackend.mauve }
+                }
+            }
+            Rectangle { x: 20; y: 222; width: 585; height: 4; radius: 2; color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.28)
+                Rectangle { width: 160; height: 4; radius: 2; color: ThemeBackend.mauve } }
+            // console card: tabs + lyrics
+            Rectangle {
+                x: 14; y: 254; width: 597; height: 297; radius: 20
+                color: parent.orbs ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.76) : ThemeBackend.surface0
                 Rectangle {
-                    x: 16; y: 202; width: 593; height: 36; radius: 18; color: ThemeBackend.surface0
-                    Rectangle { x: 200; y: 3; width: 193; height: 30; radius: 15; color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.24) }
+                    x: 12; y: 12; width: 300; height: 34; radius: 17; color: ThemeBackend.mantle
+                    Rectangle { x: 4; y: 4; width: 96; height: 26; radius: 13; color: ThemeBackend.mauve }
                     Row {
-                        anchors.fill: parent
+                        x: 4; y: 4
                         Repeater {
-                            model: ["Lyrics", "Equalizer", "Output"]
+                            model: ["Lyrics", "Equalizer", "Audio"]
                             Item {
                                 required property string modelData; required property int index
-                                width: 197; height: 36
-                                Text { anchors.centerIn: parent; text: modelData; font.family: ThemeBackend.fontFamily; font.pixelSize: 11; font.bold: index === 1; color: index === 1 ? ThemeBackend.mauve : ThemeBackend.subtext0 }
+                                width: index === 0 ? 96 : 98; height: 26
+                                Text { anchors.centerIn: parent; text: modelData; font.family: ThemeBackend.fontFamily; font.pixelSize: 12; font.bold: index === 0; color: index === 0 ? ThemeBackend.base : ThemeBackend.subtext0 }
                             }
                         }
                     }
                 }
-                // Equalizer stage sketch
-                Rectangle {
-                    x: 16; y: 250; width: 593; height: 299; radius: 22; color: ThemeBackend.surface0
-                    Text { x: 16; y: 14; text: "10-Band Equalizer"; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: 12; font.bold: true }
-                    Row {
-                        x: 24; y: 96; spacing: 36
-                        Repeater {
-                            model: [0.45, 0.65, 0.55, 0.40, 0.52, 0.68, 0.78, 0.60, 0.50, 0.62]
-                            Rectangle {
-                                required property real modelData
-                                width: 18; height: 150; radius: 9; color: ThemeBackend.surface1
-                                Rectangle { width: 18; height: Math.round(150 * modelData); anchors.bottom: parent.bottom; radius: 9; color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.72) }
-                            }
-                        }
-                    }
+                Column {
+                    x: 22; y: 84; spacing: 18
+                    Text { text: "Soft light across the glass"; color: ThemeBackend.text; opacity: 0.6; font.family: ThemeBackend.fontFamily; font.pixelSize: 17; font.bold: true }
+                    Text { text: "Every quiet signal"; color: ThemeBackend.mauve; font.family: ThemeBackend.fontFamily; font.pixelSize: 21; font.bold: true }
+                    Text { text: "finds a warmer frequency"; color: ThemeBackend.text; opacity: 0.6; font.family: ThemeBackend.fontFamily; font.pixelSize: 17; font.bold: true }
+                    Text { text: "in the dark"; color: ThemeBackend.text; opacity: 0.4; font.family: ThemeBackend.fontFamily; font.pixelSize: 17; font.bold: true }
                 }
             }
         }

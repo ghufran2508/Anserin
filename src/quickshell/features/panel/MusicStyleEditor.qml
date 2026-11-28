@@ -2,8 +2,9 @@ import QtQuick
 import "../../"
 import "../../ui"
 
-// Edit panel's Smart bar for one Music style (Classic, Split or Ambient), above the big preview, with what Control's
-// Theme → Music had for it: the cover (not Ambient), the background (Split), the visualizer (not Ambient), the
+// Edit panel's Smart bar for one Music style (Classic, Split, Smart or Minimal), above the big preview, with what
+// Control's Theme → Music had for it: the cover (Classic, Split), the background (Split; Smart and Minimal: Orbs / Plain), the
+// visualizer (Classic, Split; Minimal: its 20 bars and its light Wave, saved as minimalBars / minimalWave), the
 // Dynamic EQ (shared with the Default interface, as it sets the sound itself), the page it opens on, and the audio
 // processor's error if any. Everything is saved at once into the Anserin interface's own settings
 // (PanelLayout.setMusic, panel.music).
@@ -42,11 +43,45 @@ SmartBar {
             options: [{ id: "mirror", name: "Mirror" }, { id: "theme", name: "Theme" }]
             onChosen: (id) => PanelLayout.setMusic("m5Tone", id)
         }
+        SmartDivider {}
+        SmartChoices {
+            name: "Background"
+            current: card.music.m5Background === "plain" ? "plain" : "orbs"
+            options: [{ id: "orbs", name: "Orbs" }, { id: "plain", name: "Plain" }]
+            onChosen: (id) => PanelLayout.setMusic("m5Background", id)
+        }
+    }
+
+    // Minimal: background, spectrum bars and light wave
+    Row {
+        visible: card.styleId === "minimal"
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: card.s(6)
+        SmartChoices {
+            name: "Background"
+            current: card.music.minimalBackground === "plain" ? "plain" : "orbs"
+            options: [{ id: "orbs", name: "Orbs" }, { id: "plain", name: "Plain" }]
+            onChosen: (id) => PanelLayout.setMusic("minimalBackground", id)
+        }
+        SmartDivider {}
+        SmartChoices {
+            name: "Visualizer"
+            current: card.music.minimalBars === false ? "off" : "on"
+            options: [{ id: "off", name: "Off" }, { id: "on", name: "On" }]
+            onChosen: (id) => PanelLayout.setMusic("minimalBars", id === "on")
+        }
+        SmartDivider {}
+        SmartChoices {
+            name: "Wave"
+            current: card.music.minimalWave === false ? "off" : "on"
+            options: [{ id: "off", name: "Off" }, { id: "on", name: "On" }]
+            onChosen: (id) => PanelLayout.setMusic("minimalWave", id === "on")
+        }
     }
 
     // the look
     Row {
-        visible: card.styleId !== "m5" && card.styleId !== "minimal"
+        visible: card.styleId === "original" || card.styleId === "m3"
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: card.s(6)
         SmartChoices {
