@@ -1,6 +1,34 @@
 {
   "versions": [
     {
+      "version": "0.2.4",
+      "date": "2026-11-29",
+      "posts": [
+        {
+          "id": "fullscreen-switch-black-lines",
+          "tag": "fixbug",
+          "title": "Fix black lines when switching from a fullscreen window",
+          "details": "Switching workspaces to or from a fullscreen window (a video, for example) no longer flashes black lines at the screen edges. Thanks to ghufran2508 for the fix (PR #3).",
+          "report": {
+            "where": "ScreenEdges.qml and ScreenBorder.qml, workspace switch with a fullscreen window",
+            "wrong": "The screen border and its reserved space were removed for fullscreen windows and added back after, in the middle of the workspace slide. Windows were laid out again and the 10 px border showed black until it drew.",
+            "changed": "The border and its reserved space now stay the same when a window goes fullscreen. A fullscreen window already covers them."
+          }
+        },
+        {
+          "id": "theme-apps-kept",
+          "tag": "fixbug",
+          "title": "Fix themed apps being reset when the Theme tab opens",
+          "details": "Opening the Theme tab no longer clears the apps you picked to follow Anserin colours. Thanks to ghufran2508 for the fix (PR #4).",
+          "report": {
+            "where": "Control Center > Theme > Apps",
+            "wrong": "The first time the Theme tab opened after start, the app list had not loaded yet. The page saw an empty list and saved it, so every picked app went back to its own colours.",
+            "changed": "The Apps picker only saves when you tap an app, and never while the page opens."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.2.3",
       "date": "2026-11-28",
       "posts": [
