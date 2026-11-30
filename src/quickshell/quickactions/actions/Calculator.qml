@@ -33,6 +33,7 @@ Item {
     property var rates: ({})
     property var currencyNames: ({})
     property real ratesUpdated: 0
+    property string ratesDate: ""
     property real ratesAttempt: 0
     property bool ratesLoaded: false
     property string ratesStatus: "idle"
@@ -213,6 +214,7 @@ Item {
                 root.rates = data.rates;
                 root.currencyNames = data.names || ({});
                 root.ratesUpdated = Number(data.ts) || 0;
+                root.ratesDate = typeof data.date === "string" ? data.date : "";
                 root.ratesStatus = "ok";
             }
         } catch (e) {}
@@ -249,8 +251,9 @@ Item {
         root.rates = parsed.rates;
         root.currencyNames = parsed.names;
         root.ratesUpdated = Date.now();
+        root.ratesDate = parsed.date;
         root.ratesStatus = "ok";
-        let jsonStr = JSON.stringify({ ts: root.ratesUpdated, rates: parsed.rates, names: parsed.names });
+        let jsonStr = JSON.stringify({ ts: root.ratesUpdated, date: root.ratesDate, rates: parsed.rates, names: parsed.names });
         ratesFile.setText(jsonStr);
     }
 
@@ -305,7 +308,15 @@ Item {
         if (root.convCategory !== "currency") return "";
         if (root.ratesStatus === "loading") return I18n.t("quickactions.calculator.converter.updating");
         if (root.ratesStatus === "error") return I18n.t("quickactions.calculator.converter.offline");
-        if (root.ratesUpdated > 0) return I18n.t("quickactions.calculator.converter.updated", { time: Qt.formatDate(new Date(root.ratesUpdated), "d MMM") });
+        if (root.ratesUpdated > 0) {
+            let checked = Qt.formatDateTime(new Date(root.ratesUpdated), "d MMM, hh:mm");
+            if (root.ratesDate !== "") {
+                let parts = root.ratesDate.split("-");
+                let d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                return I18n.t("quickactions.calculator.converter.updated_full", { date: Qt.formatDate(d, "d MMM"), time: checked });
+            }
+            return I18n.t("quickactions.calculator.converter.updated", { time: checked });
+        }
         return "";
     }
 

@@ -1233,7 +1233,8 @@
         "speed": "Speed",
         "time": "Time",
         "data": "Data",
-        "updated": "Rates updated {time}",
+        "updated": "Checked {time}",
+        "updated_full": "Rates of {date} · checked {time}",
         "updating": "Updating rates...",
         "offline": "Rates unavailable",
         "search": "Search currency..."

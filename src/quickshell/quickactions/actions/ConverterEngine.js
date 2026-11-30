@@ -59,7 +59,8 @@ function parseRates(payload) {
             names[code] = labels[k] || "";
         }
     });
-    return { rates: rates, names: names };
+    var date = payload && payload.rates && typeof payload.rates.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(payload.rates.date) ? payload.rates.date : "";
+    return { rates: rates, names: names, date: date };
 }
 
 function currencyCodes(rates) {
