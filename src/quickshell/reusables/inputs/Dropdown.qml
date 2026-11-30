@@ -21,6 +21,7 @@ Item {
 
     property bool fuzzySearch: true
     property bool isPathSelector: false
+    property bool searchOnOpen: false
 
     property color accentColor: "#89b4fa"
     property color baseColor: "#313244"
@@ -656,6 +657,8 @@ Item {
 
                 if (root.isOpen) {
                     popup.close();
+                } else if (root.searchOnOpen) {
+                    root.startEditing();
                 } else {
                     if (root.filteredOptions.length > 0) {
                         popup.open();

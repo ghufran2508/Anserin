@@ -822,6 +822,8 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.s(34)
                             fuzzySearch: root.convCategory === "currency"
+                            searchOnOpen: root.convCategory === "currency"
+                            placeholderText: I18n.t("quickactions.calculator.converter.search")
                             options: root.convUnitLabels
                             accentColor: ThemeBackend.blue
                             baseColor: ThemeBackend.surface1
@@ -892,6 +894,8 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.s(34)
                             fuzzySearch: root.convCategory === "currency"
+                            searchOnOpen: root.convCategory === "currency"
+                            placeholderText: I18n.t("quickactions.calculator.converter.search")
                             options: root.convUnitLabels
                             accentColor: ThemeBackend.blue
                             baseColor: ThemeBackend.surface1

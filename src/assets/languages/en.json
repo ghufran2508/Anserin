@@ -1235,7 +1235,8 @@
         "data": "Data",
         "updated": "Rates updated {time}",
         "updating": "Updating rates...",
-        "offline": "Rates unavailable"
+        "offline": "Rates unavailable",
+        "search": "Search currency..."
       }
     }
   },
