@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "0.3.1",
+      "date": "2026-12-02",
+      "posts": [
+        {
+          "id": "duck-space-loop-audio-dropout",
+          "tag": "fixbug",
+          "title": "Fix system audio cutting out when Duck space enters its loop",
+          "details": "Entering Duck space's idle loop no longer silences Duck space's sound effects, lofi music, or background desktop audio such as music playing in a browser.",
+          "report": {
+            "where": "Duck space lock screen (bin/anserind, DuckSpaceBackdrop.qml, DuckSpaceLock.qml, Sounds.qml and native/core/sfx.cpp)",
+            "wrong": "When the intro video ended, Qt 6.12's native PipeWire audio sink could wedge in a running state for ~12 seconds, stalling the PipeWire audio graph and silencing all playback on the system until the stream dropped. Duck space loop and lofi sounds also ran through Qt SoundEffect on that same sink.",
+            "changed": "anserind now sets QT_AUDIO_BACKEND=pulseaudio when PipeWire-Pulse is available, DuckSpaceBackdrop stops the intro player once the loop takes over, and DuckSpaceLock plays its loop, lofi, title and dive sounds through Anserin's native PipeWire SfxEngine with smooth volume ramping."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.0",
       "date": "2026-12-01",
       "posts": [
