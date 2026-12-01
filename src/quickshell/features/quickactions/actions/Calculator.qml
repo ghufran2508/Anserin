@@ -33,6 +33,7 @@ Item {
     property var rates: ({})
     property var currencyNames: ({})
     property real ratesUpdated: 0
+    property string ratesDate: ""
     property real ratesAttempt: 0
     property bool ratesLoaded: false
     property string ratesStatus: "idle"
@@ -216,6 +217,7 @@ Item {
                 root.ratesUpdated = Number(data.ts) || 0;
                 root.ratesStatus = "ok";
             }
+            root.ratesDate = Conv.validDate(data && data.date);
         } catch (e) {}
         root.ratesLoaded = true;
         root.refreshRatesIfStale();
@@ -250,8 +252,9 @@ Item {
         root.rates = parsed.rates;
         root.currencyNames = parsed.names;
         root.ratesUpdated = Date.now();
+        root.ratesDate = parsed.date || "";
         root.ratesStatus = "ok";
-        let jsonStr = JSON.stringify({ ts: root.ratesUpdated, rates: parsed.rates, names: parsed.names });
+        let jsonStr = JSON.stringify({ ts: root.ratesUpdated, date: root.ratesDate, rates: parsed.rates, names: parsed.names });
         ratesFile.setText(jsonStr);
     }
 
@@ -301,12 +304,31 @@ Item {
 
     readonly property string convResultText: Conv.formatValue(Conv.convert(root.convCategory, root.convFrom, root.convTo, root.convAmountValue, root.rates), root.convCategory)
 
+    function convRateDateText(iso) {
+        let p = String(iso || "").split("-");
+        if (p.length !== 3) return "";
+        let y = Number(p[0]), m = Number(p[1]), day = Number(p[2]);
+        let d = new Date(y, m - 1, day);
+        // round-trip guard: a shape-only regex lets 2026-13-45 through and Date rolls it over
+        if (isNaN(d.getTime()) || d.getFullYear() !== y || d.getMonth() !== m - 1 || d.getDate() !== day) return "";
+        return d.toLocaleDateString(Qt.locale(I18n.currentLang), "d MMM");
+    }
+
+    function convCheckedText(ms, hf, mf, ap) {
+        return Qt.formatDateTime(new Date(ms), hf + ":" + mf + (ap !== "" ? " " + ap : ""));
+    }
+
     readonly property string convStatus: {
         let dummy = I18n.currentLang;
         if (root.convCategory !== "currency") return "";
         if (root.ratesStatus === "loading") return I18n.t("quickactions.calculator.converter.updating");
         if (root.ratesStatus === "error") return I18n.t("quickactions.calculator.converter.offline");
-        if (root.ratesUpdated > 0) return I18n.t("quickactions.calculator.converter.updated", { time: Qt.formatDate(new Date(root.ratesUpdated), "d MMM") });
+        if (root.ratesUpdated > 0) {
+            let checked = root.convCheckedText(root.ratesUpdated, DateTime.hourFormat, DateTime.minuteFormat, DateTime.amPmFormat);
+            let rateDate = root.convRateDateText(root.ratesDate);
+            if (rateDate !== "") return I18n.t("quickactions.calculator.converter.updated_full", { date: rateDate, time: checked });
+            return I18n.t("quickactions.calculator.converter.updated", { time: checked });
+        }
         return "";
     }
 
@@ -323,11 +345,13 @@ Item {
     onAdvancedChanged: saveState()
     onConverterChanged: {
         saveState();
+        converterBox.cancelAllSearches();
         if (root.converter) root.refreshRatesIfStale();
         else convInput.releaseFocus();
     }
     onConvCategoryChanged: {
         saveState();
+        converterBox.cancelAllSearches();
         root.refreshRatesIfStale();
     }
 

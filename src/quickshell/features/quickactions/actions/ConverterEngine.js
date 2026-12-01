@@ -46,6 +46,17 @@ var DEFAULT_PAIR = {
     data: ["GB", "MB"]
 };
 
+// returns the ISO date when it is a real calendar date, else ""
+function validDate(v) {
+    if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return "";
+    var p = v.split("-");
+    var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    var dt = new Date(y, m - 1, d);
+    if (isNaN(dt.getTime())) return "";
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return "";
+    return v;
+}
+
 function parseRates(payload) {
     var rates = {};
     var names = {};
@@ -59,7 +70,8 @@ function parseRates(payload) {
             names[code] = labels[k] || "";
         }
     });
-    return { rates: rates, names: names };
+    var date = validDate(payload && payload.rates ? payload.rates.date : "");
+    return { rates: rates, names: names, date: date };
 }
 
 function currencyCodes(rates) {

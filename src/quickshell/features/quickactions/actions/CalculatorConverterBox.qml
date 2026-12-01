@@ -13,9 +13,13 @@ Rectangle {
     function s(v) { return hostRoot ? hostRoot.s(v) : Scaler.s(v); }
 
     function closePopups() {
-        convCategoryDropdown.closePopup();
-        convFromDropdown.closePopup();
-        convToDropdown.closePopup();
+        cancelAllSearches();
+    }
+
+    function cancelAllSearches() {
+        convCategoryDropdown.cancelSearch();
+        convFromDropdown.cancelSearch();
+        convToDropdown.cancelSearch();
     }
 
     radius: ThemeBackend.borderRadius
@@ -89,6 +93,10 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: converterBox.s(34)
                 fuzzySearch: converterBox.hostRoot ? (converterBox.hostRoot.convCategory === "currency") : false
+                searchOnOpen: converterBox.hostRoot ? (converterBox.hostRoot.convCategory === "currency") : false
+                searchPlaceholderText: (converterBox.hostRoot && converterBox.hostRoot.convCategory === "currency") ? (function() { let dummy = I18n.currentLang;
+                    return I18n.t("quickactions.calculator.converter.search"); })() : ""
+                subTextColor: ThemeBackend.subtext0
                 options: converterBox.hostRoot ? converterBox.hostRoot.convUnitLabels : []
                 accentColor: ThemeBackend.blue
                 baseColor: ThemeBackend.surface1
@@ -159,6 +167,10 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: converterBox.s(34)
                 fuzzySearch: converterBox.hostRoot ? (converterBox.hostRoot.convCategory === "currency") : false
+                searchOnOpen: converterBox.hostRoot ? (converterBox.hostRoot.convCategory === "currency") : false
+                searchPlaceholderText: (converterBox.hostRoot && converterBox.hostRoot.convCategory === "currency") ? (function() { let dummy = I18n.currentLang;
+                    return I18n.t("quickactions.calculator.converter.search"); })() : ""
+                subTextColor: ThemeBackend.subtext0
                 options: converterBox.hostRoot ? converterBox.hostRoot.convUnitLabels : []
                 accentColor: ThemeBackend.blue
                 baseColor: ThemeBackend.surface1
