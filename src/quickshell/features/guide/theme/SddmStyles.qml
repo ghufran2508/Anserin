@@ -40,11 +40,15 @@ Item {
             wrapMode: Text.Wrap
         }
 
+        // the three themes in a sliding row, the one in use in the middle. A click on a side card only brings it to
+        // the middle; a click on the middle card installs it (that asks for the password, so it must be meant).
         Controls.PreviewStrip {
+            id: strip
             Layout.fillWidth: true
-            columns: 2
+            columns: 3
             columnSpacing: root.rootObj.s(12)
             carousel: true
+            focusIndex: ["old", "new", "win11"].indexOf(root.selectedStyle)
 
             Repeater {
                 model: [{
@@ -55,13 +59,14 @@ Item {
                     "name": "New"
                 }, {
                     "key": "win11",
-                    "name": "Win11"
+                    "name": "PowerShell"
                 }]
 
                 Rectangle {
                     id: card
 
                     required property var modelData
+                    required property int index
                     property real popScale: 1
 
                     objectName: "sddm-card-" + modelData.key
@@ -146,6 +151,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         enabled: !Real.SddmTheming.busy
                         onClicked: {
+                            if (strip.centred !== card.index) { strip.choose(card.index); return; }
                             pop.restart();
                             Real.SddmTheming.select(card.modelData.key);
                         }

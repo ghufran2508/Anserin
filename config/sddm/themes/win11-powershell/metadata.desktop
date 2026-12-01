@@ -1,6 +1,6 @@
 [SddmGreeterTheme]
-Name=Anserin Windows 11 PowerShell
-Description=Authentic Windows 11 Desktop SDDM Theme with Interactive PowerShell Login Bridge for Anserin Shell
+Name=Anserin PowerShell
+Description=A Windows-style desktop with a PowerShell console to sign in to Anserin
 Author=Anserin
 Copyright=(c) 2026
 License=MIT

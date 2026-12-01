@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
-import QtMultimedia
 
-// REAL Qt6 SDDM Theme — Authentic Windows 11 Desktop + Interactive PowerShell Login
-// Uses official Windows 11 Bloom Dark wallpaper (img19.jpg), official Win11 PNG icons,
-// and real Windows 11 Startup Sound (win11_startup.wav via QtMultimedia SoundEffect)!
+// Anserin PowerShell: an SDDM theme in the style of a Windows desktop, over a mountain photo (assets/wallpaper.jpg, the
+// same Unsplash photo as src/assets/wallpapers/anserin-teal-peaks.jpg) with our own icons (assets/icons/, drawn by
+// dev/tools/make-sddm-powershell-assets.py). The desktop icons, taskbar and tray are pictures only; the console
+// window (Win11PowerShell.qml) signs in, and the taskbar's terminal button hides / shows it. No startup sound.
 Rectangle {
     id: root
     width: 1540
@@ -20,41 +20,18 @@ Rectangle {
         dateStr  = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
     }
 
-    // Startup Sound (plays ONLY inside real SDDM greeter, muted during Control Center card preview!)
-    MediaPlayer {
-        id: startupChime
-        source: (typeof sddm !== "undefined" && sddm) ? Qt.resolvedUrl("assets/win11_startup.wav") : ""
-        audioOutput: AudioOutput {
-            volume: (typeof config !== "undefined" && config.StartupSoundVolume !== undefined) ? Number(config.StartupSoundVolume) : 0.90
-        }
-    }
-
-    function playChime() {
-        if (typeof sddm === "undefined" || !sddm) return;
-        startupChime.stop();
-        startupChime.position = 0;
-        startupChime.play();
-    }
-
-    Component.onCompleted: {
-        updateClock();
-        if (typeof sddm !== "undefined" && sddm && (typeof config === "undefined" || config.PlayStartupSound !== "false")) {
-            startupDelay.start();
-        }
-    }
-
-    Timer { id: startupDelay; interval: 220; repeat: false; onTriggered: root.playChime() }
+    Component.onCompleted: updateClock()
     Timer { interval: 10000; running: true; repeat: true; onTriggered: root.updateClock() }
 
-    // ── 1. Official Windows 11 Dark Bloom Wallpaper (img19.jpg) ──
+    // ── 1. The wallpaper: a mountain photo ──
     Image {
         anchors.fill: parent
-        source: Qt.resolvedUrl((typeof config !== "undefined" && config.Background) ? config.Background : "assets/bloom_dark.jpg")
+        source: Qt.resolvedUrl((typeof config !== "undefined" && config.Background) ? config.Background : "assets/wallpaper.jpg")
         fillMode: Image.PreserveAspectCrop
         smooth: true
     }
 
-    // ── 2. Official Windows 11 Desktop Icons (Top-Left Grid — Pure Mockup, Non-Clickable!) ──
+    // ── 2. Windows-style Desktop Icons (Top-Left Grid — Pure Mockup, Non-Clickable) ──
     Column {
         x: 16; y: 16
         spacing: 14
@@ -89,7 +66,7 @@ Rectangle {
         }
     }
 
-    // ── 3. Always-Open Windows PowerShell Login Window (Minimizable to Taskbar!) ──
+    // ── 3. Always-Open Windows PowerShell Login Window (Minimizable to Taskbar) ──
     Win11PowerShell {
         id: psLogin
         anchors.centerIn: parent
@@ -99,7 +76,7 @@ Rectangle {
         onRequestMinimize: minimized = true
     }
 
-    // ── 4. Authentic Windows 11 Centered Frosted Acrylic Taskbar (48px) ──
+    // ── 4. Windows-style Centered Frosted Acrylic Taskbar (48px) ──
     Rectangle {
         id: taskbar
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
@@ -110,7 +87,7 @@ Rectangle {
         // Crisp 1px top Fluent glass edge
         Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 1; color: Qt.rgba(1, 1, 1, 0.10) }
 
-        // Left: Win11 Weather Widget (Mockup)
+        // Left: Windows-style Weather Widget (Mockup)
         Row {
             anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 9
             Image { source: Qt.resolvedUrl("assets/icons/weather.png"); width: 24; height: 24; smooth: true; anchors.verticalCenter: parent.verticalCenter }
@@ -121,7 +98,7 @@ Rectangle {
             }
         }
 
-        // Center: Official Win11 Taskbar Icons (Start + Search + Explorer + Edge + Store + ACTIVE PowerShell!)
+        // Center: Windows-style Taskbar Icons (Start + Search + Explorer + Edge + Store + ACTIVE PowerShell)
         Row {
             anchors.centerIn: parent
             spacing: 6
@@ -129,10 +106,10 @@ Rectangle {
             // Start Logo
             Item {
                 width: 40; height: 40
-                Image { anchors.centerIn: parent; source: Qt.resolvedUrl("assets/icons/home.png"); width: 24; height: 24; smooth: true }
+                Image { anchors.centerIn: parent; source: Qt.resolvedUrl("assets/icons/start.png"); width: 24; height: 24; smooth: true }
             }
 
-            // Win11 Search Pill
+            // Windows-style Search Pill
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 176; height: 32; radius: 16
@@ -151,19 +128,19 @@ Rectangle {
                 Image { anchors.centerIn: parent; source: Qt.resolvedUrl("assets/icons/explorer.png"); width: 25; height: 25; smooth: true }
             }
 
-            // Microsoft Edge (Mockup)
+            // Browser (Mockup)
             Item {
                 width: 40; height: 40
-                Image { anchors.centerIn: parent; source: Qt.resolvedUrl("assets/icons/edge.png"); width: 25; height: 25; smooth: true }
+                Image { anchors.centerIn: parent; source: Qt.resolvedUrl("assets/icons/browser.png"); width: 25; height: 25; smooth: true }
             }
 
-            // Microsoft Store (Mockup)
+            // Store (Mockup)
             Item {
                 width: 40; height: 40
                 Image { anchors.centerIn: parent; source: Qt.resolvedUrl("assets/icons/store.png"); width: 24; height: 24; smooth: true }
             }
 
-            // ACTIVE Windows PowerShell / Terminal Button (ONLY functional taskbar app: minimizes / restores PowerShell!)
+            // ACTIVE Windows PowerShell / Terminal Button (ONLY functional taskbar app: minimizes / restores PowerShell)
             Rectangle {
                 width: 40; height: 40; radius: 6
                 color: psBtnMa.containsMouse
@@ -177,7 +154,7 @@ Rectangle {
                     source: Qt.resolvedUrl("assets/icons/terminal.png")
                     width: 24; height: 24; smooth: true
                 }
-                // Win11 Fluent active underline pill
+                // Windows-style Fluent active underline pill
                 Rectangle {
                     anchors.bottom: parent.bottom; anchors.bottomMargin: 1; anchors.horizontalCenter: parent.horizontalCenter
                     width: !psLogin.minimized ? 16 : 6
@@ -193,7 +170,7 @@ Rectangle {
             }
         }
 
-        // Right: Win11 System Tray (Mockup + Live Clock + Click Speaker to replay Win11 Chime)
+        // Right: Windows-style System Tray (Mockup + Live Clock)
         Row {
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 11
 
@@ -203,10 +180,7 @@ Rectangle {
             Row {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 9
                 Image { source: Qt.resolvedUrl("assets/icons/wifi.png"); width: 15; height: 15; smooth: true; opacity: 0.92; anchors.verticalCenter: parent.verticalCenter }
-                Image {
-                    source: Qt.resolvedUrl("assets/icons/audio3.png"); width: 15; height: 15; smooth: true; opacity: 0.92; anchors.verticalCenter: parent.verticalCenter
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.playChime() }
-                }
+                Image { source: Qt.resolvedUrl("assets/icons/audio3.png"); width: 15; height: 15; smooth: true; opacity: 0.92; anchors.verticalCenter: parent.verticalCenter }
                 Image { source: Qt.resolvedUrl("assets/icons/battery.png"); width: 16; height: 16; smooth: true; opacity: 0.92; anchors.verticalCenter: parent.verticalCenter }
             }
 

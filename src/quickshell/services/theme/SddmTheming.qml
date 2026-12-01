@@ -39,7 +39,7 @@ Item {
         stderr: StdioCollector { id: errors }
         onExited: code => {
             if (code !== 0) {
-                root.error = code === 126 ? "Administrator authentication cancelled · theme unchanged" : errors.text.trim() || "Could not apply the SDDM theme";
+                root.error = code === 126 ? "Administrator authentication cancelled. The theme is unchanged." : errors.text.trim() || "Could not apply the SDDM theme";
                 return;
             }
             try {

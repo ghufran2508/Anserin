@@ -69,6 +69,8 @@ The three photos in `src/assets/wallpapers/` are resized copies of:
 - `anserin-purple-lake.jpg`: [Ken Cheung](https://unsplash.com/photos/KonWFWUaAuk) on Unsplash (Unsplash License)
 - `anserin-turquoise-lake.jpg`: [Rob Shumski](https://www.pexels.com/photo/1903702/) on Pexels (Pexels License)
 
+The PowerShell login screen uses the same teal peaks photo (`config/sddm/themes/win11-powershell/assets/wallpaper.jpg`).
+
 ### Logos in the README
 
 The Codex and Claude icons come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT). They are

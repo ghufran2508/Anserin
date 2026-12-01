@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 
-// 100% Authentic Windows 11 PowerShell Console (Pure Text-Mode TUI — ZERO GUI boxes inside terminal!)
-// Connected to real SDDM userModel, sessionModel, sddm.login(), and sddm power actions.
+// The sign-in console: a text-only PowerShell-style window. Rows: account, session, "auto login anserin"
+// (yes = the Anserin session), password and power. Up / Down move between rows, Left / Right change a value,
+// typing fills the password, Enter signs in (or runs the power action). A short start-up script prints its
+// lines, then sddm.login() is called; on failure the error shows and the password is cleared.
 Rectangle {
     id: psWin
 
@@ -32,7 +34,7 @@ Rectangle {
     readonly property var autoLogins: ["yes", "no"]
     readonly property var powerOpts:  ["shut down", "reboot", "suspend", "hibernate"]
 
-    // 3-Second Authentic PowerShell Boot Script Animation
+    // 3-Second PowerShell Boot Script Animation
     property real bootElapsed: 0.0
     property int bootPct: 0
     property var bootLines: []
@@ -40,7 +42,7 @@ Rectangle {
     signal requestMinimize()
 
     readonly property string monoFont: "Cascadia Mono, Consolas, JetBrainsMono Nerd Font Mono, monospace"
-    readonly property color psBlue: "#012456" // Iconic authentic Windows PowerShell deep cobalt blue!
+    readonly property color psBlue: "#012456" // Windows PowerShell deep cobalt blue
 
     width: 780
     height: 468
@@ -50,7 +52,7 @@ Rectangle {
     border.color: Qt.rgba(0.65, 0.78, 1.0, 0.24)
     clip: true
 
-    // Smooth Win11 Minimize-to-Taskbar spring
+    // Smooth Windows-style Minimize-to-Taskbar spring
     property real visP: minimized ? 0.0 : 1.0
     Behavior on visP { SpringAnimation { spring: 8.5; damping: 0.64 } }
     scale: 0.45 + 0.55 * visP
@@ -169,11 +171,8 @@ Rectangle {
         else if (row === 4) powerIdx = (powerIdx + delta + powerOpts.length) % powerOpts.length;
     }
 
+    // an empty password is passed on as it is: accounts without one must be able to sign in (SDDM decides)
     function triggerLogin() {
-        if (passwordText.length === 0) {
-            statusErr = "Invoke-AnserinLogin : Password cannot be empty.\n+ CategoryInfo          : InvalidArgument: (password:SecureString) []";
-            return;
-        }
         statusErr = "";
         powerExecMsg = "";
         loggingIn = true;
@@ -212,7 +211,7 @@ Rectangle {
         onTriggered: { psWin.powerTriggered = false; psWin.powerExecMsg = ""; keyCatcher.forceActiveFocus(); }
     }
 
-    // Authentic 3.0-Second PowerShell Launch Script Animation -> fires real sddm.login()!
+    // 3.0-Second PowerShell Launch Script Animation -> fires real sddm.login()
     Timer {
         id: bootTimer; interval: 55; repeat: true
         onTriggered: {
@@ -223,7 +222,7 @@ Rectangle {
             var sess = sessObj.name;
             psWin.bootPct = Math.min(100, Math.round((t / 2.75) * 100));
 
-            // 100% safe, transparent graphical session startup messages (zero risky commands!)
+            // safe, transparent graphical session startup messages (zero risky commands)
             var lines = [
                 "PS C:\\Users\\" + user + "> Start-AnserinDesktop -Account '" + user + "' -Session '" + sess + "'"
             ];
@@ -273,9 +272,10 @@ Rectangle {
                 ev.accepted = true;
                 return;
             }
-            if (ev.text && ev.text.length === 1 && ev.text.charCodeAt(0) >= 32) {
+            // any printable text goes into the password (no length cap: long passwords must work)
+            if (ev.text && ev.text.length >= 1 && ev.text.charCodeAt(0) >= 32) {
                 if (psWin.focusRow !== 3) psWin.focusRow = 3;
-                if (psWin.passwordText.length < 32) psWin.passwordText += ev.text;
+                if (psWin.passwordText.length < 1024) psWin.passwordText += ev.text;
                 psWin.statusErr = "";
                 ev.accepted = true;
             }
@@ -288,7 +288,7 @@ Rectangle {
         anchors.fill: parent
         spacing: 0
 
-        // ── 1. 100% Authentic Windows 11 Terminal Title Bar & Tab Strip (40px) ──
+        // ── 1. Windows-style Terminal Title Bar & Tab Strip (40px) ──
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 40
@@ -297,7 +297,7 @@ Rectangle {
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 8; spacing: 0
 
-                // Active PowerShell Tab (seamlessly connects into #012456 blue console!)
+                // Active PowerShell Tab (seamlessly connects into #012456 blue console)
                 Rectangle {
                     Layout.alignment: Qt.AlignBottom
                     width: 232; height: 32
@@ -305,18 +305,18 @@ Rectangle {
                     color: psWin.psBlue
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 11; anchors.rightMargin: 10; spacing: 8
-                        // Authentic Blue PowerShell Shell Icon
+                        // Blue PowerShell Shell Icon
                         Rectangle {
                             width: 16; height: 14; radius: 2
                             color: "#2b73d8"; border.width: 1; border.color: "#7bb4ff"
                             Text { anchors.centerIn: parent; text: ">_"; font.family: "monospace"; font.pixelSize: 7; font.weight: Font.Bold; color: "#ffffff" }
                         }
-                        Text { text: "Windows PowerShell"; font.family: "Segoe UI, Noto Sans, sans-serif"; font.pixelSize: 12; color: "#ffffff"; Layout.fillWidth: true; elide: Text.ElideRight }
+                        Text { text: "Anserin PowerShell"; font.family: "Segoe UI, Noto Sans, sans-serif"; font.pixelSize: 12; color: "#ffffff"; Layout.fillWidth: true; elide: Text.ElideRight }
                         Text { text: "×"; font.pixelSize: 14; color: "#8aa4cc" }
                     }
                 }
 
-                // Authentic Win11 Terminal "+ | ⌄" split new-tab button (mockup)
+                // Windows-style Terminal "+ | ⌄" split new-tab button (mockup)
                 Row {
                     Layout.leftMargin: 8; Layout.alignment: Qt.AlignVCenter; spacing: 10
                     Text { text: "+"; font.pixelSize: 16; color: "#c8c8c8" }
@@ -325,7 +325,7 @@ Rectangle {
 
                 Item { Layout.fillWidth: true }
 
-                // Win11 Caption Buttons (Minimize works; Maximize/Close muted mockup)
+                // Windows-style Caption Buttons (Minimize works; Maximize/Close muted mockup)
                 Rectangle {
                     width: 46; height: 40
                     color: minMa.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
@@ -340,13 +340,13 @@ Rectangle {
             }
         }
 
-        // ── 2. Authentic #012456 Windows PowerShell Pure Console Body ──
+        // ── 2. #012456 Windows PowerShell Pure Console Body ──
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             color: psWin.psBlue
 
-            // Authentic thin Windows Terminal right scrollbar track
+            // thin Windows Terminal right scrollbar track
             Rectangle {
                 anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right
                 width: 12; color: Qt.rgba(0, 0, 0, 0.16)
@@ -365,20 +365,20 @@ Rectangle {
                 anchors.bottomMargin: 12
                 spacing: 0
 
-                // Authentic PowerShell Copyright Banner (verbatim Microsoft Windows PowerShell look!)
-                Text { text: "Windows PowerShell"; font.family: psWin.monoFont; font.pixelSize: 14; color: "#eeedf0" }
-                Text { text: "Copyright (C) Microsoft Corporation. All rights reserved."; font.family: psWin.monoFont; font.pixelSize: 14; color: "#eeedf0" }
+                // the console's opening lines
+                Text { text: "Anserin PowerShell"; font.family: psWin.monoFont; font.pixelSize: 14; color: "#eeedf0" }
+                Text { text: "Sign in to start your desktop."; font.family: psWin.monoFont; font.pixelSize: 14; color: "#eeedf0" }
                 Text { text: " "; font.family: psWin.monoFont; font.pixelSize: 10 }
-                Text { text: "Install the latest PowerShell for new features and improvements! https://aka.ms/PSWindows"; font.family: psWin.monoFont; font.pixelSize: 13; color: "#eeedf0" }
+                Text { text: "Type your password and press Enter. Up / Down pick a line, Left / Right change it."; font.family: psWin.monoFont; font.pixelSize: 13; color: "#eeedf0" }
                 Text { text: " "; font.family: psWin.monoFont; font.pixelSize: 12 }
 
-                // ── A. PURE TEXT-MODE POWERSHELL LOGIN TUI (ZERO GUI BOXES!) ──
+                // ── A. PURE TEXT-MODE POWERSHELL LOGIN TUI (no GUI BOXES) ──
                 Column {
                     width: parent.width
                     visible: !psWin.loggingIn
                     spacing: 2
 
-                    // Authentic PowerShell Prompt Line (white path + yellow command!)
+                    // PowerShell Prompt Line (white path + yellow command)
                     Row {
                         Text { text: "PS C:\\Users\\" + (psWin.accountList[psWin.accountIdx] || "user") + "> "; font.family: psWin.monoFont; font.pixelSize: 14; color: "#eeedf0" }
                         Text { text: ".\\Anserin-Login.ps1"; font.family: psWin.monoFont; font.pixelSize: 14; color: "#f9f1a5" }
@@ -386,7 +386,7 @@ Rectangle {
 
                     Text { text: " "; font.family: psWin.monoFont; font.pixelSize: 8 }
 
-                    // 5 Pure Monospace Terminal Rows (Inverted classic console highlight on active row!)
+                    // 5 Pure Monospace Terminal Rows (Inverted classic console highlight on active row)
                     Repeater {
                         model: [
                             { row: 0, key: "account            : ", val: psWin.accountList[psWin.accountIdx] || "user", isPass: false, isPower: false },
@@ -399,7 +399,7 @@ Rectangle {
                             readonly property bool focused: psWin.focusRow === modelData.row
                             width: parent.width
                             height: 26
-                            // Authentic terminal row highlight (sharp 0px radius classic console selection!)
+                            // terminal row highlight (sharp 0px radius classic console selection)
                             color: focused ? "#0a3b7c" : "transparent"
 
                             Row {
@@ -419,7 +419,7 @@ Rectangle {
                                     color: focused ? "#ffffff" : "#d6dce6"
                                 }
 
-                                // Pure Text `< value >` selector (invisible click hitboxes on `<` and `>`!)
+                                // Pure Text `< value >` selector (invisible click hitboxes on `<` and `>`)
                                 Row {
                                     visible: !modelData.isPass
                                     spacing: 0
@@ -459,7 +459,7 @@ Rectangle {
                                     }
                                 }
 
-                                // Pure Text Password input (`****` + authentic white/cyan console block cursor!)
+                                // Pure Text Password input (`****` + white/cyan console block cursor)
                                 Row {
                                     visible: modelData.isPass
                                     spacing: 0
@@ -486,15 +486,15 @@ Rectangle {
 
                     Text { text: " "; font.family: psWin.monoFont; font.pixelSize: 10 }
 
-                    // Subtle authentic PowerShell key hint at bottom
+                    // Subtle PowerShell key hint at bottom
                     Text {
                         visible: psWin.statusErr === "" && psWin.powerExecMsg === ""
                         text: "# [Up/Down] Move  [Left/Right] Cycle < >  [Enter] Login or Run Power"
                         font.family: psWin.monoFont; font.pixelSize: 12
-                        color: "#3b9c5c" // Authentic PowerShell green comment syntax color!
+                        color: "#3b9c5c" // PowerShell green comment syntax color
                     }
 
-                    // Authentic PowerShell Red Error OR Yellow VERBOSE Output
+                    // PowerShell Red Error OR Yellow VERBOSE Output
                     Text {
                         width: parent.width
                         visible: psWin.statusErr !== "" || psWin.powerExecMsg !== ""
@@ -511,11 +511,11 @@ Rectangle {
                     visible: psWin.loggingIn
                     spacing: 4
 
-                    // Authentic Classic PowerShell Write-Progress Box (DarkCyan/Teal background + Yellow ooooo bar!)
+                    // Classic PowerShell Write-Progress Box (DarkCyan/Teal background + Yellow ooooo bar)
                     Rectangle {
                         width: parent.width
                         height: 62
-                        color: "#006374" // Iconic PowerShell Write-Progress DarkCyan block!
+                        color: "#006374" // Iconic PowerShell Write-Progress DarkCyan block
                         Column {
                             anchors.fill: parent; anchors.margins: 6; spacing: 2
                             Text {
