@@ -10,7 +10,6 @@ PowerActions 1.0 PowerActions.qml
 SystemGraphs 1.0 SystemGraphs.qml
 WallpaperPage 1.0 WallpaperPage.qml
 SystemRings 1.0 SystemRings.qml
-SystemBento 1.0 SystemBento.qml
 SystemSmart 1.0 SystemSmart.qml
 SystemMinimal 1.0 SystemMinimal.qml
 SystemMiniArc 1.0 SystemMiniArc.qml
@@ -20,3 +19,9 @@ UserSlide 1.0 UserSlide.qml
 SystemPage 1.0 SystemPage.qml
 UserPage 1.0 UserPage.qml
 LevelWave 1.0 LevelWave.qml
+SystemPistons 1.0 SystemPistons.qml
+SystemMinimalFooter 1.0 SystemMinimalFooter.qml
+SystemMinimalHardware 1.0 SystemMinimalHardware.qml
+SystemMinimalCpu 1.0 SystemMinimalCpu.qml
+SystemMinimalProcs 1.0 SystemMinimalProcs.qml
+SystemMinimalVault 1.0 SystemMinimalVault.qml

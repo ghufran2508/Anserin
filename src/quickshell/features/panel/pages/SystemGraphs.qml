@@ -76,7 +76,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
             Label { text: Math.round(feed.batPct * page.stage(1)) + "%"; font.pixelSize: 40; font.bold: true }
-            Label { text: feed.batState + " · " + feed.batTime; font.pixelSize: 12; color: ThemeBackend.subtext0 }
+            Label { text: feed.batState + ", " + feed.batTime; font.pixelSize: 12; color: ThemeBackend.subtext0 }
         }
         Column {
             anchors.right: parent.right; anchors.rightMargin: 24

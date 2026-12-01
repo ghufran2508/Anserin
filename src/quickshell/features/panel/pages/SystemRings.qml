@@ -20,7 +20,7 @@ Item {
 
     readonly property bool chargingShown: feed.charging && page.visible
     readonly property var rings: [
-        { name: "Battery", value: feed.batPct, unit: "%", detail: feed.batState + " · " + feed.batTime, color: ThemeBackend.mauve },
+        { name: "Battery", value: feed.batPct, unit: "%", detail: feed.batState + ", " + feed.batTime, color: ThemeBackend.mauve },
         { name: "CPU", value: feed.cpu, unit: "%", detail: "Processor load", color: ThemeBackend.peach },
         { name: "Memory", value: feed.ram, unit: "%", detail: feed.ramUsedGb.toFixed(1) + " / " + feed.ramTotalGb.toFixed(1) + " GB", color: ThemeBackend.green }
     ]

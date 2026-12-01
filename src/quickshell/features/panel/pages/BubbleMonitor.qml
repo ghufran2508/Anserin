@@ -481,7 +481,7 @@ Item {
                     netPeak: Math.max(...st.down)
                 };
                 if (kind === "cpu") {
-                    d.sub = snap.cpu.model.replace(/\(R\)|\(TM\)|CPU |@.*$/g, "").replace(/\s+/g, " ").trim() + " · " + snap.cpu.threads + " threads";
+                    d.sub = snap.cpu.model.replace(/\(R\)|\(TM\)|CPU |@.*$/g, "").replace(/\s+/g, " ").trim() + ", " + snap.cpu.threads + " threads";
                     d.num = String(Math.round(vAvg)); d.unit = "%";
                     d.facts = [{ lbl: "Clock", val: snap.cpu.freqGHz.toFixed(2) + " GHz" }, { lbl: "Peak (1 min)", val: Math.round(d.peak) + "%" },
                                { lbl: "Processes", val: String(snap.cpu.procCount || 0), full: true },
@@ -517,7 +517,7 @@ Item {
                     d.list = { title: "Drives", rows: disk.drives.map(x => ({ name: x.mount, val: Math.round(x.usedGB) + " / " + Math.round(x.totalGB) + " GB",
                                                                               frac: x.usedGB / Math.max(1, x.totalGB) })) };
                 } else if (kind === "app") {
-                    d.sub = "PID " + n.pid + " · " + kindLabel[n.kind] + " · " + n.user;
+                    d.sub = "PID " + n.pid + ", " + kindLabel[n.kind] + ", " + n.user;
                     d.num = n.paused ? "0" : one(n.cpu); d.unit = "% CPU"; d.hist = n.h.slice(-30);
                     d.facts = [{ lbl: "Memory", val: B.fmtMem(n.memMB) }, { lbl: "State", val: n.dying ? "Ended" : n.paused ? "Paused" : n.cpu > 5 ? "Running" : "Sleeping" },
                                { lbl: "Rank by CPU", val: rank + " of " + liveProcs.length }, { lbl: "Threads", val: String(known(n.threads)) },
@@ -526,12 +526,12 @@ Item {
                                { lbl: "Disk read", val: n.readMB === undefined || n.readMB === null ? "—" : B.fmtMem(n.readMB), full: true },
                                { lbl: "Disk written", val: n.writeMB === undefined || n.writeMB === null ? "—" : B.fmtMem(n.writeMB), full: true }];
                 } else if (kind === "group") {
-                    d.sub = n.windows + (n.windows === 1 ? " window" : " windows") + (n.ws && n.ws.length ? " · workspace " + n.ws.join(", ") : "");
+                    d.sub = n.windows + (n.windows === 1 ? " window" : " windows") + (n.ws && n.ws.length ? ", workspace " + n.ws.join(", ") : "");
                     d.num = one(n.cpu); d.unit = "% CPU"; d.hist = (n.h || []).slice(-30);
                     d.facts = [{ lbl: "Memory", val: B.fmtMem(n.memMB) }, { lbl: "Processes", val: String(n.procCount) }];
                     const procs = n.procs || [], max = Math.max(1, ...procs.map(p => p.memMB));
                     d.list2 = { title: "Windows", full: true, rows: (n.titles || []).map(t => ({ name: t || "Untitled" })) };
-                    d.list = { title: "Processes", panel: 3, rows: procs.map(p => procRow(p, B.fmtMem(p.memMB) + " · " + one(p.cpu) + "%", p.memMB / max)) };
+                    d.list = { title: "Processes", panel: 3, rows: procs.map(p => procRow(p, B.fmtMem(p.memMB) + ", " + one(p.cpu) + "%", p.memMB / max)) };
                 }
                 return d;
             }

@@ -4,7 +4,7 @@ import "../../../"
 
 // System Monitor Style: Smart (matches Smart Weather & Smart Music family).
 // Drawn at 625 x 565 design coordinates and scaled smoothly to its host slot (SystemPage / PanelEditor).
-// Pure lightweight QML + 1 tiny Canvas polyline repainted only on SystemFeed tick!
+// Pure lightweight QML + 1 tiny Canvas polyline repainted only on SystemFeed tick
 Item {
     id: wrap
 
@@ -44,7 +44,7 @@ Item {
         readonly property int ramPct: f ? Math.round(f.ram) : 0
         readonly property int diskPct: f ? f.activeDiskPct : 0
 
-        // Static soft ambient corner sheen (painted ONCE on size/tone change — zero frame cost!)
+        // Static soft ambient corner sheen (painted ONCE on size/tone change — zero frame cost)
         Canvas {
             anchors.fill: parent
             readonly property var _k: [wrap.toneTheme, root.cAccent.toString(), root.radius, width, height]
@@ -122,7 +122,7 @@ Item {
                     Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.fillHeight: true
                     label: "CPU"; icon: "󰻠"
                     pct: root.cpuPct
-                    sub1: root.cpuTemp + " °C" + ((root.f && root.f.cpuGhz > 0) ? (" · " + root.f.cpuGhz.toFixed(1) + " GHz") : "")
+                    sub1: root.cpuTemp + " °C" + ((root.f && root.f.cpuGhz > 0) ? (", " + root.f.cpuGhz.toFixed(1) + " GHz") : "")
                     sub2: root.f ? root.f.cpuSubShort : "—"
                 }
                 Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; Layout.topMargin: 10; Layout.bottomMargin: 10; color: Qt.rgba(1, 1, 1, 0.09) }
@@ -130,7 +130,7 @@ Item {
                     Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.fillHeight: true
                     label: "GPU " + (root.f ? ((root.f.gpuIdx + 1) + "/" + Math.max(1, root.f.gpuCount)) : "1/1"); icon: "󰢮"
                     pct: root.gpuPct
-                    sub1: (root.gpuTemp > 0 ? (root.gpuTemp + " °C · ") : "") + "VRAM"
+                    sub1: (root.gpuTemp > 0 ? (root.gpuTemp + " °C, ") : "") + "VRAM"
                     sub2: root.f ? root.f.vramText : "—"
                     clickable: root.f && root.f.gpuCount > 1
                     onClicked: { root.f.cycleGpu(); Sounds.playSfx("reusables/iconbutton/click.wav"); }
@@ -149,7 +149,7 @@ Item {
                     label: "DISK " + (root.f ? root.f.diskMount : "/"); icon: "󰋊"
                     pct: root.diskPct
                     sub1: root.f ? root.f.diskSub : "—"
-                    sub2: ((root.f && root.f.diskTemp > 0) ? (root.f.diskTemp + " °C · ") : "") + (root.f ? ((root.f.diskIdx + 1) + "/" + Math.max(1, root.f.diskCount)) : "1/1")
+                    sub2: ((root.f && root.f.diskTemp > 0) ? (root.f.diskTemp + " °C, ") : "") + (root.f ? ((root.f.diskIdx + 1) + "/" + Math.max(1, root.f.diskCount)) : "1/1")
                     clickable: root.f && root.f.diskCount > 1
                     onClicked: { root.f.cycleDisk(); Sounds.playSfx("reusables/iconbutton/click.wav"); }
                 }
@@ -222,7 +222,7 @@ Item {
                             Column {
                                 spacing: 0
                                 Text {
-                                    text: ((root.f && root.f.powerWatts !== "—") ? (root.f.powerWatts + " W  ·  ") : "") + (root.f ? root.f.powerProfile : "Balanced")
+                                    text: ((root.f && root.f.powerWatts !== "—") ? (root.f.powerWatts + " W, ") : "") + (root.f ? root.f.powerProfile : "Balanced")
                                     font.family: root.uiFont; font.pixelSize: 12; font.weight: Font.Light
                                     color: pwMa.containsMouse ? root.accent : root.ink
                                 }
@@ -241,7 +241,7 @@ Item {
                         Text { text: (root.f && root.f.charging) ? "󰂄" : "󰁹"; font.family: root.iconFont; font.pixelSize: 15; color: root.cGreen; anchors.verticalCenter: parent.verticalCenter }
                         Column {
                             spacing: 0
-                            Text { text: (root.f ? root.f.batPct : 0) + "%  ·  Battery"; font.family: root.uiFont; font.pixelSize: 12; font.weight: Font.Light; color: root.ink }
+                            Text { text: "Battery " + (root.f ? root.f.batPct : 0) + "%"; font.family: root.uiFont; font.pixelSize: 12; font.weight: Font.Light; color: root.ink }
                             Text { width: 150; elide: Text.ElideRight; text: (root.f && root.f.batTime) ? root.f.batTime : (root.f ? root.f.batState : "—"); font.family: root.uiFont; font.pixelSize: 10; font.weight: Font.Light; color: root.inkMuted }
                         }
                     }
@@ -251,11 +251,11 @@ Item {
                         Column {
                             spacing: 0
                             Text {
-                                text: ((root.f && root.f.pingMs >= 0) ? (root.f.pingMs + " ms") : "—") + "  ·  Ping"
+                                text: "Ping " + ((root.f && root.f.pingMs >= 0) ? (root.f.pingMs + " ms") : "—")
                                 font.family: root.uiFont; font.pixelSize: 12; font.weight: Font.Light; color: root.ink
                             }
                             Text {
-                                text: (root.f && root.f.pingMs >= 0) ? "1.1.1.1 · Stable" : "Offline"
+                                text: (root.f && root.f.pingMs >= 0) ? "1.1.1.1, stable" : "Offline"
                                 font.family: root.uiFont; font.pixelSize: 10; font.weight: Font.Light; color: root.inkMuted
                             }
                         }
