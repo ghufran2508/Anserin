@@ -54,6 +54,7 @@ singleton Caffeine 1.0 services/environment/Caffeine.qml
 singleton BlueLight 1.0 services/environment/BlueLight.qml
 singleton Location 1.0 services/environment/Location.qml
 singleton Weather 1.0 services/environment/Weather.qml
+singleton CalendarEvents 1.0 services/environment/CalendarEvents.qml
 
 singleton Caching 1.0 services/system/Caching.qml
 singleton Config 1.0 services/system/Config.qml

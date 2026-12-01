@@ -40,6 +40,8 @@ Singleton {
                 min: Number(f.min),
                 feels_like: Number(f.feels_like !== undefined ? f.feels_like : f.max),
                 wind: Number(f.wind || 0),
+                // where the day's wind mostly blows from, in degrees (-1 when the cache predates it)
+                windDir: (f.wind_dir !== undefined && f.wind_dir !== null && !isNaN(Number(f.wind_dir))) ? Number(f.wind_dir) : -1,
                 humidity: Number(f.humidity || 0),
                 pop: Number(f.pop || 0),
                 sunrise: formatTimeShort(f.sunrise),

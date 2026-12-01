@@ -345,7 +345,7 @@ Item {
                 }
 
                 Text {
-                    text: (SmartWeatherData.cityName !== "" ? SmartWeatherData.cityName + "  ·  " : "") + page.activeConditionDesc
+                    text: (SmartWeatherData.cityName !== "" ? SmartWeatherData.cityName + ", " : "") + page.activeConditionDesc
                     font.family: SmartMirrorTheme.uiFont
                     font.weight: Font.Light
                     font.pixelSize: page.isWide ? page.s(13) : 11
@@ -443,7 +443,7 @@ Item {
             Text {
                 anchors.right: parent.right
                 text: page.dayData
-                    ? ("Feels " + Math.round(page.dayData.feels_like) + "°   ·   H " + Math.round(page.dayData.max) + "°  L " + Math.round(page.dayData.min) + "°")
+                    ? ("Feels " + Math.round(page.dayData.feels_like) + "°, H " + Math.round(page.dayData.max) + "°  L " + Math.round(page.dayData.min) + "°")
                     : "Feels 28°"
                 font.family: SmartMirrorTheme.uiFont
                 font.weight: Font.Light

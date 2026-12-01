@@ -2,17 +2,19 @@ import QtQuick
 import QtQuick.Layouts
 import "../../../"
 
-// Minimal Weather Page 1 Upgraded Atmosphere Telemetry Deck — 1:1 faithful port of ws5:
-// 1. Wind Streamline Aerospace Compass (9 flowing streamlines + 36-tick ring + gust ripple + glowing pointer)
-// 2. 3-Layer Liquid Glass Humidity + Frosted UV / Feels Capsule (3 parallax waves + meniscus + 7 bubbles)
-// 3. Precipitation / Daylight Luminous Aura Ring
+// Minimal Weather's Atmosphere cards (Overview page): three cards for today:
+// 1. wind: a compass with flowing lines and the direction it blows to (no pointer while the direction is unknown),
+// 2. humidity in a glass with gentle waves, plus feels-like on a cool-to-hot bar,
+// 3. rain chance as a ring, with sunrise and sunset.
+// The canvases repaint about 20 times a second while `active`, and not at all otherwise.
 RowLayout {
     id: deck
 
     property real vfxTime: 0
     property real windSpeed: 0
     property string windUnit: "m/s"
-    property real windDeg: 225
+    property real windDeg: -1               // where the wind blows from, in degrees; < 0 = unknown
+    readonly property bool hasWindDir: windDeg >= 0
     property int humidity: 58
     property real temp: 30
     property real feelsLike: 32
@@ -30,7 +32,9 @@ RowLayout {
         return c;
     }
     readonly property color cAccent: readableTint(ThemeBackend.mauve)
-    readonly property color cAccent2: readableTint(ThemeBackend.sapphire)
+    // the second tone is the same hue, a shade apart (one accent per page); the feels-like bar keeps its
+    // cool-to-hot colours because they mean something
+    readonly property color cAccent2: isLight ? Qt.darker(cAccent, 1.25) : Qt.lighter(cAccent, 1.25)
     readonly property color cGreen: readableTint(ThemeBackend.green)
     readonly property color cYellow: readableTint(ThemeBackend.yellow)
     readonly property color cPeach: readableTint(ThemeBackend.peach)
@@ -49,6 +53,20 @@ RowLayout {
         humWaveCanvas.requestPaint();
         rainRingCanvas.requestPaint();
     }
+    property real paintClock: 0
+    FrameAnimation {
+        running: deck.active && deck.visible
+        onTriggered: {
+            const dt = Math.min(0.05, Math.max(0.004, frameTime));
+            deck.vfxTime += dt;
+            deck.paintClock += dt;
+            if (deck.paintClock >= 1 / 20) { deck.paintClock = 0; deck.repaintAll(); }
+        }
+    }
+    onWindSpeedChanged: repaintAll()
+    onWindDegChanged: repaintAll()
+    onHumidityChanged: repaintAll()
+    onRainPopChanged: repaintAll()
 
     spacing: 10
 
@@ -71,7 +89,9 @@ RowLayout {
                 if (r <= 10) return;
                 const t  = deck.vfxTime;
                 const flutter = Math.sin(t * 2.2) * 5.2 + Math.cos(t * 3.8) * 2.4;
-                const rad = (deck.windDeg + flutter - 90.0) * Math.PI / 180.0;
+                // the lines flow the way the wind goes (towards windDeg + 180); a calm sideways drift when unknown
+                const goDeg = deck.hasWindDir ? deck.windDeg + 180.0 : 90.0;
+                const rad = (goDeg + flutter - 90.0) * Math.PI / 180.0;
                 const spd = 0.25 + Math.min(1.5, deck.windSpeed / 12.0) * 0.48;
 
                 const bgG = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.45);
@@ -118,6 +138,7 @@ RowLayout {
                 ctx.lineWidth = 1.2;
                 ctx.beginPath(); ctx.arc(cx, cy, 22 + gp * Math.max(4, r - 24), 0, Math.PI * 2); ctx.stroke();
 
+                if (!deck.hasWindDir) return;
                 ctx.save(); ctx.translate(cx, cy); ctx.rotate(rad + Math.PI * 0.5);
                 ctx.strokeStyle = Qt.rgba(ThemeBackend.subtext1.r, ThemeBackend.subtext1.g, ThemeBackend.subtext1.b, 0.45);
                 ctx.lineWidth = 2.0; ctx.lineCap = "round";
@@ -136,7 +157,8 @@ RowLayout {
                 Text { text: "Wind"; font.family: ThemeBackend.fontFamily; font.pixelSize: 10; font.weight: Font.Bold; color: ThemeBackend.text }
                 Item { Layout.fillWidth: true }
                 Rectangle {
-                    height: 16; width: windDirTxt.implicitWidth + 10; radius: 8
+                    visible: deck.hasWindDir
+                    Layout.preferredHeight: 16; Layout.preferredWidth: windDirTxt.implicitWidth + 10; radius: 8
                     color: Qt.rgba(deck.cAccent.r, deck.cAccent.g, deck.cAccent.b, 0.18)
                     Text { id: windDirTxt; anchors.centerIn: parent; text: deck.cardinalOf(deck.windDeg); font.family: ThemeBackend.fontFamily; font.pixelSize: 8; font.weight: Font.Bold; color: deck.cAccent }
                 }
@@ -164,7 +186,6 @@ RowLayout {
                 Layout.fillWidth: true; Layout.fillHeight: false
                 Text { text: deck.windSpeed >= 10 ? "Breezy" : "Gentle"; font.family: ThemeBackend.fontFamily; font.pixelSize: 8; font.weight: Font.DemiBold; color: deck.cAccent }
                 Item { Layout.fillWidth: true }
-                Text { text: "Live"; font.family: ThemeBackend.fontFamily; font.pixelSize: 8; color: ThemeBackend.subtext0 }
             }
         }
     }
@@ -225,7 +246,7 @@ RowLayout {
                 Text { text: "Humidity"; font.family: ThemeBackend.fontFamily; font.pixelSize: 10; font.weight: Font.Bold; color: ThemeBackend.text }
                 Item { Layout.fillWidth: true }
                 Rectangle {
-                    height: 16; width: dewTxt.implicitWidth + 10; radius: 8
+                    Layout.preferredHeight: 16; Layout.preferredWidth: dewTxt.implicitWidth + 10; radius: 8
                     color: Qt.rgba(deck.cSurf0.r, deck.cSurf0.g, deck.cSurf0.b, 0.78)
                     Text { id: dewTxt; anchors.centerIn: parent; text: "Dew " + Math.round(deck.temp - (100 - deck.humidity) / 5.0) + "°"; font.family: ThemeBackend.fontFamily; font.pixelSize: 8; font.weight: Font.DemiBold; color: ThemeBackend.subtext0 }
                 }
@@ -244,10 +265,10 @@ RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; anchors.topMargin: 5; anchors.bottomMargin: 6; spacing: 4
                     RowLayout {
                         Layout.fillWidth: true; Layout.fillHeight: false; spacing: 4
-                        Text { text: "󰔏"; font.family: ThemeBackend.iconFont; font.pixelSize: 10; color: deck.cYellow }
+                        Text { text: "󰔏"; font.family: ThemeBackend.iconFont; font.pixelSize: 10; color: deck.cAccent }
                         Text { text: "Feels Like"; font.family: ThemeBackend.fontFamily; font.pixelSize: 8; font.weight: Font.DemiBold; color: ThemeBackend.subtext0 }
                         Item { Layout.fillWidth: true }
-                        Text { text: Math.round(deck.feelsLike) + "°"; font.family: ThemeBackend.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; color: deck.cPeach }
+                        Text { text: Math.round(deck.feelsLike) + "°"; font.family: ThemeBackend.fontFamily; font.pixelSize: 9; font.weight: Font.Bold; color: ThemeBackend.text }
                     }
                     Rectangle {
                         Layout.fillWidth: true; height: 6; radius: 3
@@ -282,9 +303,9 @@ RowLayout {
                 Text { text: "Rain Chance"; font.family: ThemeBackend.fontFamily; font.pixelSize: 10; font.weight: Font.Bold; color: ThemeBackend.text }
                 Item { Layout.fillWidth: true }
                 Rectangle {
-                    height: 16; width: rTag.implicitWidth + 10; radius: 8
-                    color: Qt.rgba(deck.cGreen.r, deck.cGreen.g, deck.cGreen.b, 0.20)
-                    Text { id: rTag; anchors.centerIn: parent; text: deck.rainPop <= 25 ? "Clear" : (deck.rainPop <= 60 ? "Possible" : "Likely"); font.family: ThemeBackend.fontFamily; font.pixelSize: 8; font.weight: Font.Bold; color: deck.cGreen }
+                    Layout.preferredHeight: 16; Layout.preferredWidth: rTag.implicitWidth + 10; radius: 8
+                    color: Qt.rgba(deck.cAccent.r, deck.cAccent.g, deck.cAccent.b, 0.18)
+                    Text { id: rTag; anchors.centerIn: parent; text: deck.rainPop <= 25 ? "Dry" : (deck.rainPop <= 60 ? "Possible" : "Likely"); font.family: ThemeBackend.fontFamily; font.pixelSize: 8; font.weight: Font.Bold; color: deck.cAccent }
                 }
             }
             Item {
@@ -313,7 +334,7 @@ RowLayout {
                 Column {
                     anchors.centerIn: parent; spacing: 1
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: deck.rainPop + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: 20; font.weight: Font.Bold; color: ThemeBackend.text }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "PRECIP"; font.family: ThemeBackend.fontFamily; font.pixelSize: 7; font.weight: Font.Bold; color: deck.cAccent2 }
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "RAIN"; font.family: ThemeBackend.fontFamily; font.pixelSize: 7; font.weight: Font.Bold; color: deck.cAccent2 }
                 }
             }
             RowLayout {

@@ -3,7 +3,11 @@ singleton SmartWeatherData 1.0 SmartWeatherData.qml
 SmartLineIcon 1.0 SmartLineIcon.qml
 SmartSkyBackdrop 1.0 SmartSkyBackdrop.qml
 SmartWeatherPage 1.0 SmartWeatherPage.qml
-MinimalWeatherSkyBanner 1.0 MinimalWeatherSkyBanner.qml
-MinimalWeatherOrbitBanner 1.0 MinimalWeatherOrbitBanner.qml
-MinimalWeatherAtmosphere 1.0 MinimalWeatherAtmosphere.qml
 MinimalWeatherPage 1.0 MinimalWeatherPage.qml
+MinimalWeatherCalendar 1.0 MinimalWeatherCalendar.qml
+MinimalWeatherEvents 1.0 MinimalWeatherEvents.qml
+MinimalWeatherAtmosphere 1.0 MinimalWeatherAtmosphere.qml
+MinimalWeatherGround 1.0 MinimalWeatherGround.qml
+MinimalWeatherSpace 1.0 MinimalWeatherSpace.qml
+MinimalWeatherHero 1.0 MinimalWeatherHero.qml
+MinimalWeatherMountains 1.0 MinimalWeatherMountains.qml

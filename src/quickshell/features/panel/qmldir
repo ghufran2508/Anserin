@@ -14,3 +14,4 @@ PanelBreadcrumbs 1.0 PanelBreadcrumbs.qml
 PanelPlacesLayer 1.0 PanelPlacesLayer.qml
 PanelSideWheel 1.0 PanelSideWheel.qml
 PanelPagesHost 1.0 PanelPagesHost.qml
+MinimalWeatherEditor 1.0 MinimalWeatherEditor.qml

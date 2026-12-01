@@ -47,6 +47,8 @@ Item {
         sourceComponent: SmartWeather.MinimalWeatherPage {
             running: host.active
             cornerRadius: Math.min(ThemeBackend.clampedBorderRadius, 22)
+            onTypingChanged: if (host.panel) host.panel.pageTyping = typing
+            Component.onDestruction: if (host.panel) host.panel.pageTyping = false
         }
     }
 }
