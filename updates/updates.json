@@ -1,27 +1,187 @@
 {
   "versions": [
     {
-      "version": "0.2.4",
+      "version": "0.3.0",
+      "date": "2026-12-01",
+      "posts": [
+        {
+          "id": "opencode-joins",
+          "tag": "special",
+          "title": "OpenCode joins the Anserin team",
+          "image": "docs/updates/0.3.0-opencode-ducks.jpg",
+          "details": "OpenCode has joined the project as our backup crew whenever Claude and Antigravity go on vacation at the same time (rate limits happen!).\n\nBehind the scenes, it runs as the Duck team split by role:\n\nbuilder — deepseek-v4.1-flash: writes most of the code fast and affordably.\n\narchitect — deepseek-v4-pro: designs the plan and specs up front so the rest of the team stays on track.\n\ndreamer — gpt-6-luna: handles UI layout and visual design.\n\nbug-hunter — deepseek-v4.1-flash: reads code and runs tests to find breaks without editing.\n\nbug-fixer — deepseek-v4.1-flash: makes targeted fixes for what bug-hunter reports.\n\nreviewer — deepseek-v4-pro: the final PASS/BLOCK gate before anything ships.\n\nSo even when both main agents take a break, the ducks keep Anserin moving."
+        },
+        {
+          "id": "duck-space-lock-screen",
+          "tag": "feature",
+          "title": "Duck space lock screen",
+          "image": "docs/updates/0.3.0-duck-space-lock.jpg",
+          "details": "A third lock screen style in Control Center > Theme > Lock screen. Every lock plays a ~24 second 1080p60 intro (from the lakeside ducks through storm clouds out into space) that joins seamlessly into a 6 second Earth-and-Sun loop with gentle mouse parallax, foreground star dust, occasional shooting stars, optional sound effects and space lofi music (muted on secondary monitors).\n\nThe top-right Anserin shell title uses a starlight shimmer sweep with a slowly spinning 4-point star on the i, the space-glass password pill uses Dashboard's animated left padlock and bouncy dots with a Caps Lock badge, power actions live in the bottom-right round button, and unlocking dives toward Earth before sliding up to reveal your desktop.\n\nTo keep Anserin updates small for everyone else, only a 57 KB preview image lives in the repo. Picking Duck space downloads the ~102 MB video & audio pack once to ~/.local/state/anserin/lock/duckspace/ with SHA-256 verification, and falls back safely to the static preview if the pack is missing.",
+          "resources": {
+            "ram": "~90 MB (unloads on unlock)",
+            "cpu": "~10% during 1080p60 playback",
+            "disk": "320 KB in repo (+ ~102 MB optional pack)"
+          }
+        },
+        {
+          "id": "music-redesign-and-mini-bar",
+          "tag": "feature",
+          "title": "New Music styles, Audio tab & Music Bar mini control",
+          "image": "docs/updates/0.3.0-music-minimal.jpg",
+          "images": [
+            {
+              "label": "Minimal",
+              "src": "docs/updates/0.3.0-music-minimal.jpg"
+            },
+            {
+              "label": "Smart",
+              "src": "docs/updates/0.3.0-music-smart.jpg"
+            },
+            {
+              "label": "Music Bar",
+              "src": "docs/updates/0.3.0-music-bar-mini.jpg"
+            }
+          ],
+          "details": "Music gets a major upgrade across styles and the floating Music Bar:\n\nMinimal (Acoustic Stage): 8-band Cava silk wave, sliding spinning vinyl cover, word-by-word karaoke lyrics, 10-band equalizer and Audio tab, with separate Orbs/Plain, Visualizer and Wave switches in Edit panel.\n\nSmart redesign: large half-disc cover, Classic lyrics view, upgraded equalizer and Tone / Background options.\n\nAudio tab for Classic and Split: adjust volume, switch PipeWire output devices and pick active players right beside Equalizer and Lyrics.\n\nMusic Bar mini control: sits 2 px from the frame edge, reveals on edge hover with optional Auto hide, and clicks open into a compact control with orbs, live Cava wave, 2-line karaoke lyrics and a wavy seek bar.",
+          "resources": {
+            "ram": "~25 MB",
+            "cpu": "~8% when playing, 0% when paused",
+            "disk": "236 KB"
+          }
+        },
+        {
+          "id": "weather-minimal-ascent",
+          "tag": "feature",
+          "title": "Minimal Weather with cinematic mountains, space ascent & calendar events",
+          "image": "docs/updates/0.3.0-weather-ground.jpg",
+          "images": [
+            {
+              "label": "Ground",
+              "src": "docs/updates/0.3.0-weather-ground.jpg"
+            },
+            {
+              "label": "Orbit",
+              "src": "docs/updates/0.3.0-weather-space.jpg"
+            }
+          ],
+          "details": "Weather's Minimal style has been rebuilt with a cinematic mountain and pine-forest shader where sunlight and moonlight are physically occluded behind the mountain ridge. Click the sky to fly smoothly up into low Earth orbit for the hourly and 5-day forecast, and click the Earth to return.\n\nBelow the sky, switch between the new calendar + events view (automatic country public holidays cached weekly plus your own add/remove events) and the 3-card Atmosphere view. Edit panel now includes a live preview bar to test time of day, weather conditions, wind and sun arc.",
+          "resources": {
+            "ram": "~20 MB",
+            "cpu": "~18% (down from ~54%)",
+            "disk": "396 KB"
+          }
+        },
+        {
+          "id": "system-minimal-pistons",
+          "tag": "feature",
+          "title": "Minimal System monitor with 8-piston CPU view",
+          "image": "docs/updates/0.3.0-system-minimal.jpg",
+          "details": "System's Minimal style switches to a cleaner 2-column layout led by an animated 8-piston CPU hero card with a subtle energy shader and Top processes on the left, paired with Memory / Processor / Graphics bars, a Top 8 Vault shutter and a Disk / Network / Power footer on the right. Rewriting the animations cut open CPU usage by roughly three times.",
+          "resources": {
+            "ram": "~15 MB",
+            "cpu": "~19% (down from ~56%)",
+            "disk": "76 KB"
+          }
+        },
+        {
+          "id": "sddm-powershell-theme",
+          "tag": "feature",
+          "title": "Anserin PowerShell login theme (SDDM)",
+          "image": "docs/updates/0.3.0-sddm-powershell.jpg",
+          "details": "A third login screen theme (PowerShell) is now available in Control Center > Theme > Lock screen alongside Original and New, shown in a 3-card sliding carousel. Built with Anserin's own artwork and icons, it lifts the 32-character password cap, supports passwordless accounts and can start Anserin automatically at login.",
+          "resources": {
+            "ram": "no extra in shell",
+            "cpu": "no extra in shell",
+            "disk": "320 KB"
+          }
+        },
+        {
+          "id": "weekly-report-page",
+          "tag": "feature",
+          "title": "Weekly Report page",
+          "image": "docs/updates/0.3.0-weekly-report.jpg",
+          "details": "Control Center now includes a Report tab after Update showing your weekly activity summary with a collapsible history list.",
+          "resources": {
+            "ram": "~5 MB",
+            "cpu": "under 1%",
+            "disk": "68 KB"
+          }
+        },
+        {
+          "id": "toy-eyes-and-expressive-widgets",
+          "tag": "feature",
+          "title": "Toy Eyes widget & 4 Expressive desktop widgets",
+          "image": "docs/updates/0.3.0-expressive-widgets.jpg",
+          "details": "Widget Picker gains a new Toy category with a pair of classic cursor-tracking Eyes, plus four new Expressive desktop widgets (Clock, Weather, Music and System Telemetry). Right-clicking over a desktop widget also opens the desktop menu cleanly now.",
+          "resources": {
+            "ram": "~4 MB per placed widget",
+            "cpu": "under 1% tracking pointer",
+            "disk": "36 KB"
+          }
+        },
+        {
+          "id": "expressive-ui-and-lock-carousel",
+          "tag": "improved",
+          "title": "Expressive UI revamp, Lock screen Style carousel & Studio editors",
+          "image": "docs/updates/0.3.0-lock-style-carousel.jpg",
+          "details": "Before: Control Center, Edit Panel, Open Redactor and Lock Redactor used separate older chrome, Lock screen style was picked from small buttons, and the right-click desktop menu was a plain list.\n\nNow: Control Center uses the unified Smart Board controls, Theme > Lock screen replaces the old style buttons with a horizontal sliding Style carousel (mouse wheel, drag or click like SDDM), Edit Panel supports smooth spring drag-to-reorder with a shared StudioHeader, Open Redactor and Lock Screen Studio add clean preview & refreshed tools, and the desktop right-click menu springs out from the cursor with 4 focused actions. Under the hood, src/quickshell/ is reorganized into 5 modular areas and wind units in metric mode now match m/s accurately.",
+          "resources": {
+            "ram": "no extra at rest",
+            "cpu": "no extra at rest",
+            "disk": "modular refactor"
+          }
+        },
+        {
+          "id": "cleanup-orbit-bento-shortcuts",
+          "tag": "removed",
+          "title": "Removed Theme Orbit, System Bento & extra shell shortcuts",
+          "details": "Removed the Page layout picker and Theme Orbit layout from Control Center > Theme (List/General is now the single layout), removed System Bento (saved Bento configs fall back to Graphs automatically), and removed the automatic SUPER + W (Wallpapers) and SUPER + D (Apps) shell keybinds along with the Shortcuts card on Welcome. SUPER + V, SUPER + H, SUPER + L and Print remain active."
+        }
+      ]
+    },
+    {
+      "version": "0.2.5",
       "date": "2026-12-01",
       "posts": [
         {
           "id": "currency-search",
           "tag": "improved",
           "title": "Search any currency",
-          "image": "docs/updates/0.2.4-currency-search.jpg",
+          "image": "docs/updates/0.2.5-currency-search.jpg",
           "details": "Before: the From and To dropdowns listed around 300 currencies in one long scroll, and the line under the result showed the day the rates were downloaded, so old rates looked fresh.\n\nNow: click a dropdown and type. usd, dollar or yen all work, because it matches the code and the full name, and Enter takes the first match. Every other dropdown (Length, Mass, Temperature) still opens the plain list. The status line also tells the truth: it shows the date the rates belong to next to the time you last checked them, like Rates of 29 Nov - checked 30 Nov, 15:20. Caches from older versions keep working and show the checked time alone.",
           "resources": {
             "ram": "no extra",
             "cpu": "no extra",
             "disk": "3 KB"
           }
+        }
+      ]
+    },
+    {
+      "version": "0.2.4",
+      "date": "2026-11-29",
+      "posts": [
+        {
+          "id": "fullscreen-switch-black-lines",
+          "tag": "fixbug",
+          "title": "Fix black lines when switching from a fullscreen window",
+          "details": "Switching workspaces to or from a fullscreen window (a video, for example) no longer flashes black lines at the screen edges. Thanks to ghufran2508 for the fix (PR #3).",
+          "report": {
+            "where": "ScreenEdges.qml and ScreenBorder.qml, workspace switch with a fullscreen window",
+            "wrong": "The screen border and its reserved space were removed for fullscreen windows and added back after, in the middle of the workspace slide. Windows were laid out again and the 10 px border showed black until it drew.",
+            "changed": "The border and its reserved space now stay the same when a window goes fullscreen. A fullscreen window already covers them."
+          }
         },
         {
-          "id": "opencode-joins",
-          "tag": "special",
-          "title": "OpenCode joined the project!",
-          "image": "docs/updates/0.2.4-opencode-ducks.jpg",
-          "details": "Claude and Antigravity are on a 4-day break, so OpenCode took their seat for a while and kept Anserin moving.\n\nIt set up a small team of coding agents inside the repo that plan a change, hunt for bugs, fix them and review the result. Then it rebuilt a community pull request from scratch on our own files: the currency picker in Calculator now searches while you type, and the converter shows the date the rates belong to.\n\nSo if you see three ducks in a Hawaiian shirt, one of them is the new one with the staff badge."
+          "id": "theme-apps-kept",
+          "tag": "fixbug",
+          "title": "Fix themed apps being reset when the Theme tab opens",
+          "details": "Opening the Theme tab no longer clears the apps you picked to follow Anserin colours. Thanks to ghufran2508 for the fix (PR #4).",
+          "report": {
+            "where": "Control Center > Theme > Apps",
+            "wrong": "The first time the Theme tab opened after start, the app list had not loaded yet. The page saw an empty list and saved it, so every picked app went back to its own colours.",
+            "changed": "The Apps picker only saves when you tap an app, and never while the page opens."
+          }
         }
       ]
     },
