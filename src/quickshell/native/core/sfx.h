@@ -35,6 +35,7 @@ public:
     // Plays a sound file; returns its handle, or -1 when it cannot be played. volume 0..2,
     // maxSeconds > 0 cuts it short, loop repeats it until stop().
     Q_INVOKABLE int play(const QString &path, double volume = 1.0, double maxSeconds = 0, bool loop = false);
+    Q_INVOKABLE void setVolume(int handle, double volume);
     Q_INVOKABLE void stop(int handle);
     Q_INVOKABLE void stopAll();
     // Decodes a sound in the background so its first play starts at once.

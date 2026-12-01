@@ -100,6 +100,11 @@ case "$COMMAND" in
             exit 0
         }
         trap cleanup EXIT INT TERM HUP
+        # Qt 6.12's native PipeWire audio sink can wedge in Running state at MediaPlayer EndOfMedia,
+        # stalling PipeWire's graph (and all system audio) for ~12 s. Use pipewire-pulse when available.
+        if [ -z "${QT_AUDIO_BACKEND:-}" ] && [ -S "${XDG_RUNTIME_DIR:-}/pulse/native" ]; then
+            export QT_AUDIO_BACKEND=pulseaudio
+        fi
         # Wellbeing (its focus daemon) is gone; cleanup still stops one an older version started
         quickshell -p "$MAIN_QML" 9>&- &
         qs_pid=$!

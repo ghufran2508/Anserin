@@ -1,5 +1,4 @@
 import QtQuick
-import QtMultimedia
 import Quickshell
 import "../../../"
 import "."
@@ -61,18 +60,48 @@ FocusScope {
         value: root.stage === "ready" ? 1 : 0
     }
 
-    // Audio fade levels
+    // Audio fade levels & Sounds (native PipeWire SfxEngine) handles
     readonly property real musicLevel: 0.4
     property real bedVol: (stage === "intro" || stage === "ready") ? 1 : 0
     property real musicVol: (stage === "ready" && loopAudioStarted && musicEnabled) ? musicLevel : 0
     Behavior on bedVol { NumberAnimation { duration: 600 } }
     Behavior on musicVol { NumberAnimation { duration: 1800; easing.type: Easing.InOutSine } }
 
+    property int bedHandle: -1
+    property int musicHandle: -1
+    property int titleHandle: -1
+    property int diveHandle: -1
+
+    onBedVolChanged: if (bedHandle !== -1) Sounds.setHandleVolume(bedHandle, bedVol)
+    onMusicVolChanged: if (musicHandle !== -1) Sounds.setHandleVolume(musicHandle, musicVol)
+    onSoundEnabledChanged: {
+        if (soundEnabled) preloadAudio();
+        else {
+            if (bedHandle !== -1) { Sounds.stopSfx(bedHandle); bedHandle = -1; }
+            if (titleHandle !== -1) { Sounds.stopSfx(titleHandle); titleHandle = -1; }
+            if (diveHandle !== -1) { Sounds.stopSfx(diveHandle); diveHandle = -1; }
+        }
+    }
+    onMusicEnabledChanged: {
+        if (musicEnabled) preloadAudio();
+        else if (musicHandle !== -1) { Sounds.stopSfx(musicHandle); musicHandle = -1; }
+    }
+
+    function preloadAudio() {
+        if (backdrop.usingFallback) return;
+        if (soundEnabled) {
+            Sounds.preload(root.mediaDir + "/sfx_title.wav");
+            Sounds.preload(root.mediaDir + "/sfx_loop.wav");
+            Sounds.preload(root.mediaDir + "/sfx_dive.wav");
+        }
+        if (musicEnabled) Sounds.preload(root.mediaDir + "/music_space_lofi.wav");
+    }
+
     function stopAllAudio() {
-        bedSfx.stop();
-        musicSfx.stop();
-        titleSfx.stop();
-        diveSfx.stop();
+        if (bedHandle !== -1) { Sounds.stopSfx(bedHandle); bedHandle = -1; }
+        if (musicHandle !== -1) { Sounds.stopSfx(musicHandle); musicHandle = -1; }
+        if (titleHandle !== -1) { Sounds.stopSfx(titleHandle); titleHandle = -1; }
+        if (diveHandle !== -1) { Sounds.stopSfx(diveHandle); diveHandle = -1; }
     }
 
     function enterReady() {
@@ -80,7 +109,10 @@ FocusScope {
         uiStarted = true;
         watchdog.stop();
         stage = "ready";
-        if (soundEnabled && !backdrop.usingFallback) titleSfx.play();
+        if (soundEnabled && !backdrop.usingFallback) {
+            if (titleHandle !== -1) Sounds.stopSfx(titleHandle);
+            titleHandle = Sounds.playRaw(root.mediaDir + "/sfx_title.wav", 1.0, false);
+        }
         uiAnim.restart();
         restoreFocus();
     }
@@ -88,8 +120,14 @@ FocusScope {
     function startLoopAudio() {
         if (loopAudioStarted || stage === "leaving" || stage === "reveal" || backdrop.usingFallback) return;
         loopAudioStarted = true;
-        if (soundEnabled) bedSfx.play();
-        if (musicEnabled) musicSfx.play();
+        if (soundEnabled) {
+            if (bedHandle !== -1) Sounds.stopSfx(bedHandle);
+            bedHandle = Sounds.playRaw(root.mediaDir + "/sfx_loop.wav", root.bedVol, true, 1.0);
+        }
+        if (musicEnabled) {
+            if (musicHandle !== -1) Sounds.stopSfx(musicHandle);
+            musicHandle = Sounds.playRaw(root.mediaDir + "/music_space_lofi.wav", root.musicVol, true, root.musicLevel);
+        }
     }
 
     function restoreFocus() {
@@ -216,31 +254,6 @@ FocusScope {
         HoverHandler { id: hov }
     }
 
-    SoundEffect {
-        id: bedSfx
-        source: "file://" + root.mediaDir + "/sfx_loop.wav"
-        loops: SoundEffect.Infinite
-        muted: !root.soundEnabled
-        volume: root.bedVol
-    }
-    SoundEffect {
-        id: musicSfx
-        source: "file://" + root.mediaDir + "/music_space_lofi.wav"
-        loops: SoundEffect.Infinite
-        muted: !root.musicEnabled
-        volume: root.musicVol
-    }
-    SoundEffect {
-        id: titleSfx
-        source: "file://" + root.mediaDir + "/sfx_title.wav"
-        muted: !root.soundEnabled
-    }
-    SoundEffect {
-        id: diveSfx
-        source: "file://" + root.mediaDir + "/sfx_dive.wav"
-        muted: !root.soundEnabled
-    }
-
     // Same black cover as LockScreen while the session starts (lock.startup)
     Rectangle {
         z: 10000
@@ -276,7 +289,10 @@ FocusScope {
                 root.stage = "leaving";
                 uiAnim.stop();
                 watchdog.stop();
-                if (root.soundEnabled && !backdrop.usingFallback) diveSfx.play();
+                if (root.soundEnabled && !backdrop.usingFallback) {
+                    if (root.diveHandle !== -1) Sounds.stopSfx(root.diveHandle);
+                    root.diveHandle = Sounds.playRaw(root.mediaDir + "/sfx_dive.wav", 1.0, false);
+                }
                 root.lockController.duckRevealGo = false;
                 root.lockController.duckRevealActive = true;
             }
@@ -322,9 +338,17 @@ FocusScope {
         function onVisibleChanged() { if (root.surface.visible) root.restoreFocus(); }
     }
 
+    Connections {
+        target: Sounds
+        function onCoreChanged() { if (Sounds.core) root.preloadAudio(); }
+    }
+
     onActiveFocusChanged: if (!activeFocus) Qt.callLater(restoreFocus)
 
-    Component.onCompleted: restoreFocus()
+    Component.onCompleted: {
+        preloadAudio();
+        restoreFocus();
+    }
     Component.onDestruction: {
         watchdog.stop();
         backdrop.stopAll();

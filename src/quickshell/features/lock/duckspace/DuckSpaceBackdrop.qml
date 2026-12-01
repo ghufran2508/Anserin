@@ -103,6 +103,9 @@ Item {
                 anchors.fill: parent
                 fillMode: VideoOutput.PreserveAspectCrop
                 visible: !root.usingFallback && !(root.looping && loop.playbackState === MediaPlayer.PlayingState && loop.position > 40)
+                onVisibleChanged: {
+                    if (!visible && root.looping) intro.stop();
+                }
             }
         }
     }
@@ -142,7 +145,6 @@ Item {
         id: loop
         source: "file://" + root.mediaDir + "/loop.mp4"
         videoOutput: loopOut
-        audioOutput: AudioOutput { muted: true }
         loops: MediaPlayer.Infinite
         onErrorOccurred: {
             if (root.looping) root.usingFallback = true;
