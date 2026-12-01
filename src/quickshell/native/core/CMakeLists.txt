@@ -34,7 +34,7 @@ add_custom_command(
     COMMAND ${WAYLAND_SCANNER} private-code "${LAYER_XML}" "${GAMMA_GEN}/wlr-layer-shell-unstable-v1-protocol.c"
     DEPENDS "${LAYER_XML}")
 add_executable(anserin-core
-    tool/main.cpp tool/common.cpp tool/sysinfo.cpp tool/monitors.cpp tool/locks.cpp tool/brightness.cpp tool/gamma.cpp tool/reserve.cpp
+    tool/main.cpp tool/common.cpp tool/sysinfo.cpp tool/monitors.cpp tool/locks.cpp tool/brightness.cpp tool/gamma.cpp tool/reserve.cpp tool/cursor.cpp
     "${GAMMA_GEN}/wlr-gamma-control-unstable-v1-protocol.c"
     "${GAMMA_GEN}/wlr-layer-shell-unstable-v1-protocol.c")
 target_include_directories(anserin-core PRIVATE "${GAMMA_GEN}" tool)

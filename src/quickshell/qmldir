@@ -1,100 +1,99 @@
-Dock 1.0 dock/Dock.qml
-Dim 1.0 Dim.qml
+Dock 1.0 features/dock/Dock.qml
+Dim 1.0 core/Dim.qml
+LazyOverlay 1.0 core/LazyOverlay.qml
 Main 1.0 Main.qml
-RecordTonearm 1.0 media/RecordTonearm.qml
-ThemeLayoutPreview 1.0 guide/theme/ThemeLayoutPreview.qml
-OrbitSignals 1.0 guide/theme/OrbitSignals.qml
-OrbitBackdrop 1.0 guide/theme/OrbitBackdrop.qml
-WallpaperGrid 1.0 wallpaper/WallpaperGrid.qml
+RecordTonearm 1.0 features/media/RecordTonearm.qml
+WallpaperGrid 1.0 features/wallpaper/WallpaperGrid.qml
 
-ScreenBorder 1.0 ScreenBorder.qml
-PanCursor 1.0 PanCursor.qml
-singleton ScreenEdges 1.0 singletons/theme/ScreenEdges.qml
-Clipboard 1.0 clipboard/Clipboard.qml
-Launcher 1.0 launcher/Launcher.qml
-LauncherContent 1.0 launcher/LauncherContent.qml
-ScreenshotOverlay 1.0 screenshot/ScreenshotOverlay.qml
-WallpaperEngine 1.0 wallpaper/WallpaperEngine.qml
-Idle 1.0 idle/Idle.qml
-Lock 1.0 lock/Lock.qml
+ScreenBorder 1.0 core/ScreenBorder.qml
+PanCursor 1.0 core/PanCursor.qml
+singleton ScreenEdges 1.0 services/theme/ScreenEdges.qml
+Clipboard 1.0 features/clipboard/Clipboard.qml
+Launcher 1.0 features/launcher/Launcher.qml
+LauncherContent 1.0 features/launcher/LauncherContent.qml
+ScreenshotOverlay 1.0 features/screenshot/ScreenshotOverlay.qml
+WallpaperEngine 1.0 features/wallpaper/WallpaperEngine.qml
+Idle 1.0 features/idle/Idle.qml
+Lock 1.0 features/lock/Lock.qml
 
 
-Osd 1.0 popouts/Osd.qml
-PopoutManager 1.0 popouts/PopoutManager.qml
-SideMusicPopout 1.0 popouts/SideMusicPopout.qml
-TrayBase 1.0 popouts/TrayBase.qml
-DesktopMenu 1.0 popouts/DesktopMenu.qml
-MusicBarCapsule 1.0 popouts/MusicBarCapsule.qml
-MusicBarWave 1.0 popouts/MusicBarWave.qml
-MusicBar 1.0 popouts/MusicBar.qml
+Osd 1.0 features/popouts/Osd.qml
+PopoutManager 1.0 features/popouts/PopoutManager.qml
+SideMusicPopout 1.0 features/popouts/SideMusicPopout.qml
+TrayBase 1.0 features/popouts/TrayBase.qml
+DesktopMenu 1.0 features/popouts/DesktopMenu.qml
+MusicBarCapsule 1.0 features/popouts/MusicBarCapsule.qml
+MusicBarWave 1.0 features/popouts/MusicBarWave.qml
+MusicBar 1.0 features/popouts/MusicBar.qml
 
-WidgetLoader 1.0 widgets/WidgetLoader.qml
-WidgetRedactor 1.0 widgets/WidgetRedactor.qml
+WidgetLoader 1.0 features/widgets/WidgetLoader.qml
+WidgetRedactor 1.0 features/widgets/WidgetRedactor.qml
 
-Polkit 1.0 polkit/Polkit.qml
-singleton PolkitService 1.0 polkit/PolkitService.qml
-singleton NotificationManager 1.0 notifications/NotificationManager.qml
+Polkit 1.0 features/polkit/Polkit.qml
+singleton PolkitService 1.0 features/polkit/PolkitService.qml
+singleton NotificationManager 1.0 features/notifications/NotificationManager.qml
 
-singleton AudioProcessor 1.0 singletons/audio/AudioProcessor.qml
-singleton Audio 1.0 singletons/audio/Audio.qml
-singleton Cava 1.0 singletons/audio/Cava.qml
-singleton MprisController 1.0 singletons/audio/MprisController.qml
-singleton Sounds 1.0 singletons/audio/Sounds.qml
-singleton FileManager 1.0 singletons/system/FileManager.qml
-singleton CoreTools 1.0 singletons/system/CoreTools.qml
-singleton SurfaceField 1.0 singletons/system/SurfaceField.qml
-singleton Lyrics 1.0 singletons/audio/Lyrics.qml
+singleton AudioProcessor 1.0 services/audio/AudioProcessor.qml
+singleton Audio 1.0 services/audio/Audio.qml
+singleton Cava 1.0 services/audio/Cava.qml
+singleton MprisController 1.0 services/audio/MprisController.qml
+singleton Sounds 1.0 services/audio/Sounds.qml
+singleton FileManager 1.0 services/system/FileManager.qml
+singleton CoreTools 1.0 services/system/CoreTools.qml
+singleton CursorTracker 1.0 services/system/CursorTracker.qml
+singleton StageDockManager 1.0 services/system/StageDockManager.qml
+singleton SurfaceField 1.0 services/system/SurfaceField.qml
+singleton Lyrics 1.0 services/audio/Lyrics.qml
 
-singleton Matugen 1.0 singletons/theme/Matugen.qml
-singleton Scaler 1.0 singletons/theme/Scaler.qml
-singleton ThemeBackend 1.0 singletons/theme/ThemeBackend.qml
-singleton Wallpaper 1.0 singletons/theme/Wallpaper.qml
+singleton Matugen 1.0 services/theme/Matugen.qml
+singleton Scaler 1.0 services/theme/Scaler.qml
+singleton ThemeBackend 1.0 services/theme/ThemeBackend.qml
+singleton Wallpaper 1.0 services/theme/Wallpaper.qml
 
-singleton Caffeine 1.0 singletons/environment/Caffeine.qml
-singleton BlueLight 1.0 singletons/environment/BlueLight.qml
-singleton Location 1.0 singletons/environment/Location.qml
-singleton Weather 1.0 singletons/environment/Weather.qml
+singleton Caffeine 1.0 services/environment/Caffeine.qml
+singleton BlueLight 1.0 services/environment/BlueLight.qml
+singleton Location 1.0 services/environment/Location.qml
+singleton Weather 1.0 services/environment/Weather.qml
+singleton CalendarEvents 1.0 services/environment/CalendarEvents.qml
 
-singleton Caching 1.0 singletons/system/Caching.qml
-singleton Config 1.0 singletons/system/Config.qml
-singleton AnserinMode 1.0 singletons/system/AnserinMode.qml
-singleton ConfigProfiles 1.0 singletons/system/ConfigProfiles.qml
-singleton TerminalAppearance 1.0 singletons/system/TerminalAppearance.qml
-singleton ClaudePanel 1.0 singletons/system/ClaudePanel.qml
-singleton CurrentFocus 1.0 singletons/system/CurrentFocus.qml
-singleton DateTime 1.0 singletons/system/DateTime.qml
-singleton FirstLaunch 1.0 singletons/system/FirstLaunch.qml
-singleton I18n 1.0 singletons/system/I18n.qml
-singleton NiriState 1.0 singletons/system/NiriState.qml
-singleton SysNotif 1.0 singletons/system/SysNotif.qml
-singleton Updates 1.0 singletons/system/Updates.qml
-singleton TimerState 1.0 singletons/system/TimerState.qml
-singleton PanelLayout 1.0 blankpanel/PanelLayout.qml
-PanelEditor 1.0 blankpanel/PanelEditor.qml
-WorkspaceCapsule 1.0 blankpanel/WorkspaceCapsule.qml
+singleton Caching 1.0 services/system/Caching.qml
+singleton Config 1.0 services/system/Config.qml
+singleton AnserinMode 1.0 services/system/AnserinMode.qml
+singleton ConfigProfiles 1.0 services/system/ConfigProfiles.qml
+singleton TerminalAppearance 1.0 services/system/TerminalAppearance.qml
+singleton ClaudePanel 1.0 services/system/ClaudePanel.qml
+singleton CurrentFocus 1.0 services/system/CurrentFocus.qml
+singleton DateTime 1.0 services/system/DateTime.qml
+singleton FirstLaunch 1.0 services/system/FirstLaunch.qml
+singleton I18n 1.0 services/system/I18n.qml
+singleton NiriState 1.0 services/system/NiriState.qml
+singleton SysNotif 1.0 services/system/SysNotif.qml
+singleton Updates 1.0 services/system/Updates.qml
+singleton TimerState 1.0 services/system/TimerState.qml
+singleton PanelLayout 1.0 features/panel/PanelLayout.qml
+PanelEditor 1.0 features/panel/PanelEditor.qml
+WorkspaceCapsule 1.0 features/panel/WorkspaceCapsule.qml
 
-singleton SysData 1.0 singletons/info/SysData.qml
-singleton SystemInfo 1.0 singletons/info/SystemInfo.qml
+singleton SysData 1.0 services/info/SysData.qml
+singleton SystemInfo 1.0 services/info/SystemInfo.qml
 
-singleton ClipboardController 1.0 singletons/widgetcontrols/ClipboardController.qml
-singleton FloatingController 1.0 singletons/widgetcontrols/FloatingController.qml
-singleton LauncherController 1.0 singletons/widgetcontrols/LauncherController.qml
-singleton OsdController 1.0 singletons/widgetcontrols/OsdController.qml
-singleton SideMusicController 1.0 singletons/widgetcontrols/SideMusicController.qml
-singleton TrayMenuController 1.0 singletons/widgetcontrols/TrayMenuController.qml
-singleton WidgetSync 1.0 singletons/widgetcontrols/WidgetSync.qml
-singleton DesktopMenuController singletons/widgetcontrols/DesktopMenuController.qml
+singleton ClipboardController 1.0 services/controllers/ClipboardController.qml
+singleton FloatingController 1.0 services/controllers/FloatingController.qml
+singleton LauncherController 1.0 services/controllers/LauncherController.qml
+singleton OsdController 1.0 services/controllers/OsdController.qml
+singleton SideMusicController 1.0 services/controllers/SideMusicController.qml
+singleton TrayMenuController 1.0 services/controllers/TrayMenuController.qml
+singleton WidgetSync 1.0 services/controllers/WidgetSync.qml
+singleton DesktopMenuController services/controllers/DesktopMenuController.qml
 
-WelcomeTab 1.0 guide/WelcomeTab.qml
+singleton AppTheming 1.0 services/theme/AppTheming.qml
+singleton SddmTheming 1.0 services/theme/SddmTheming.qml
+singleton WeatherAlerts 1.0 services/environment/WeatherAlerts.qml
+singleton GovAlerts 1.0 services/environment/GovAlerts.qml
 
-singleton AppTheming 1.0 singletons/theme/AppTheming.qml
-singleton SddmTheming 1.0 singletons/theme/SddmTheming.qml
-singleton WeatherAlerts 1.0 singletons/environment/WeatherAlerts.qml
-singleton GovAlerts 1.0 singletons/environment/GovAlerts.qml
-
-singleton PetState 1.0 pet/PetState.qml
-PetDesktop 1.0 pet/PetDesktop.qml
-PetEditorWindow 1.0 pet/PetEditorWindow.qml
-DuckActor 1.0 pet/DuckActor.qml
-DuckNest 1.0 pet/DuckNest.qml
-DuckDive 1.0 pet/DuckDive.qml
+singleton PetState 1.0 features/pet/PetState.qml
+PetDesktop 1.0 features/pet/PetDesktop.qml
+PetEditorWindow 1.0 features/pet/PetEditorWindow.qml
+DuckActor 1.0 features/pet/DuckActor.qml
+DuckNest 1.0 features/pet/DuckNest.qml
+DuckDive 1.0 features/pet/DuckDive.qml

@@ -196,17 +196,17 @@ get_data() {
             ;;
         "standard")
             OM_TEMP_UNIT=""
-            OM_WIND_UNIT=""
+            OM_WIND_UNIT="&wind_speed_unit=ms"
             IS_KELVIN=true
             ;;
         *)
             OM_TEMP_UNIT=""
-            OM_WIND_UNIT=""
+            OM_WIND_UNIT="&wind_speed_unit=ms"
             IS_KELVIN=false
             ;;
     esac
 
-    forecast_url="https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=${tz}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,relative_humidity_2m,wind_speed_10m,precipitation,snowfall,visibility,wind_gusts_10m,uv_index&daily=sunrise,sunset&past_days=1${OM_TEMP_UNIT}${OM_WIND_UNIT}"
+    forecast_url="https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=${tz}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,relative_humidity_2m,wind_speed_10m,precipitation,snowfall,visibility,wind_gusts_10m,uv_index&daily=sunrise,sunset,wind_direction_10m_dominant&past_days=1${OM_TEMP_UNIT}${OM_WIND_UNIT}"
     log_debug "Constructed Open-Meteo Target URL: $forecast_url"
 
     if [[ "$VERBOSE" == "true" ]]; then
@@ -310,6 +310,7 @@ get_data() {
           (($root.daily.time // []) | index($day_key)) as $d_idx |
           (if $d_idx == null then null else ($root.daily.sunrise[$d_idx] // null) end) as $sunrise_raw |
           (if $d_idx == null then null else ($root.daily.sunset[$d_idx] // null) end) as $sunset_raw |
+          (if $d_idx == null then null else ($root.daily.wind_direction_10m_dominant[$d_idx] // null) end) as $wind_dir |
 
           ($day_hours[12].code // $day_hours[0].code) as $d_code |
           wmo_map($d_code; 1) as $d_map |
@@ -338,6 +339,7 @@ get_data() {
             min: fmt_t($min_t),
             feels_like: fmt_t($feels_t),
             wind: ($wind_max | tostring),
+            wind_dir: $wind_dir,
             humidity: ($humidity_avg | tostring),
             pop: ($pop_max | tostring),
             sunrise: ($sunrise_raw | if . == null then null else split("T")[1] end),

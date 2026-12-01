@@ -3,7 +3,7 @@
 
 Reads `hyprctl binds -j`, gives each Anserin shortcut its key (SUPER + K) when nothing of the user's uses it, else
 SUPER + ALT + K, else skips it. Writes ~/.config/anserin/hyprland/keybinds.lua (loaded by
-config/terminal/desktop-profile.lua) and ~/.local/state/anserin/keybinds.json (shown in Control Center > Welcome),
+config/terminal/desktop-profile.lua) and ~/.local/state/anserin/keybinds.json,
 then reloads Hyprland only when the shortcuts changed. Our own binds carry the description prefix TAG, so they never
 block themselves.
 """
@@ -20,10 +20,8 @@ ANSERIN = str(Path(__file__).resolve().parent.parent.parent / 'bin' / 'anserin')
 # (id, label, icon, preferred keys, fallback keys, anserin arguments). Left-panel pages (Music, Network) are left out:
 # the panel hides at once when the pointer is not over it, so a key cannot keep it open.
 SHORTCUTS = [
-    ('launcher', 'Apps', '󰀻', 'SUPER + D', 'SUPER + ALT + D', ['msg', 'toggle', 'launcher']),
     ('clipboard', 'Clipboard', '󰅌', 'SUPER + V', 'SUPER + ALT + V', ['msg', 'toggle', 'clipboard']),
     ('control', 'Control Center', '󰒓', 'SUPER + H', 'SUPER + ALT + H', ['msg', 'toggle', 'guide']),
-    ('wallpaper', 'Wallpapers', '󰸉', 'SUPER + W', 'SUPER + ALT + W', ['msg', 'toggle', 'wallpaper']),
     ('lock', 'Lock screen', '󰌾', 'SUPER + L', 'SUPER + ALT + L', ['lock']),
     ('screenshot', 'Screenshot', '󰹑', 'Print', 'SUPER + ALT + S', ['screenshot']),
 ]

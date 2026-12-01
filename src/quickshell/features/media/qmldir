@@ -1,0 +1,11 @@
+MusicPopup 1.0 MusicPopup.qml
+MusicStylePreview 1.0 MusicStylePreview.qml
+RecordTonearm 1.0 RecordTonearm.qml
+MusicCoverVisual 1.0 MusicCoverVisual.qml
+MusicMetadataColumn 1.0 MusicMetadataColumn.qml
+MusicPresetButton 1.0 MusicPresetButton.qml
+MusicEqBandSlider 1.0 MusicEqBandSlider.qml
+MusicEqPanel 1.0 MusicEqPanel.qml
+MusicLyricsPanel 1.0 MusicLyricsPanel.qml
+MusicAudioPanel 1.0 MusicAudioPanel.qml
+MusicEqState 1.0 MusicEqState.qml

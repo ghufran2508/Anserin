@@ -129,7 +129,7 @@ def transition_environment(session):
 
 def transition_ipc(session, method):
     return subprocess.run([
-        'quickshell', '-p', str(ROOT / 'src/quickshell/StartupTransition.qml'),
+        'quickshell', '-p', str(ROOT / 'src/quickshell/core/StartupTransition.qml'),
         'ipc', 'call', 'startup-transition', method,
     ], env=transition_environment(session), capture_output=True, text=True, check=True, timeout=3)
 
@@ -154,7 +154,7 @@ def start_transition(session, run):
     with path.open('a') as log:
         offset = log.tell()
         process = subprocess.Popen([
-            'quickshell', '-p', str(ROOT / 'src/quickshell/StartupTransition.qml'),
+            'quickshell', '-p', str(ROOT / 'src/quickshell/core/StartupTransition.qml'),
         ], env=transition_environment(session), cwd=ROOT, stdin=subprocess.DEVNULL,
             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     try:

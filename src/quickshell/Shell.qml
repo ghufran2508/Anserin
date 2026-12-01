@@ -1,53 +1,13 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "widgets"
-import "anserin"
-import "claude"
+import "features/widgets"
+import "features/anserin"
+import "features/claude"
 
 ShellRoot {
     readonly property bool performanceMode: !!(Config.getSetting("general", {}).performance)
     readonly property bool dockEnabled: Config.getSetting("dock", {}).enabled !== false
-
-    // Lazy overlay host: mounts heavy full-screen PanelWindows only while open + a short grace period for close
-    // animations and rapid re-opens, then destroys them and trims freed heap pages back to the OS.
-    component LazyOverlay: Item {
-        id: host
-        property bool wantOpen: false
-        property string sourceUrl: ""
-        property int graceMs: 1500
-        property bool keepAlive: false
-        Component.onCompleted: if (wantOpen) keepAlive = true
-
-        onWantOpenChanged: {
-            if (wantOpen) {
-                unloadTimer.stop();
-                keepAlive = true;
-            } else if (keepAlive) {
-                unloadTimer.restart();
-            }
-        }
-
-        Timer {
-            id: unloadTimer
-            interval: host.graceMs
-            repeat: false
-            onTriggered: {
-                if (!host.wantOpen) {
-                    host.keepAlive = false;
-                    Qt.callLater(function() {
-                        gc();
-                        if (typeof Sounds !== "undefined") Sounds.trimMemory();
-                    });
-                }
-            }
-        }
-
-        Loader {
-            active: host.wantOpen || host.keepAlive
-            source: active ? host.sourceUrl : ""
-        }
-    }
 
     Connections {
         target: Quickshell
@@ -105,7 +65,12 @@ ShellRoot {
 
             function toggle(img: string, editMode: string, audioPrefs: string, cGeom: string, cGeomVideo: string, cMode: string, cBackend: string, targetMon: string): void {
                 if (screenshotLoader.item && screenshotLoader.item.isActive) {
-                    if (img && img !== "") Quickshell.execDetached(["bash", "-c", "rm -f " + img]);
+                    if (img && img.startsWith("/") && img.indexOf("..") === -1
+                        && ((Caching.runDir && img.startsWith(Caching.runDir + "/"))
+                            || (Caching.cacheDir && img.startsWith(Caching.cacheDir + "/"))
+                            || img.startsWith("/tmp/"))) {
+                        Quickshell.execDetached(["rm", "-f", "--", img]);
+                    }
                     screenshotLoader.item.deactivate();
                 } else {
                     screenshotHost.dispatchActivate(img, editMode, audioPrefs, cGeom, cGeomVideo, cMode, cBackend, targetMon);
@@ -125,7 +90,7 @@ ShellRoot {
         Loader {
             id: screenshotLoader
             active: screenshotHost.keepAlive
-            source: active ? Qt.resolvedUrl("screenshot/ScreenshotOverlay.qml") : ""
+            source: active ? Qt.resolvedUrl("features/screenshot/ScreenshotOverlay.qml") : ""
             onLoaded: {
                 if (item && screenshotHost.pendingArgs) {
                     const a = screenshotHost.pendingArgs;
@@ -286,7 +251,7 @@ ShellRoot {
         Loader {
             id: lockRedactorLoader
             active: redactorsHost.lockKeepAlive
-            source: active ? Qt.resolvedUrl("lock/redactor/LockRedactor.qml") : ""
+            source: active ? Qt.resolvedUrl("features/lock/redactor/LockRedactor.qml") : ""
             onLoaded: {
                 if (!item) return;
                 item.sessionLocked = Qt.binding(() => sessionLock.isLocked);
@@ -303,7 +268,7 @@ ShellRoot {
         Loader {
             id: widgetRedactorLoader
             active: redactorsHost.widgetKeepAlive
-            source: active ? Qt.resolvedUrl("widgets/WidgetRedactor.qml") : ""
+            source: active ? Qt.resolvedUrl("features/widgets/WidgetRedactor.qml") : ""
             onLoaded: {
                 if (!item) return;
                 item.sessionLocked = Qt.binding(() => sessionLock.isLocked);
@@ -329,8 +294,8 @@ ShellRoot {
         function onExpandRequested(screenName) { mainWindow.openFromEdge("blankpanel", screenName); }
     }
 
-    LazyOverlay { wantOpen: LauncherController.isVisible; sourceUrl: Qt.resolvedUrl("launcher/Launcher.qml"); graceMs: 1500 }
-    LazyOverlay { wantOpen: ClipboardController.isVisible; sourceUrl: Qt.resolvedUrl("clipboard/Clipboard.qml"); graceMs: 1500 }
+    LazyOverlay { wantOpen: LauncherController.isVisible; sourceUrl: Qt.resolvedUrl("features/launcher/Launcher.qml"); graceMs: 1500 }
+    LazyOverlay { wantOpen: ClipboardController.isVisible; sourceUrl: Qt.resolvedUrl("features/clipboard/Clipboard.qml"); graceMs: 1500 }
 
     // the pet (Anserin interface): the duck on the desktop while Theme → Pet's Desktop pet is on, and its editor while
     // open; neither is made otherwise
@@ -343,7 +308,7 @@ ShellRoot {
         sourceComponent: PetEditorWindow {}
     }
 
-    LazyOverlay { wantOpen: PolkitService.isActive; sourceUrl: Qt.resolvedUrl("polkit/Polkit.qml"); graceMs: 600 }
+    LazyOverlay { wantOpen: PolkitService.isActive; sourceUrl: Qt.resolvedUrl("features/polkit/Polkit.qml"); graceMs: 600 }
     // Claude Panel (right-click menu): made only while open or folded into its corner dome
     Loader {
         active: ClaudePanel.shown
@@ -389,7 +354,7 @@ ShellRoot {
         }
         Loader {
             active: musicBarHost.wantOpen || musicBarHost.keepAlive
-            source: active ? "popouts/MusicBar.qml" : ""
+            source: active ? "features/popouts/MusicBar.qml" : ""
             onLoaded: if (item) item.openMusicRequested.connect(() => mainWindow.switchWidget("music", ""))
         }
     }
@@ -397,6 +362,41 @@ ShellRoot {
     Loader {
         active: dockEnabled
         sourceComponent: Dock {}
+    }
+
+    // Stage Dock (macOS Stage Manager-style tilted left strip): mounted ONLY while enabled
+    // (+ 1.5 s grace for exit animation, then unloads its PanelWindow/GL context and trims freed heap pages).
+    Item {
+        id: stageDockHost
+        readonly property bool wantOpen: !performanceMode && StageDockManager.enabled
+        property bool keepAlive: false
+        Component.onCompleted: if (wantOpen) keepAlive = true
+        onWantOpenChanged: {
+            if (wantOpen) {
+                stageDockUnloadTimer.stop();
+                keepAlive = true;
+            } else if (keepAlive) {
+                stageDockUnloadTimer.restart();
+            }
+        }
+        Timer {
+            id: stageDockUnloadTimer
+            interval: 1500
+            repeat: false
+            onTriggered: {
+                if (!stageDockHost.wantOpen) {
+                    stageDockHost.keepAlive = false;
+                    Qt.callLater(function() {
+                        gc();
+                        if (typeof Sounds !== "undefined") Sounds.trimMemory();
+                    });
+                }
+            }
+        }
+        Loader {
+            active: stageDockHost.wantOpen || stageDockHost.keepAlive
+            source: active ? "features/dock/StageDock.qml" : ""
+        }
     }
 
     Loader {

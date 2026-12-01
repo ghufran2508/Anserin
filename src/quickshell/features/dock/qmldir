@@ -1,0 +1,6 @@
+DockBackdrop 1.0 DockBackdrop.qml
+DockIconButton 1.0 DockIconButton.qml
+DockAppPicker 1.0 DockAppPicker.qml
+StageDockCard 1.0 StageDockCard.qml
+StageFlightOverlay 1.0 StageFlightOverlay.qml
+StageLiveWarning 1.0 StageLiveWarning.qml

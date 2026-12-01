@@ -1043,6 +1043,7 @@
     "via_source": "Via {source}",
     "offline": "Offline",
     "equalizer": "Equalizer",
+    "audio": "Audio",
     "eq": {
       "apply": "Apply",
       "saved": "Saved"
@@ -1694,9 +1695,9 @@
     "replace_settings_title": "Quick selection replace",
     "replace_settings_desc": "Translates selected text and replaces in-place",
     "auto_paste": "Auto-paste translated text",
-    "auto_paste_sub": "If disabled — translation is only copied to clipboard",
+    "auto_paste_sub": "When off, the translation is only copied to the clipboard",
     "keep_clipboard": "Keep translation in clipboard",
-    "keep_clipboard_sub": "If disabled — original clipboard content is restored after paste"
+    "keep_clipboard_sub": "When off, the old clipboard content comes back after pasting"
   },
   "datetime": {
     "full_date": "dddd, MMMM dd"

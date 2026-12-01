@@ -12,16 +12,29 @@ export QS_DIR="$ANSERIN_DIR/quickshell"
 export ANSERIN_CORE="$(dirname "$ANSERIN_DIR")/.lab-data/core-build/bin/anserin-core"
 export MAIN_QML="$QS_DIR/Shell.qml"
 : "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR must be set}"
-export IPC_SOCKET="$XDG_RUNTIME_DIR/anserin/ipc.sock"
 
-export QS_CACHE_DIR="$HOME/.cache/anserin"
-export QS_STATE_DIR="$HOME/.local/state/anserin"
-export QS_RUN_DIR="$XDG_RUNTIME_DIR/anserin"
+_xdg_config="${XDG_CONFIG_HOME:-$HOME/.config}"
+_xdg_config="${_xdg_config%/}"
+_xdg_state="${XDG_STATE_HOME:-$HOME/.local/state}"
+_xdg_state="${_xdg_state%/}"
+_xdg_cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+_xdg_cache="${_xdg_cache%/}"
+if [[ "$_xdg_cache" == */anserin ]]; then
+    _default_cache="$_xdg_cache"
+else
+    _default_cache="$_xdg_cache/anserin"
+fi
+
+export QS_CACHE_DIR="${QS_CACHE_DIR:-$_default_cache}"
+export QS_STATE_DIR="${QS_STATE_DIR:-$_xdg_state/anserin}"
+export QS_RUN_DIR="${QS_RUN_DIR:-$XDG_RUNTIME_DIR/anserin}"
+export IPC_SOCKET="${IPC_SOCKET:-$QS_RUN_DIR/ipc.sock}"
 umask 077
 mkdir -p "$QS_RUN_DIR" || return 1
 source "$ANSERIN_DIR/scripts/owned-process.sh"
-export QS_LOG_DIR="$QS_RUN_DIR/logs"
-export QS_SETTINGS="$HOME/.config/anserin/settings.json"
+export QS_LOG_DIR="${QS_LOG_DIR:-$QS_RUN_DIR/logs}"
+export QS_SETTINGS="${QS_SETTINGS:-$_xdg_config/anserin/settings.json}"
+unset _xdg_config _xdg_state _xdg_cache _default_cache
 
 [[ -d "$QS_LOG_DIR" && -d "$QS_CACHE_DIR" && -d "$QS_STATE_DIR" ]] || mkdir -p "$QS_CACHE_DIR" "$QS_STATE_DIR" "$QS_RUN_DIR" "$QS_LOG_DIR"
 

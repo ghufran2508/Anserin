@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
+#include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
@@ -24,6 +25,7 @@
 #include <poll.h>
 #include <sstream>
 #include <string>
+#include <sys/file.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -36,11 +38,28 @@ namespace core {
 namespace {
 
 constexpr char kSep = '\x1f';   // between arguments on the socket
+volatile sig_atomic_t gSigQuit = 0;
+
+void onQuitSignal(int)
+{
+    gSigQuit = 1;
+}
+
+std::string runtimeBaseDir()
+{
+    const char *run = std::getenv("XDG_RUNTIME_DIR");
+    if (run && run[0] != '\0') return std::string(run) + "/anserin";
+    return "/tmp/anserin-" + std::to_string(getuid());
+}
 
 std::string socketPath()
 {
-    const char *run = std::getenv("XDG_RUNTIME_DIR");
-    return std::string(run ? run : "/tmp") + "/anserin/gamma.sock";
+    return runtimeBaseDir() + "/gamma.sock";
+}
+
+std::string lockPath()
+{
+    return runtimeBaseDir() + "/gamma.lock";
 }
 
 // ---------- colour ----------
@@ -123,6 +142,7 @@ double nightAmount(const Schedule &s)
 
 struct Output {
     uint32_t globalName = 0;
+    uint32_t wlVersion = 1;
     wl_output *wl = nullptr;
     zwlr_gamma_control_v1 *control = nullptr;
     std::string name;
@@ -160,7 +180,7 @@ struct Daemon {
 
 void Daemon::apply(Output &o, bool force)
 {
-    if (!o.control || o.size == 0 || o.failed) return;
+    if (!o.control || o.size < 2 || o.failed) return;
     const Look &l = lookFor(o);
     const double temp = std::round(effectiveTemp(l));
     if (!force && temp == o.appliedTemp && l.brightness == o.appliedBrightness && l.gamma == o.appliedGamma &&
@@ -225,7 +245,8 @@ const wl_registry_listener kRegistryListener = {
         } else if (std::strcmp(iface, wl_output_interface.name) == 0) {
             auto o = std::make_unique<Output>();
             o->globalName = name;
-            o->wl = static_cast<wl_output *>(wl_registry_bind(reg, name, &wl_output_interface, std::min(version, 4u)));
+            o->wlVersion = std::min(version, 4u);
+            o->wl = static_cast<wl_output *>(wl_registry_bind(reg, name, &wl_output_interface, o->wlVersion));
             wl_output_add_listener(o->wl, &kOutputListener, o.get());
             d->attachControl(*o);
             d->outputs[name] = std::move(o);
@@ -236,7 +257,10 @@ const wl_registry_listener kRegistryListener = {
         auto it = d->outputs.find(name);
         if (it == d->outputs.end()) return;
         if (it->second->control) zwlr_gamma_control_v1_destroy(it->second->control);
-        if (it->second->wl) wl_output_release(it->second->wl);
+        if (it->second->wl) {
+            if (it->second->wlVersion >= 3) wl_output_release(it->second->wl);
+            else wl_output_destroy(it->second->wl);
+        }
         d->outputs.erase(it);
     },
 };
@@ -335,31 +359,61 @@ std::string handle(Daemon &d, const std::vector<std::string> &a)
 
 int runDaemon(int readyFd)
 {
+    const std::string baseDir = runtimeBaseDir();
     const std::string path = socketPath();
-    mkdir((path.substr(0, path.rfind('/'))).c_str(), 0700);
+    mkdir(baseDir.c_str(), 0700);
+    const int lockFd = open(lockPath().c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (lockFd < 0 || flock(lockFd, LOCK_EX | LOCK_NB) < 0) {
+        if (lockFd >= 0) close(lockFd);
+        return 1;
+    }
+
+    gSigQuit = 0;
+    struct sigaction sa{};
+    sa.sa_handler = onQuitSignal;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    sigaction(SIGTERM, &sa, nullptr);
+    sigaction(SIGINT, &sa, nullptr);
+
     Daemon d;
     d.display = wl_display_connect(nullptr);
-    if (!d.display) { std::fprintf(stderr, "anserin-core gamma: no Wayland display\n"); return 1; }
+    if (!d.display) { std::fprintf(stderr, "anserin-core gamma: no Wayland display\n"); close(lockFd); return 1; }
     d.registry = wl_display_get_registry(d.display);
     wl_registry_add_listener(d.registry, &kRegistryListener, &d);
     wl_display_roundtrip(d.display);
     wl_display_roundtrip(d.display);
-    if (!d.manager) { std::fprintf(stderr, "anserin-core gamma: the compositor has no gamma control\n"); return 1; }
+    if (!d.manager) {
+        std::fprintf(stderr, "anserin-core gamma: the compositor has no gamma control\n");
+        wl_display_disconnect(d.display);
+        close(lockFd);
+        return 1;
+    }
 
     const int lfd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     sockaddr_un addr{};
     addr.sun_family = AF_UNIX;
+    if (lfd < 0 || path.size() >= sizeof addr.sun_path) {
+        std::fprintf(stderr, "anserin-core gamma: invalid socket path %s\n", path.c_str());
+        if (lfd >= 0) close(lfd);
+        wl_display_disconnect(d.display);
+        close(lockFd);
+        return 1;
+    }
     path.copy(addr.sun_path, sizeof addr.sun_path - 1);
     unlink(path.c_str());
     if (bind(lfd, reinterpret_cast<sockaddr *>(&addr), sizeof addr) < 0 || listen(lfd, 8) < 0) {
         std::fprintf(stderr, "anserin-core gamma: cannot listen on %s\n", path.c_str());
+        close(lfd);
+        wl_display_disconnect(d.display);
+        close(lockFd);
         return 1;
     }
     chmod(path.c_str(), 0600);
     if (readyFd >= 0) { (void)!write(readyFd, "1", 1); close(readyFd); }
     d.applyAll(true);
 
-    while (!d.quit) {
+    while (!d.quit && !gSigQuit) {
         while (wl_display_prepare_read(d.display) != 0) wl_display_dispatch_pending(d.display);
         wl_display_flush(d.display);
         pollfd fds[2] = { { wl_display_get_fd(d.display), POLLIN, 0 }, { lfd, POLLIN, 0 } };
@@ -369,6 +423,7 @@ int runDaemon(int readyFd)
         const int r = poll(fds, 2, anyAuto ? 20000 : -1);
         if (r > 0 && (fds[0].revents & POLLIN)) wl_display_read_events(d.display);
         else wl_display_cancel_read(d.display);
+        if (gSigQuit) break;
         if (wl_display_dispatch_pending(d.display) < 0) break;   // compositor gone
         if (r > 0 && (fds[0].revents & (POLLHUP | POLLERR))) break;
         if (r > 0 && (fds[1].revents & POLLIN)) {
@@ -397,16 +452,22 @@ int runDaemon(int readyFd)
     wl_display_disconnect(d.display);
     close(lfd);
     unlink(path.c_str());
+    close(lockFd);
     return 0;
 }
 
 // sends one command to the daemon; returns its reply, or "" when it is not running
 std::string ask(const std::vector<std::string> &args)
 {
+    const std::string path = socketPath();
     const int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     sockaddr_un addr{};
     addr.sun_family = AF_UNIX;
-    socketPath().copy(addr.sun_path, sizeof addr.sun_path - 1);
+    if (fd < 0 || path.size() >= sizeof addr.sun_path) {
+        if (fd >= 0) close(fd);
+        return {};
+    }
+    path.copy(addr.sun_path, sizeof addr.sun_path - 1);
     if (connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof addr) < 0) { close(fd); return {}; }
     std::string msg;
     for (size_t i = 0; i < args.size(); ++i) { if (i) msg += kSep; msg += args[i]; }
@@ -427,13 +488,17 @@ int startDaemon()
     int pipefd[2];
     if (pipe2(pipefd, O_CLOEXEC) < 0) return 1;
     const pid_t pid = fork();
-    if (pid < 0) return 1;
+    if (pid < 0) {
+        close(pipefd[0]);
+        close(pipefd[1]);
+        return 1;
+    }
     if (pid == 0) {
         close(pipefd[0]);
         if (fork() != 0) _exit(0);              // daemonise: the grandchild lives on, not tied to the caller
         setsid();
         const int null = open("/dev/null", O_RDWR);
-        if (null >= 0) { dup2(null, 0); dup2(null, 1); if (null > 2) close(null); }
+        if (null >= 0) { dup2(null, 0); dup2(null, 1); dup2(null, 2); if (null > 2) close(null); }
         _exit(runDaemon(pipefd[1]));
     }
     close(pipefd[1]);
@@ -441,7 +506,8 @@ int startDaemon()
     char c = 0;
     const bool ok = read(pipefd[0], &c, 1) == 1;
     close(pipefd[0]);
-    return ok ? 0 : 1;
+    if (ok) return 0;
+    return ask({"status"}).empty() ? 1 : 0;
 }
 
 } // namespace
@@ -476,7 +542,11 @@ int gammaCommand(int argc, char **argv)
         std::fprintf(stderr, "anserin-core gamma: the daemon is not running\n");
         return 1;
     }
-    if (reply.rfind("error", 0) == 0) { std::fprintf(stderr, "%s\n", reply.c_str() + 6); return 1; }
+    if (reply.rfind("error", 0) == 0) {
+        const char *msg = reply.size() > 6 ? (reply.c_str() + 6) : reply.c_str();
+        std::fprintf(stderr, "%s\n", msg);
+        return 1;
+    }
     if (reply != "ok") emit(reply);
     return 0;
 }

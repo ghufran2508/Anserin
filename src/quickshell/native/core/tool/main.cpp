@@ -25,9 +25,11 @@ int main(int argc, char **argv)
     if (cmd == "brightness") return brightnessCommand(argc - 1, argv + 1);
     if (cmd == "gamma") return gammaCommand(argc - 1, argv + 1);
     if (cmd == "reserve") return reserveCommand(argc - 1, argv + 1);
+    if (cmd == "cursor") return cursorCommand(argc - 1, argv + 1);
     if (cmd == "watch" && sub == "sysinfo") return sysinfoCommand(argc - 1, argv + 1);
     if (cmd == "watch" && sub == "locks") return locksCommand(argc - 1, argv + 1);
     if (cmd == "watch" && sub == "brightness") return brightnessCommand(argc - 1, argv + 1);
+    if (cmd == "watch" && sub == "cursor") return cursorCommand(argc - 1, argv + 1);
     if (cmd == "--version") { std::puts("anserin-core 1"); return 0; }
     std::fprintf(stderr, "anserin-core: unknown command %s\n", cmd.c_str());
     return 2;

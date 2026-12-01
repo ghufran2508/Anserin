@@ -1,0 +1,225 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../../"
+
+PanelWindow {
+    id: root
+    color: "transparent"
+
+    property string wId: Quickshell.env("QS_WIDGET_ID") || "preview"
+    property string wType: "time"
+    property string wVariant: ""
+    property string wImagePath: ""
+    property real wX: 0
+    property real wY: 0
+    property real wWidth: 250
+    property real wHeight: 120
+    property real wOpacity: 1.0
+    property real wRotation: 0
+
+    property var customProps: ({})
+
+    readonly property real auraMargin: 8
+
+    function applyCustomProps() {
+        let it = faceLoader.item;
+        if (!it || !customProps) return;
+        let ignoredProps = [
+            "objectName", "destroyed", "deleteLater", "parent", "data",
+            "resources", "children", "visible", "enabled", "x", "y", "z",
+            "width", "height", "opacity", "rotation", "scale"
+        ];
+        for (let k in customProps) {
+            if (!k || typeof k !== "string") continue;
+            if (k.endsWith("Changed") || k.startsWith("on") || typeof customProps[k] === "function" || customProps[k] === undefined) continue;
+            if (ignoredProps.includes(k)) continue;
+            try {
+                if (it[k] !== undefined && it[k] !== customProps[k]) {
+                    it[k] = customProps[k];
+                }
+            } catch (e) {}
+        }
+    }
+
+    onCustomPropsChanged: applyCustomProps()
+
+    property bool isRedacting: false
+    property bool initialized: false
+
+    property bool wantsKeyboardFocus: false
+    readonly property bool effectiveKeyboardFocus: wantsKeyboardFocus || (faceLoader.item && (faceLoader.item.wantsKeyboardFocus || faceLoader.item.keyboardFocus || faceLoader.item.isEditingUser)) || false
+
+    // The Modern frame is the screen's edge: the widget editor stops widgets at it, and one saved under the frame
+    // (from before) is shown against it straight away, without a slide.
+    readonly property real edgeInset: ScreenEdges.modern ? ScreenEdges.thickness : 0
+    function insideFrame(pos, size, span) {
+        if (edgeInset <= 0 || span <= 0) return pos;
+        return Math.max(edgeInset, Math.min(span - edgeInset - size, pos));
+    }
+    readonly property real shownX: insideFrame(animX, implicitWidth - auraMargin * 2, screen ? screen.width : 0)
+    readonly property real shownY: insideFrame(animY, implicitHeight - auraMargin * 2, screen ? screen.height : 0)
+    property real animX: wX
+    property real animY: wY
+    Behavior on animX {
+        enabled: root.initialized && !root.isRedacting
+        NumberAnimation {
+            duration: 400
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on animY {
+        enabled: root.initialized && !root.isRedacting
+        NumberAnimation {
+            duration: 400
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    property real effectiveWidth: wWidth
+    property real effectiveHeight: wHeight
+
+    onWWidthChanged: updateEffectiveSize()
+    onWHeightChanged: updateEffectiveSize()
+    onWVariantChanged: updateEffectiveSize()
+    onWTypeChanged: updateEffectiveSize()
+
+    WlrLayershell.namespace: "qs-widget-" + wType + "-" + wId
+    WlrLayershell.layer: WlrLayer.Bottom
+    // A face with a text field (GitHub's user name, the timer) keeps on-demand focus all the time: the click that
+    // opens its field must already be able to give it the keyboard (asking for focus only after that click left
+    // typing dead until a second click, and Hyprland does not grant exclusive focus on the bottom layer).
+    readonly property bool faceCanType: !!(faceLoader.item && (("wantsKeyboardFocus" in faceLoader.item) || ("isEditingUser" in faceLoader.item)))
+    WlrLayershell.keyboardFocus: (effectiveKeyboardFocus || faceCanType) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    exclusionMode: ExclusionMode.Ignore
+    focusable: effectiveKeyboardFocus || faceCanType
+
+    onEffectiveKeyboardFocusChanged: {
+        if (effectiveKeyboardFocus && typeof root.requestActivate === "function") {
+            root.requestActivate();
+        }
+    }
+
+    anchors.top: true
+    anchors.left: true
+    margins.left: shownX - root.auraMargin
+    margins.top: shownY - root.auraMargin
+
+    implicitWidth: ((Math.round(wRotation || 0) % 180 === 0) ? effectiveWidth : effectiveHeight) + (root.auraMargin * 2)
+    implicitHeight: ((Math.round(wRotation || 0) % 180 === 0) ? effectiveHeight : effectiveWidth) + (root.auraMargin * 2)
+
+    Component.onCompleted: {
+        Qt.callLater(() => {
+            root.initialized = true;
+        });
+    }
+
+    Component.onDestruction: {
+        visible = false;
+        faceLoader.active = false;
+        faceLoader.source = "";
+    }
+
+    function updateEffectiveSize() {
+        if (!faceLoader.item) {
+            root.effectiveWidth = root.wWidth;
+            root.effectiveHeight = root.wHeight;
+            return;
+        }
+        let item = faceLoader.item;
+        let c = {
+            minW: item.minWidth !== undefined ? item.minWidth : 10,
+            minH: item.minHeight !== undefined ? item.minHeight : 10,
+            maxW: item.maxWidth !== undefined ? item.maxWidth : 9999,
+            maxH: item.maxHeight !== undefined ? item.maxHeight : 9999,
+            minA: item.minAspect !== undefined ? item.minAspect : 0,
+            maxA: item.maxAspect !== undefined ? item.maxAspect : 9999
+        };
+        let w = Math.max(c.minW, Math.min(c.maxW, root.wWidth));
+        let h = Math.max(c.minH, Math.min(c.maxH, root.wHeight));
+
+        let ratio = w / h;
+        if (ratio < c.minA && c.minA > 0) {
+            let mA = c.minA;
+            let hProj = (w * mA + h) / (mA * mA + 1);
+            let hMin = Math.max(c.minH, c.minW / mA);
+            let hMax = Math.min(c.maxH, c.maxW / mA);
+            h = Math.max(hMin, Math.min(hMax, hProj));
+            w = h * mA;
+        } else if (ratio > c.maxA && c.maxA > 0) {
+            let mA = c.maxA;
+            let hProj = (w * mA + h) / (mA * mA + 1);
+            let hMin = Math.max(c.minH, c.minW / mA);
+            let hMax = Math.min(c.maxH, c.maxW / mA);
+            h = Math.max(hMin, Math.min(hMax, hProj));
+            w = h * mA;
+        }
+
+        w = Math.max(c.minW, Math.min(c.maxW, w));
+        h = Math.max(c.minH, Math.min(c.maxH, h));
+
+        root.effectiveWidth = w;
+        root.effectiveHeight = h;
+    }
+
+    Loader {
+        id: faceLoader
+        property string wImagePath: root.wImagePath
+        property string imagePath: root.wImagePath
+        property string path: root.wImagePath
+        visible: root.visible
+        source: WidgetRegistry.faceFile(root.wType, root.wVariant)
+        width: root.effectiveWidth
+        height: root.effectiveHeight
+        anchors.centerIn: parent
+        rotation: root.wRotation || 0
+        opacity: root.wOpacity
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+        Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+        onLoaded: {
+            if (item) {
+                try {
+                    if (item.widgetWindow !== undefined) {
+                        item.widgetWindow = root;
+                    }
+                    item.visible = Qt.binding(() => root.visible);
+                    if (item.variant !== undefined) item.variant = Qt.binding(() => root.wVariant);
+                    if (item.wVariant !== undefined) item.wVariant = Qt.binding(() => root.wVariant);
+                    if (item.imagePath !== undefined) {
+                        item.imagePath = Qt.binding(() => root.wImagePath);
+                    }
+                    if (item.wImagePath !== undefined) {
+                        item.wImagePath = Qt.binding(() => root.wImagePath);
+                    }
+                    if (item.path !== undefined) {
+                        item.path = Qt.binding(() => root.wImagePath);
+                    }
+                    if (item.source !== undefined && typeof item.source === "string") {
+                        item.source = Qt.binding(() => root.wImagePath);
+                    }
+                } catch (e) {}
+            }
+            root.applyCustomProps();
+            root.updateEffectiveSize();
+        }
+    }
+
+    // Allow right-clicking on a desktop widget to open the Desktop quick menu (Open Redactor, Restart desktop, Lock screen)
+    // instead of the widget's Bottom-layer PanelWindow swallowing the click. TapHandler only listens to right-click taps
+    // and never blocks left-click, drag, hover, scroll or text input on interactive faces.
+    Item {
+        anchors.fill: parent
+        z: 10
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: (eventPoint) => {
+                if (root.isRedacting) return;
+                const sx = (root.shownX - root.auraMargin) + eventPoint.position.x;
+                const sy = (root.shownY - root.auraMargin) + eventPoint.position.y;
+                DesktopMenuController.toggle(root.screen, sx, sy, "desktop");
+            }
+        }
+    }
+
+}

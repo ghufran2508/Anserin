@@ -27,7 +27,7 @@ PACKAGES=(
     pipewire wireplumber pipewire-pulse pipewire-alsa libpulse pamixer pavucontrol alsa-utils playerctl
     networkmanager iw bluez bluez-utils power-profiles-daemon brightnessctl ddcutil acpi lm_sensors
     wl-clipboard cliphist grim slurp satty wf-recorder gpu-screen-recorder wmctrl zbar
-    qt6-base qt6-wayland qt6-multimedia qt6-5compat qt6-websockets qt6-shadertools
+    qt6-base qt6-declarative qt6-wayland qt6-multimedia qt6-5compat qt6-websockets qt6-shadertools
     qt5-wayland qt5-quickcontrols qt5-quickcontrols2 qt5-graphicaleffects qt5ct qt6ct
     xdg-desktop-portal-gtk adw-gtk-theme adwaita-fonts
     python python-gobject python-psutil python-pillow python-jeepney python-websockets
@@ -38,7 +38,7 @@ PACKAGES=(
 AUR_PACKAGES=(wl-gammarelay-rs)
 # Commands checked on distros where the packages cannot be installed for you.
 COMMANDS=(Hyprland hyprctl quickshell matugen kitty jq socat python3 git grim slurp wl-copy playerctl
-          pamixer nmcli cmake c++ pkg-config magick ffmpeg)
+          pamixer nmcli cmake c++ pkg-config wayland-scanner magick ffmpeg)
 
 say()  { printf '\033[1;35m::\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }

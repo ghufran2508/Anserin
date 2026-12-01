@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 VERBOSE=0
 if [[ "${1:-}" == "--verbose" ]]; then
     VERBOSE=1

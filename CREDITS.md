@@ -69,10 +69,18 @@ The three photos in `src/assets/wallpapers/` are resized copies of:
 - `anserin-purple-lake.jpg`: [Ken Cheung](https://unsplash.com/photos/KonWFWUaAuk) on Unsplash (Unsplash License)
 - `anserin-turquoise-lake.jpg`: [Rob Shumski](https://www.pexels.com/photo/1903702/) on Pexels (Pexels License)
 
+The PowerShell login screen uses the same teal peaks photo (`config/sddm/themes/win11-powershell/assets/wallpaper.jpg`).
+
 ### Logos in the README
 
 The Codex and Claude icons come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT). They are
 trademarks of OpenAI and Anthropic, used here only to show which tools helped build Anserin.
+
+### Duck space lock screen
+
+- Earth imagery used to render the space backdrop: NASA Visible Earth [Blue Marble: Land Surface, Ocean Color, Sea Ice and Clouds](https://commons.wikimedia.org/wiki/File:Land_ocean_ice_cloud_hires.jpg) (Reto Stöckli, NASA Goddard) and NASA Earth Observatory / NOAA NGDC [Earth at Night](https://commons.wikimedia.org/wiki/File:The_earth_at_night.jpg), public domain.
+- Thunder sound effects in the intro video: [SSE Library: WEATHER](https://archive.org/details/SSE_Library_WEATHER) (USC cinema sound-effects library), CC0 1.0.
+- Title font: Fredoka (`src/assets/fonts/Fredoka-Variable.ttf`), SIL Open Font License 1.1.
 
 ## What's new in Anserin
 
@@ -85,7 +93,6 @@ Added since the fork:
 - The duck, a desktop pet.
 - The Simple lock screen.
 - Terminal looks, Scrollable Tiling and shell prompt styles.
-- The Bar editor and the Edge bar style.
 - Location from nearby Wi-Fi, a YouTube widget and a file manager choice.
 - The installer, uninstaller and `anserin -up`.
 

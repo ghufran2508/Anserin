@@ -1,0 +1,20 @@
+Widget 1.0 Widget.qml
+singleton WidgetRegistry 1.0 WidgetRegistry.qml
+SelectionOutline 1.0 SelectionOutline.qml
+
+WidgetPicker 1.0 WidgetPicker.qml
+singleton WidgetPickerState 1.0 WidgetPickerState.qml
+RedactorCategoryBar 1.0 RedactorCategoryBar.qml
+RedactorPreviewPanel 1.0 RedactorPreviewPanel.qml
+RedactorSnapOverlay 1.0 RedactorSnapOverlay.qml
+RedactorResizeHandles 1.0 RedactorResizeHandles.qml
+RedactorWidgetTools 1.0 RedactorWidgetTools.qml
+RedactorWidgetItem 1.0 RedactorWidgetItem.qml
+
+WidgetToolbarButton 1.0 WidgetToolbarButton.qml
+WidgetLyricsLinesControl 1.0 WidgetLyricsLinesControl.qml
+WidgetTextContentControl 1.0 WidgetTextContentControl.qml
+WidgetTextFontControl 1.0 WidgetTextFontControl.qml
+WidgetUsageStyleControl 1.0 WidgetUsageStyleControl.qml
+WidgetUsageThicknessControl 1.0 WidgetUsageThicknessControl.qml
+WidgetLyricsAlignControl 1.0 WidgetLyricsAlignControl.qml

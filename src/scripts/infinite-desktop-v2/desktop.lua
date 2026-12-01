@@ -116,7 +116,7 @@ return function(options)
     end
     local function eligible(window)
         return window and window.mapped and not window.hidden and not window.pinned
-            and window.fullscreen == 0 and window.workspace and window.workspace.id > 0 and window.monitor
+            and window.fullscreen == 0 and window.workspace and type(window.workspace.id) == "number" and window.workspace.id > 0 and window.monitor
             and window.size.x > 0 and window.size.y > 0
     end
     local function windows(group, managed)
@@ -638,7 +638,7 @@ return function(options)
         end
     end
     hl.on("window.open", function(window)
-        if not window or not window.monitor or not window.workspace
+        if not window or not window.monitor or not window.workspace or type(window.workspace.id) ~= "number" or window.workspace.id <= 0
             or not groups[group_key(window.monitor.id, window.workspace.id)] then return end
         if eligible(window) then adopt(window)
         else
@@ -649,7 +649,7 @@ return function(options)
     end)
     local pending = {}
     hl.on("window.close", function(window)
-        if not window or not window.monitor or not window.workspace then return end
+        if not window or not window.monitor or not window.workspace or type(window.workspace.id) ~= "number" or window.workspace.id <= 0 then return end
         local key = group_key(window.monitor.id, window.workspace.id)
         if groups[key] and originals[window.stable_id] then pending[key] = true; if timer then timer:set_timeout(16) end end
     end)
