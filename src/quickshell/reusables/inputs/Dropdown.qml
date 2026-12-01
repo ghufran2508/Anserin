@@ -21,6 +21,8 @@ Item {
 
     property bool fuzzySearch: true
     property bool isPathSelector: false
+    property bool searchOnOpen: false
+    property string searchPlaceholderText: ""
 
     property color accentColor: "#89b4fa"
     property color baseColor: "#313244"
@@ -174,6 +176,11 @@ Item {
 
     function closePopup() {
         popup.close();
+    }
+
+    function cancelSearch() {
+        popup.close();
+        stopEditing();
     }
 
     function openPopup() {
@@ -366,7 +373,7 @@ Item {
 
                     Text {
                         id: placeholderLabel
-                        text: root.placeholderText
+                        text: root.searchPlaceholderText !== "" ? root.searchPlaceholderText : root.placeholderText
                         font.family: root.fontFamily
                         font.pixelSize: root.fontPixelSize
                         color: root.subTextColor
@@ -656,15 +663,16 @@ Item {
 
                 if (root.isOpen) {
                     popup.close();
-                } else {
-                    if (root.filteredOptions.length > 0) {
-                        popup.open();
-                    }
+                } else if (root.searchOnOpen && root.filteredOptions.length > 0) {
+                    root.startEditing();
+                } else if (root.filteredOptions.length > 0) {
+                    popup.open();
                 }
             }
 
             onDoubleClicked: {
                 if (!root.enabled) return;
+                if (root.searchOnOpen) return;
                 btnPopAnim.start();
                 root.flashOpacity = 0.2;
                 btnFlashAnim.start();
