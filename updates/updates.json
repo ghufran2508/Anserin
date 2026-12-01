@@ -1,6 +1,31 @@
 {
   "versions": [
     {
+      "version": "0.2.4",
+      "date": "2026-12-01",
+      "posts": [
+        {
+          "id": "currency-search",
+          "tag": "improved",
+          "title": "Search any currency",
+          "image": "docs/updates/0.2.4-currency-search.jpg",
+          "details": "Before: the From and To dropdowns listed around 300 currencies in one long scroll, and the line under the result showed the day the rates were downloaded, so old rates looked fresh.\n\nNow: click a dropdown and type. usd, dollar or yen all work, because it matches the code and the full name, and Enter takes the first match. Every other dropdown (Length, Mass, Temperature) still opens the plain list. The status line also tells the truth: it shows the date the rates belong to next to the time you last checked them, like Rates of 29 Nov - checked 30 Nov, 15:20. Caches from older versions keep working and show the checked time alone.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "no extra",
+            "disk": "3 KB"
+          }
+        },
+        {
+          "id": "opencode-joins",
+          "tag": "special",
+          "title": "OpenCode joined the project!",
+          "image": "docs/updates/0.2.4-opencode-ducks.jpg",
+          "details": "Claude and Antigravity are on a 4-day break, so OpenCode took their seat for a while and kept Anserin moving.\n\nIt set up a small team of coding agents inside the repo that plan a change, hunt for bugs, fix them and review the result. Then it rebuilt a community pull request from scratch on our own files: the currency picker in Calculator now searches while you type, and the converter shows the date the rates belong to.\n\nSo if you see three ducks in a Hawaiian shirt, one of them is the new one with the staff badge."
+        }
+      ]
+    },
+    {
       "version": "0.2.3",
       "date": "2026-11-28",
       "posts": [
@@ -90,8 +115,14 @@
           "title": "Smart Home Control Center & faster pages",
           "image": "docs/updates/0.2.0-control-after.jpg",
           "images": [
-            { "label": "Before", "src": "docs/updates/0.2.0-control-before.jpg" },
-            { "label": "After",  "src": "docs/updates/0.2.0-control-after.jpg" }
+            {
+              "label": "Before",
+              "src": "docs/updates/0.2.0-control-before.jpg"
+            },
+            {
+              "label": "After",
+              "src": "docs/updates/0.2.0-control-after.jpg"
+            }
           ],
           "details": "Before: Control Center used the board of small tiles and built all Settings pages at once (~616 ms pause on open).\n\nNow: Control has a new Smart Home card layout with spring switches, sliders, smooth mouse-wheel and touchpad scrolling, and 14 per-page async loaders (opening ~3–6x faster, ~100–180 ms). Overview gets three expressive Wave Dials (brightness, volume, mic) and icon-only quick actions with water-wave fills while keeping the sleeping duck notification nest.",
           "resources": {
@@ -177,8 +208,14 @@
           "title": "Unified bouncy Open Redactor & Custom Lock Screen",
           "image": "docs/updates/0.2.0-redactors-after.jpg",
           "images": [
-            { "label": "Before", "src": "docs/updates/0.2.0-redactors-before.jpg" },
-            { "label": "After",  "src": "docs/updates/0.2.0-redactors-after.jpg" }
+            {
+              "label": "Before",
+              "src": "docs/updates/0.2.0-redactors-before.jpg"
+            },
+            {
+              "label": "After",
+              "src": "docs/updates/0.2.0-redactors-after.jpg"
+            }
           ],
           "details": "Before: Open Redactor kept an empty left panel before picking a widget, clicking a style replaced instead of adding duplicates, and Custom Lock Screen still used the old horizontal strip with floating tools.\n\nNow: Both editors share one clean layout. The left preview panel stays hidden until you pick a widget from the bottom bar, then springs out smoothly at 60 fps. Every click on a style card immediately adds a new widget (duplicates allowed with automatic offset), and the top toolbar stays clean above the canvas.",
           "resources": {
@@ -204,8 +241,14 @@
           "title": "Refreshed Anserin logo & balanced Soft Smart Home SFX",
           "image": "docs/updates/0.2.0-logo-after.jpg",
           "images": [
-            { "label": "Before", "src": "docs/updates/0.2.0-logo-before.jpg" },
-            { "label": "After",  "src": "docs/updates/0.2.0-logo-after.jpg" }
+            {
+              "label": "Before",
+              "src": "docs/updates/0.2.0-logo-before.jpg"
+            },
+            {
+              "label": "After",
+              "src": "docs/updates/0.2.0-logo-after.jpg"
+            }
           ],
           "details": "Before: UI sound effects were quiet and uneven across controls.\n\nNow: Refreshed Anserin logo and expressive spring primitives, with normalized Soft Smart Home UI and stereo harp EQ sound effects played cleanly through anserin-core.",
           "resources": {
