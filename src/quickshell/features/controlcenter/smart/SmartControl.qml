@@ -31,7 +31,6 @@ Item {
     }
     readonly property string repoUrl: "file://" + (Quickshell.env("ANSERIN_DIR") || "").replace(/\/src\/?$/, "")
     readonly property string profileName: SystemInfo.username || ""
-    readonly property bool orbitLayout: Config.getSetting("theme.generalLayout", "original") === "orbit"
 
     // ---------- sounds through Anserin's native Sounds engine ----------
     readonly property QtObject sfx: QtObject {
@@ -55,21 +54,19 @@ Item {
         id: t.id, name: t.name, icon: t.icon, iconOffsetX: t.iconOffsetX || 0,
         subtabs: (t.subtabs || []).map(st => ({
             id: st.id,
-            name: st.id === "ThemeGeneral" ? (win.orbitLayout ? "Orbit" : "General") : st.name,
+            name: st.name,
             icon: st.icon
         }))
     }))
     property int catIdx: 0
     property int subIdx: 0
     property int pageDir: 1
-    property bool orbitInGeneral: false
     property bool shortcutListening: false
 
     readonly property var curCat: categories[Math.max(0, Math.min(catIdx, categories.length - 1))]
     readonly property string activePageId: (curCat.subtabs && curCat.subtabs.length > 0)
         ? curCat.subtabs[Math.max(0, Math.min(subIdx, curCat.subtabs.length - 1))].id
         : curCat.id
-    readonly property bool showingRealOrbit: win.active && win.activePageId === "ThemeGeneral" && win.orbitLayout && !win.orbitInGeneral
 
     property int _modalsOpen: 0
     function modalOpened() {
@@ -106,14 +103,11 @@ Item {
         property int currentSubTab: win.subIdx
         property int expandedTab: -1
         property var themeGeneralPage: null
-        property bool orbitRequested: false
-        readonly property bool orbitTheme: false
         property string highlightedSettingId: ""
         property int highlightToken: 0
         property int activationCounter: 0
         function s(v) { return Scaler.s(v); }
         function gotoTab(name, subName) { win.gotoById(name); }
-        function openGeneral() { win.pageDir = 1; win.orbitInGeneral = true; win.sfx.playSwitch(); }
         function closePopup() { win.closeRequested(); }
     }
 
@@ -128,7 +122,7 @@ Item {
     function gotoKey(k) {
         let want = String(k || "").toLowerCase().replace(/^guide\.tabs\./, "");
         if (want === "") return;
-        const aliases = { notifications: "alerts", osd: "alerts", lockscreen: "theme_lockscreen", dock: "apps", launcher: "apps", presets: "display_presets" };
+        const aliases = { notifications: "alerts", osd: "alerts", lockscreen: "theme_lockscreen", dock: "apps", launcher: "apps", presets: "display_presets", orbit: "themegeneral" };
         if (aliases[want]) want = aliases[want];
         const tabs = GuideTabs.tabs;
         const same = (t) => String(t.id).toLowerCase() === want || String(t.key).toLowerCase() === want;
@@ -143,7 +137,7 @@ Item {
     function openPage(c, s) {
         if (c === catIdx && s === subIdx) return;
         pageDir = (c === catIdx ? s > subIdx : c > catIdx) ? 1 : -1;
-        catIdx = c; subIdx = s; orbitInGeneral = false;
+        catIdx = c; subIdx = s;
         pageFlick.jumpTop();
         pageSlideSp.snapAndGo(24 * pageDir, 0.0);
         pageOpSp.snapAndGo(0.0, 1.0);
@@ -156,28 +150,16 @@ Item {
         else win.sfx.playTick();
         win.catIdx = idx;
         win.subIdx = 0;
-        win.orbitInGeneral = false;
         pageFlick.jumpTop();
         pageSlideSp.snapAndGo(26 * win.pageDir, 0.0);
         pageOpSp.snapAndGo(0.0, 1.0);
     }
 
     function selectSub(idx) {
-        if (idx === win.subIdx) {
-            if (win.orbitLayout && idx === 0 && win.orbitInGeneral) {
-                win.pageDir = -1;
-                win.orbitInGeneral = false;
-                win.sfx.playSwitch();
-                pageFlick.jumpTop();
-                pageSlideSp.snapAndGo(-20, 0.0);
-                pageOpSp.snapAndGo(0.0, 1.0);
-            }
-            return;
-        }
+        if (idx === win.subIdx) return;
         win.pageDir = idx > win.subIdx ? 1 : -1;
         win.sfx.playSwitch();
         win.subIdx = idx;
-        win.orbitInGeneral = false;
         pageFlick.jumpTop();
         pageSlideSp.snapAndGo(20 * win.pageDir, 0.0);
         pageOpSp.snapAndGo(0.0, 1.0);
@@ -234,46 +216,9 @@ Item {
         onSubPicked: (i) => win.selectSub(i)
     }
 
-    // ---- 2A. Real Orbit Hub (loaded directly when Theme layout === Orbit) ----
-    Item {
-        id: orbitHost
-        visible: win.showingRealOrbit
-        anchors.top: catBar.bottom; anchors.topMargin: 8
-        anchors.left: parent.left; anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: 10; anchors.rightMargin: 10; anchors.bottomMargin: 10
-        clip: true
-        opacity: Math.max(0, Math.min(1, pageOpSp.value))
-        transform: Translate { x: pageSlideSp.value }
-
-        function syncOrbit() {
-            if (!win.showingRealOrbit) {
-                orbitLoader.source = "";
-                return;
-            }
-            orbitLoader.setSource(Qt.resolvedUrl("../../guide/theme/ThemeTab.qml"), {
-                rootObj: win.shim,
-                tabIndex: win.catIdx,
-                subTabIndex: 0
-            });
-        }
-        Connections {
-            target: win
-            function onShowingRealOrbitChanged() { orbitHost.syncOrbit(); }
-        }
-        Component.onCompleted: syncOrbit()
-
-        Loader {
-            id: orbitLoader
-            anchors.fill: parent
-            asynchronous: true
-        }
-    }
-
-    // ---- 2B. Scrollable page body (lazy-loads ONLY the active page) ----
+    // ---- 2. Scrollable page body (lazy-loads ONLY the active page) ----
     BouncyFlickable {
         id: pageFlick
-        visible: !win.showingRealOrbit
         anchors.top: catBar.bottom; anchors.topMargin: 10
         anchors.left: parent.left; anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -284,7 +229,7 @@ Item {
         SmartPages {
             id: pagesHost
             app: win
-            active: win.active && !win.showingRealOrbit
+            active: win.active
             pageId: win.activePageId
             width: pageFlick.width
             opacity: Math.max(0, Math.min(1, pageOpSp.value))

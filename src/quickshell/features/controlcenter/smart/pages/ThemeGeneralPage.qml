@@ -7,7 +7,6 @@ import "../../../guide/theme"
 import "../../../../ui"
 
 // 4A. THEME -> GENERAL (List view with real ThemeLogic, ThemePresetGrid, FontPicker, ThemeEditor)
-// Note: When Theme layout === Orbit and not inside General, SmartControl hosts the real Orbit (ThemeTab.qml) directly.
 Column {
     id: page
     property var app: null
@@ -74,15 +73,6 @@ Column {
     }
     property string themeSearch: ""
     onThemeSearchChanged: tl.themeSearchText = themeSearch
-
-    // Back pill when navigated into General from the real Orbit Hub
-    Rectangle {
-        visible: page.app.orbitLayout && page.app.orbitInGeneral
-        height: 30; width: 84; radius: 15; color: page.app.cTile
-        border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.36)
-        Text { anchors.centerIn: parent; text: "← Orbit"; font.family: page.app.uiFont; font.pixelSize: 11; font.bold: true; color: page.app.cAccent }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.app.orbitInGeneral = false; page.app.sfx.playSwitch(); } }
-    }
 
     SCard {
         app: page.app

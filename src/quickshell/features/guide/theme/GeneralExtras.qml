@@ -23,7 +23,7 @@ Item {
             objectName: "theme-mode-row"
             rootObj: root.rootObj
             title: "Color mode"
-            description: Real.Matugen.matugenActive ? "Light or dark colours from the wallpaper" : "Set by the chosen colour theme · pick Matugen to switch"
+            description: Real.Matugen.matugenActive ? "Light or dark colours from the wallpaper" : "Set by the chosen colour theme. Pick Matugen to switch."
             icon: "󰔎"
 
             Controls.Switch {
@@ -76,7 +76,7 @@ Item {
             objectName: "theme-apps-row"
             rootObj: root.rootObj
             title: "Apps"
-            description: Real.AppTheming.error || (Real.AppTheming.busy ? "Applying theme…" : Real.AppTheming.enabledIds.length > 0 ? "Follow Anserin colors · reopen an app to refresh · turning one off restores its config" : "Pick apps to follow Anserin colors; their original settings are kept")
+            description: Real.AppTheming.error || (Real.AppTheming.busy ? "Applying theme…" : Real.AppTheming.enabledIds.length > 0 ? "Follow Anserin colors, reopen an app to refresh, turning one off restores its config" : "Pick apps to follow Anserin colors; their original settings are kept")
             icon: "󰀻"
 
             bottomContent: Flow {

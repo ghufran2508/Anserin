@@ -4,20 +4,12 @@ import ".."
 import "../../../../"
 import "../../../guide/theme"
 
-// 4C. THEME -> STYLE (real ThemeLayoutPreview, WallpaperLayoutCards, TransitionPreview + Replay button & Duration wave)
+// 4C. THEME -> STYLE (WallpaperLayoutCards + TransitionPreview with Replay button & Duration wave)
 Column {
     id: page
     property var app: null
     spacing: 11
 
-    readonly property var ts: Config.getSetting("theme", {})
-    readonly property int pageLayoutIdx: ts.generalLayout === "orbit" ? 1 : 0
-    readonly property var orbitImageStyles: ["rectangle", "circle", "bordered"]
-    readonly property int orbitImgIdx: Math.max(0, orbitImageStyles.indexOf(ts.orbitImageStyle))
-    readonly property int orbitRingColorIdx: ts.orbitBorderColor === "white" ? 0 : 1
-    readonly property int orbitLinkIdx: ts.orbitConnectionStyle === "wifi" ? 1 : 0
-    readonly property int orbitBgIdx: ts.orbitBackground === "transparent" ? 1 : 0
-    readonly property int orbitRingsIdx: ts.orbitRingStyle === "wifi" ? 1 : 0
     readonly property int wpLayoutIdx: Config.getSetting("theme.wallpaperStyle", "original") === "grid" ? 1 : 0
 
     readonly property var transition: Wallpaper.transitionSettings()
@@ -51,41 +43,6 @@ Column {
 
     SCard {
         app: page.app
-        title: "Page layout"; icon: "󰏘"; statusText: page.pageLayoutIdx === 1 ? "ORBIT" : "LIST"
-        BoardStyles {
-            width: parent.width
-            model: [{ key: "original", name: "List" }, { key: "orbit", name: "Orbit" }]
-            current: page.pageLayoutIdx === 1 ? "orbit" : "original"
-            ratio: 560 / 880
-            accent: page.app.cAccent
-            preview: Component {
-                ThemeLayoutPreview {
-                    appearance: parent.styleKey
-                    imageStyle: page.orbitImageStyles[page.orbitImgIdx]
-                    borderStyle: page.orbitRingColorIdx === 0 ? "white" : "theme"
-                    connectionStyle: page.orbitLinkIdx === 1 ? "wifi" : "link"
-                    ringStyle: page.orbitRingsIdx === 1 ? "wifi" : "original"
-                }
-            }
-            onPicked: (key) => { Config.setSetting("theme.generalLayout", key); page.app.orbitInGeneral = false; page.app.sfx.playSwitch(); }
-        }
-    }
-
-    SCard {
-        app: page.app
-        visible: page.pageLayoutIdx === 1
-        title: "Orbit"; icon: "󰖩"
-        SChoice { app: page.app; width: parent.width; icon: "󰸉"; title: "Center image"; options: ["Square", "Round", "Round + ring"]; currentIndex: page.orbitImgIdx; onPicked: (i) => { Config.setSetting("theme.orbitImageStyle", page.orbitImageStyles[i]); page.app.sfx.playSwitch(); } }
-        TileGrid {
-            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰏘"; title: "Ring color"; options: ["White", "Theme"]; currentIndex: page.orbitRingColorIdx; onPicked: (i) => { Config.setSetting("theme.orbitBorderColor", i === 0 ? "white" : "theme"); page.app.sfx.playSwitch(); } }
-            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Links"; options: ["Flow", "Lightning"]; currentIndex: page.orbitLinkIdx; onPicked: (i) => { Config.setSetting("theme.orbitConnectionStyle", i === 1 ? "wifi" : "link"); page.app.sfx.playSwitch(); } }
-            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Background"; options: ["Panel", "Transparent"]; currentIndex: page.orbitBgIdx; onPicked: (i) => { Config.setSetting("theme.orbitBackground", i === 1 ? "transparent" : "wifi"); page.app.sfx.playSwitch(); } }
-            SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰖩"; title: "Rings"; options: ["Pulse", "Lightning"]; currentIndex: page.orbitRingsIdx; onPicked: (i) => { Config.setSetting("theme.orbitRingStyle", i === 1 ? "wifi" : "original"); page.app.sfx.playSwitch(); } }
-        }
-    }
-
-    SCard {
-        app: page.app
         title: "Wallpaper"; icon: "󰸉"; statusText: page.wpLayoutIdx === 0 ? "CAROUSEL" : "GRID"
         WallpaperLayoutCards { width: parent.width; rootObj: page.app.shim }
     }
@@ -98,7 +55,6 @@ Column {
             radius: Math.min(ThemeBackend.borderRadius, 14); color: ThemeBackend.mantle; clip: true
             border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.22)
             TransitionPreview { id: transitionPreview; anchors.fill: parent; rootObj: page.app.shim }
-            // Replay pill in bottom-right corner inside the preview box
             Rectangle {
                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 10
                 height: 28; width: repRow.implicitWidth + 20; radius: 14

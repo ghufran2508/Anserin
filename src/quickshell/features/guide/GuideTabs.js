@@ -17,9 +17,9 @@ var tabs = [
                 { id: "DisplayPresets", key: "display_presets", name: "Presets", icon: "󰆓", file: "" }
             ]
         },
-        { id: "Theme", key: "theme", name: "Theme", icon: "󰏘", file: "theme/ThemeTab.qml", iconOffsetX: 0,
+        { id: "Theme", key: "theme", name: "Theme", icon: "󰏘", file: "", iconOffsetX: 0,
             subtabs: [
-                { id: "ThemeGeneral", key: "orbit", name: "Orbit", icon: "󰏘", file: "theme/ThemeTab.qml" },
+                { id: "ThemeGeneral", key: "theme_general", name: "General", icon: "󰏘", file: "" },
                 { id: "ThemePet", key: "pet", name: "Pet", icon: "\u{F03E9}", file: "" },
                 { id: "ThemeStyle", key: "style", name: "Style", icon: "󰏘", file: "" },
                 { id: "ThemeLockscreen", key: "theme_lockscreen", name: "Lock screen", icon: "󰌾", file: "" }

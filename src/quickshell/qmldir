@@ -3,9 +3,6 @@ Dim 1.0 core/Dim.qml
 LazyOverlay 1.0 core/LazyOverlay.qml
 Main 1.0 Main.qml
 RecordTonearm 1.0 features/media/RecordTonearm.qml
-ThemeLayoutPreview 1.0 features/guide/theme/ThemeLayoutPreview.qml
-OrbitSignals 1.0 features/guide/theme/OrbitSignals.qml
-OrbitBackdrop 1.0 features/guide/theme/OrbitBackdrop.qml
 WallpaperGrid 1.0 features/wallpaper/WallpaperGrid.qml
 
 ScreenBorder 1.0 core/ScreenBorder.qml
