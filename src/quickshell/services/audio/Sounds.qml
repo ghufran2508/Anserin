@@ -101,32 +101,40 @@ Item {
         }
     }
 
-    function playUntilStopped(filenameOrPath, volume, loop, overrideSfxBlock) {
-        if ((root.isMuted || root.masterVolume <= 0.0) && overrideSfxBlock !== true) return -1;
-        let vol = Math.max(0.0, Math.min(2.0, volume === undefined ? 1.0 : volume));
-        let finalVol = Math.min(2.0, (overrideSfxBlock === true ? vol : (vol * root.masterVolume)) * root.sfxBoost);
-        let doLoop = loop === true;
-        let cleanPath = (filenameOrPath.startsWith("/") || filenameOrPath.startsWith("file://")) ?
-            (filenameOrPath.startsWith("file://") ? filenameOrPath.substring(7) : filenameOrPath) :
-            (root.soundsDir + filenameOrPath);
-        let volFlag = "--volume=" + finalVol;
+    function _resolvePath(filenameOrPath) {
+        if (!filenameOrPath || filenameOrPath.trim() === "") return "";
+        if (filenameOrPath.startsWith("file://")) return filenameOrPath.substring(7);
+        return filenameOrPath.startsWith("/") ? filenameOrPath : (root.soundsDir + filenameOrPath);
+    }
 
+    function preload(filenameOrPath) {
+        let cleanPath = root._resolvePath(filenameOrPath);
+        if (!cleanPath) return;
+        if (root.core && typeof root.core.preload === "function") root.core.preload(cleanPath);
+    }
+
+    function _playManaged(cleanPath, vol, doLoop, fallbackVol) {
+        if (!cleanPath) return -1;
         let id = root.nextHandleId++;
         if (root.core) {
-            const h = root.core.play(cleanPath, finalVol, 0, doLoop);
+            const h = root.core.play(cleanPath, vol, 0, doLoop);
             if (h < 0) return -1;
             root.activeHandles[id] = { coreHandle: h };
             return id;
         }
+        let pwVol = fallbackVol !== undefined ? fallbackVol : vol;
+        if (pwVol <= 0.0) return -1;
+        let volFlag = "--volume=" + pwVol;
+        let escaped = cleanPath.replace(/'/g, "'\\''");
         let sfxProps = "-P '{\"application.id\":\"anserin-sfx\",\"application.name\":\"anserin-sfx\",\"media.role\":\"event\"}' ";
 
         let script;
         if (doLoop) {
             script =
                 "source '" + Caching.anserinDir + "/scripts/caching.sh'; PID_FILE=\"$QS_RUN_DIR/sound-$$.pid\"; trap 'mo_stop_tree \"$PID_FILE\"; exit' TERM; " +
-                "while :; do pw-play " + sfxProps + volFlag + " '" + cleanPath + "' & CPID=$!; mo_pid_write \"$PID_FILE\" $CPID; wait $CPID; done";
+                "while :; do pw-play " + sfxProps + volFlag + " '" + escaped + "' & CPID=$!; mo_pid_write \"$PID_FILE\" $CPID; wait $CPID; done";
         } else {
-            script = "exec pw-play " + sfxProps + volFlag + " '" + cleanPath + "'";
+            script = "exec pw-play " + sfxProps + volFlag + " '" + escaped + "'";
         }
 
         let proc = stoppableProcess.createObject(root, {
@@ -142,6 +150,29 @@ Item {
 
         root.activeHandles[id] = proc;
         return id;
+    }
+
+    function playUntilStopped(filenameOrPath, volume, loop, overrideSfxBlock) {
+        if ((root.isMuted || root.masterVolume <= 0.0) && overrideSfxBlock !== true) return -1;
+        let vol = Math.max(0.0, Math.min(2.0, volume === undefined ? 1.0 : volume));
+        let finalVol = Math.min(2.0, (overrideSfxBlock === true ? vol : (vol * root.masterVolume)) * root.sfxBoost);
+        return root._playManaged(root._resolvePath(filenameOrPath), finalVol, loop === true);
+    }
+
+    // Plays a sound at exact raw volume (0..2) without general.muteSfx or sfxBoost, for dedicated media scenes.
+    function playRaw(filenameOrPath, volume, loop, fallbackVolume) {
+        let vol = Math.max(0.0, Math.min(2.0, volume === undefined ? 1.0 : volume));
+        let fbVol = fallbackVolume === undefined ? undefined : Math.max(0.0, Math.min(2.0, fallbackVolume));
+        return root._playManaged(root._resolvePath(filenameOrPath), vol, loop === true, fbVol);
+    }
+
+    function setHandleVolume(handleId, volume) {
+        let entry = root.activeHandles[handleId];
+        if (!entry || entry.coreHandle === undefined) return;
+        if (root.core && typeof root.core.setVolume === "function") {
+            let vol = Math.max(0.0, Math.min(2.0, volume === undefined ? 1.0 : volume));
+            root.core.setVolume(entry.coreHandle, vol);
+        }
     }
 
     function stopSfx(handleId) {

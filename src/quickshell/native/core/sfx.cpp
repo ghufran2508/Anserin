@@ -129,6 +129,7 @@ struct SfxVoice {
     int id = 0;
     std::shared_ptr<SfxClip> clip;
     float volume = 1.0f;
+    float targetVolume = 1.0f;
     bool loop = false;
     long long endFrame = 0;
     long long pos = 0;
@@ -157,6 +158,7 @@ static void onProcess(void *data)
     if (b->requested) frames = std::min<uint32_t>(frames, uint32_t(b->requested));
     std::fill(dst, dst + size_t(frames) * 2, 0.0f);
 
+    constexpr float kVolStep = 1.0f / (0.010f * kRate);
     std::vector<int> ended;
     for (SfxVoice &v : m->voices) {
         uint32_t w = 0;
@@ -170,7 +172,20 @@ static void onProcess(void *data)
             const uint32_t n = uint32_t(std::min<long long>(frames - w, v.endFrame - v.pos));
             const float *src = v.clip->samples.data() + size_t(v.pos) * 2;
             float *out = dst + size_t(w) * 2;
-            for (uint32_t i = 0; i < n * 2; ++i) out[i] += src[i] * v.volume;
+            if (v.volume == v.targetVolume) {
+                const float vol = v.volume;
+                if (vol > 0.0f) {
+                    for (uint32_t i = 0; i < n * 2; ++i) out[i] += src[i] * vol;
+                }
+            } else {
+                for (uint32_t f = 0; f < n; ++f) {
+                    const float diff = v.targetVolume - v.volume;
+                    if (std::abs(diff) <= kVolStep) v.volume = v.targetVolume;
+                    else v.volume += diff > 0.0f ? kVolStep : -kVolStep;
+                    out[f * 2] += src[f * 2] * v.volume;
+                    out[f * 2 + 1] += src[f * 2 + 1] * v.volume;
+                }
+            }
             v.pos += n;
             w += n;
         }
@@ -263,7 +278,14 @@ SfxEngine::~SfxEngine()
 
 bool SfxEngine::openPipeWire()
 {
-    if (m_mixer) return true;
+    if (m_mixer) {
+        pw_thread_loop_lock(m_loop);
+        const pw_stream_state st = pw_stream_get_state(m_mixer->stream, nullptr);
+        pw_thread_loop_unlock(m_loop);
+        if (st != PW_STREAM_STATE_ERROR) return true;
+        m_playing.clear();
+        closePipeWire();
+    }
     m_loop = pw_thread_loop_new("anserin-sfx", nullptr);
     if (!m_loop) return false;
     m_context = pw_context_new(pw_thread_loop_get_loop(m_loop), nullptr, 0);
@@ -413,6 +435,7 @@ bool SfxEngine::startVoice(int id, std::shared_ptr<SfxClip> clip, float volume, 
     v.id = id;
     v.clip = std::move(clip);
     v.volume = volume;
+    v.targetVolume = volume;
     v.loop = loop;
     v.endFrame = v.clip->frames;
     if (maxSeconds > 0) v.endFrame = std::min<long long>(v.endFrame, (long long)(maxSeconds * kRate));
@@ -435,6 +458,26 @@ void SfxEngine::voicesEnded(const std::vector<int> &ids)
 {
     for (int id : ids) if (m_playing.remove(id)) emit finished(id);
     if (m_playing.isEmpty()) { m_pause->start(); emit activeChanged(); }
+}
+
+void SfxEngine::setVolume(int id, double volume)
+{
+    const float vol = float(std::clamp(volume, 0.0, 2.0));
+    if (m_pendingIds.contains(id)) {
+        for (auto it = m_waiting.begin(); it != m_waiting.end(); ++it) {
+            if (it.value().id == id) {
+                it.value().volume = vol;
+                return;
+            }
+        }
+        return;
+    }
+    if (!m_playing.contains(id) || !m_mixer) return;
+    pw_thread_loop_lock(m_loop);
+    for (SfxVoice &v : m_mixer->voices) {
+        if (v.id == id) { v.targetVolume = vol; break; }
+    }
+    pw_thread_loop_unlock(m_loop);
 }
 
 void SfxEngine::stop(int id)
