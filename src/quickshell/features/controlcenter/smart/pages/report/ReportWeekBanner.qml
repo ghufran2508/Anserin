@@ -76,7 +76,7 @@ Rectangle {
                     visible: banner.dateRange !== "" || banner.gradeText !== ""
                     width: parent.width
                     elide: Text.ElideRight
-                    text: banner.dateRange + (banner.dateRange !== "" && banner.gradeText !== "" ? ("  ·  " + banner.gradeText) : banner.gradeText)
+                    text: banner.dateRange + (banner.dateRange !== "" && banner.gradeText !== "" ? (", " + banner.gradeText) : banner.gradeText)
                     font.family: banner.app ? banner.app.uiFont : "Noto Sans"
                     font.pixelSize: 10
                     color: banner.app ? banner.app.cSub : "#8f98a6"

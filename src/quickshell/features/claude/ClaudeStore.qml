@@ -201,7 +201,7 @@ Item {
                 if (f.lines.length) f.lines.push({ num: "", kind: "ctx", code: "···" });
                 f.lines = f.lines.concat(ev.lines || []);
                 if (f.lines.length > 1200) f.lines = f.lines.slice(f.lines.length - 1200);
-                f.summary = "+" + f.adds + " / -" + f.dels + "  ·  " + f.edits + (f.edits === 1 ? " edit" : " edits");
+                f.summary = "+" + f.adds + " / -" + f.dels + ", " + f.edits + (f.edits === 1 ? " edit" : " edits");
                 // newest first
                 order.splice(order.indexOf(ev.path), 1); order.unshift(ev.path);
                 break;

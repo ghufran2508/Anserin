@@ -289,7 +289,7 @@ QtObject {
             additionalSettings: registry.usageCircleSettings
         },
         "telemetry": {
-            name: "System Telemetry",
+            name: "CPU & RAM",
             icon: String.fromCodePoint(0xF035B),
             iconOffsetX: 0,
             defaultWidth: 260,
@@ -330,7 +330,7 @@ QtObject {
             defaultHeight: 310,
             defaultVariant: "default",
             variants: {
-                "default": { file: "faces/timer/TimerFace.qml", icon: "1", label: "Timer · Stopwatch · Pomodoro" }
+                "default": { file: "faces/timer/TimerFace.qml", icon: "1", label: "Timer, Stopwatch, Pomodoro" }
             }
         },
         "text": {

@@ -76,7 +76,7 @@ Item {
             property real startWidgetX
             property real startWidgetY
 
-            // Tactile ws5 spring corner dot handle (visible on the 4 corners when selected)
+            // a round handle on each corner of the picked widget, springing in
             Rectangle {
                 visible: resizeMa.corner && handlesRoot.activeSelected
                 anchors.centerIn: parent

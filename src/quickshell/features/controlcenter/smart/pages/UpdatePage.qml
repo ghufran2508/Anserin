@@ -140,14 +140,14 @@ Column {
                             Text {
                                 text: page.downloadDone && !page.updating
                                     ? "Download complete"
-                                    : (page.hasUpdate ? ("Update available · v" + page.latestVer) : ("Up to date · Anserin v" + page.installedVer))
+                                    : (page.hasUpdate ? ("Update available: v" + page.latestVer) : ("Up to date (Anserin v" + page.installedVer + ")"))
                                 font.family: page.app.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold
                                 color: (page.downloadDone && !page.updating) ? "#4ade80" : page.app.cText
                             }
                             Text {
                                 text: page.downloadDone && !page.updating
                                     ? ("Anserin v" + page.installedVer + " is ready")
-                                    : ("Installed: v" + page.installedVer + (page.hasUpdate ? (" · Latest: v" + page.latestVer) : " · Ready"))
+                                    : ("Installed: v" + page.installedVer + (page.hasUpdate ? (", latest: v" + page.latestVer) : ", ready"))
                                 font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub
                             }
                         }
@@ -190,7 +190,7 @@ Column {
             app: page.app
             visible: page.lastRel !== null
             title: "Last release"; icon: "󰓎"
-            statusText: page.lastRel ? ("v" + page.lastRel.version + " · " + page.formatDate(page.lastRel.date)) : ""
+            statusText: page.lastRel ? ("v" + page.lastRel.version + ", " + page.formatDate(page.lastRel.date)) : ""
             Repeater {
                 model: page.lastRel ? (page.lastRel.posts || []) : []
                 Rectangle {
@@ -209,7 +209,7 @@ Column {
                             Text { visible: page.hasAnyImage(lrRow.modelData); text: "󰋩"; font.family: page.app.iconFont; font.pixelSize: 11; color: page.app.cSub; anchors.verticalCenter: parent.verticalCenter }
                         }
                         Text { width: parent.width; wrapMode: Text.WordWrap; text: lrRow.modelData.title || ""; font.family: page.app.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: page.app.cText }
-                        Text { visible: !!(lrRow.modelData.resources && lrRow.modelData.resources.ram); text: lrRow.modelData.resources ? ("RAM " + (lrRow.modelData.resources.ram || "") + " · Disk " + (lrRow.modelData.resources.disk || "")) : ""; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub }
+                        Text { visible: !!(lrRow.modelData.resources && lrRow.modelData.resources.ram); text: lrRow.modelData.resources ? ("RAM " + (lrRow.modelData.resources.ram || "") + ", Disk " + (lrRow.modelData.resources.disk || "")) : ""; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub }
                     }
                     MouseArea { id: lrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.openPostDetail(page.lastRel, lrRow.modelData) }
                 }
@@ -221,7 +221,7 @@ Column {
             app: page.app
             visible: page.allVersions.length > 0
             title: "Release history"; icon: "󰋚"
-            statusText: page.pickedVer ? ("v" + page.pickedVer.version + " · " + page.formatDate(page.pickedVer.date)) : ""
+            statusText: page.pickedVer ? ("v" + page.pickedVer.version + ", " + page.formatDate(page.pickedVer.date)) : ""
 
             Flickable {
                 width: parent.width; height: 32; contentWidth: verRow.implicitWidth; clip: true
@@ -316,7 +316,7 @@ Column {
                 Column {
                     width: parent.width; spacing: 4
                     Text { width: parent.width; wrapMode: Text.WordWrap; text: postDetailView.p ? (postDetailView.p.title || "") : ""; font.family: page.app.uiFont; font.pixelSize: 19; font.bold: true; color: page.app.cText }
-                    Text { text: postDetailView.v ? ("v" + postDetailView.v.version + "  ·  " + page.formatDate(postDetailView.v.date)) : ""; font.family: page.app.uiFont; font.pixelSize: 11; font.weight: Font.Medium; color: page.app.cSub }
+                    Text { text: postDetailView.v ? ("v" + postDetailView.v.version + ", " + page.formatDate(postDetailView.v.date)) : ""; font.family: page.app.uiFont; font.pixelSize: 11; font.weight: Font.Medium; color: page.app.cSub }
                 }
 
                 // Single crisp 16:9 image OR smooth full-width horizontal carousel (e.g. Before / After)

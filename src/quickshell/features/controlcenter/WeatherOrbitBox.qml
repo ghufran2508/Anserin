@@ -106,7 +106,7 @@ Rectangle {
         // today follows the weather now, as the icon does (the forecast's day line is one hour's snapshot)
         const desc = day === 0 && wData && wData.current_desc ? wData.current_desc : (today && today.desc ? today.desc : "");
         const parts = [location && location.city ? location.city : "", desc];
-        return parts.filter(part => part !== "").join(" · ");
+        return parts.filter(part => part !== "").join(", ");
     }
     readonly property real cardScale: Math.max(0.35, Math.min(0.85, width / s(560))) * fit
 

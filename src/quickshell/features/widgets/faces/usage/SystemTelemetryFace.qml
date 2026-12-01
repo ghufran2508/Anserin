@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../../../../ui"
 import "../../../../"
 
-// Combined Expressive System Telemetry Desktop Widget (type "telemetry" under "system")
+// Desktop widget: CPU, RAM and temperature together (type "telemetry" of "system").
 Item {
     id: root
     anchors.fill: parent

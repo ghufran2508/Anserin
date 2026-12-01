@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../../../../ui"
 import "../../../../"
 
-// Expressive Weather Mini Desktop Widget (variant "expressive" under "weather")
+// Desktop widget: the weather now, small (variant "expressive" of "weather").
 Item {
     id: root
     anchors.fill: parent
@@ -31,7 +31,7 @@ Item {
     readonly property string iconGlyph: (wData && wData.current_icon) ? wData.current_icon : "󰖙"
     readonly property string condText: (today && today.desc) ? today.desc : "Weather"
     readonly property string feelsText: (today && today.feels_like !== undefined) ? ("Feels " + Math.round(Number(today.feels_like)) + "°") : ""
-    readonly property string extraText: today ? ("Hum " + Math.round(Number(today.humidity || 0)) + "% · Wind " + Number(today.wind || 0).toFixed(0) + (Weather.unit === "imperial" ? " mph" : " m/s")) : ""
+    readonly property string extraText: today ? ("Hum " + Math.round(Number(today.humidity || 0)) + "%, Wind " + Number(today.wind || 0).toFixed(0) + (Weather.unit === "imperial" ? " mph" : " m/s")) : ""
 
     Rectangle {
         anchors.fill: parent
@@ -74,7 +74,7 @@ Item {
                     color: ThemeBackend.text
                 }
                 Text {
-                    text: root.condText + (root.feelsText ? (" · " + root.feelsText) : "")
+                    text: root.condText + (root.feelsText ? (", " + root.feelsText) : "")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: Math.max(10, Math.min(14, Math.round(root.height * 0.095)))
                     color: ThemeBackend.subtext0

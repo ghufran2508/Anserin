@@ -29,7 +29,7 @@ Rectangle {
     property real contextUsedPct: 0.03
     property real contextBufferPct: 0.033
     property string contextSummaryText: "28.4k / 1m tokens"
-    property string contextFreeText: "938.6k free · 33k autocompact"
+    property string contextFreeText: "938.6k free, 33k autocompact"
 
     signal modelPicked(int index)
     signal effortPicked(int index)

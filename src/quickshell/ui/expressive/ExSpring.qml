@@ -21,6 +21,12 @@ Item {
         value = isFinite(next) ? next : 0;
         velocity = 0;
     }
+    // puts it at v (still) and lets it spring from there to the target, which may be where it already points
+    function startFrom(v) {
+        value = isFinite(v) ? v : target;
+        velocity = 0;
+        fa.running = isFinite(target) && Math.abs(value - target) >= eps;
+    }
     FrameAnimation {
         id: fa
         onTriggered: {

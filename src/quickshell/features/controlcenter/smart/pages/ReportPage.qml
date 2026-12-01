@@ -108,7 +108,7 @@ Column {
             title: "Last report"
             icon: "󰓎"
             statusText: page.lastWeek
-                ? ((page.lastWeek.label || ("Week " + page.lastWeek.week)) + " · ★ " + RH.formatScore(page.lastWeek.score, page.lastWeek.maxScore))
+                ? ((page.lastWeek.label || ("Week " + page.lastWeek.week)) + ", ★ " + RH.formatScore(page.lastWeek.score, page.lastWeek.maxScore))
                 : ""
 
             ReportWeekBanner {
@@ -137,7 +137,7 @@ Column {
             icon: "󰋚"
             weekCount: page.allWeeks.length
             expandedStatusText: page.pickedWeek
-                ? ((page.pickedWeek.label || ("Week " + page.pickedWeek.week)) + " · ★ " + RH.formatScore(page.pickedWeek.score, page.pickedWeek.maxScore))
+                ? ((page.pickedWeek.label || ("Week " + page.pickedWeek.week)) + ", ★ " + RH.formatScore(page.pickedWeek.score, page.pickedWeek.maxScore))
                 : ""
 
             Flickable {

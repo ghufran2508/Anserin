@@ -20,7 +20,7 @@ Flickable {
         spacing: 6
 
         Text {
-            text: "RECENT SESSIONS · ALL FOLDERS"
+            text: "RECENT SESSIONS, ALL FOLDERS"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10
             font.weight: Font.Medium
@@ -64,7 +64,7 @@ Flickable {
                         Text {
                             width: parent.width
                             // every folder's sessions are listed (like /resume's "all"): say where each one ran
-                            text: [sRow.modelData.time, sRow.modelData.dir, sRow.modelData.model].filter(t => t).join("  ·  ")
+                            text: [sRow.modelData.time, sRow.modelData.dir, sRow.modelData.model].filter(t => t).join(", ")
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 10
                             color: "#8E8379"

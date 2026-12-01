@@ -21,6 +21,7 @@ WallpaperMedia 1.0 media/WallpaperMedia.qml
 Visualizer 1.0 media/Visualizer.qml
 
 Reserved 1.0 layout/Reserved.qml
+StudioHeader 1.0 layout/StudioHeader.qml
 
 Dropdown 1.0 inputs/Dropdown.qml
 FilePicker 1.0 inputs/FilePicker.qml

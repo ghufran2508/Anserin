@@ -4,14 +4,16 @@ import "../../"
 import "../../ui"
 import "../../ui/expressive"
 
-// Open Redactor's bottom bar: width matches the shrunk desktop canvas, smooth wheel scrolling,
-// bouncy expressive springs on tiles & page transitions, plus Undo / Redo / Grid / Clear / Done.
+// Open Redactor's bottom bar: width matches the shrunk desktop canvas, the widget groups and then a group's widgets,
+// with springs on tiles and page changes. With showActions it also carries Undo / Redo / Grid / Clear / Done
+// (Redactor keeps those in its header instead).
 Item {
     id: root
 
     property var redactor: null
     property string categoryId: ""
     property string typeId: ""
+    property bool showActions: true
     signal doneClicked()
 
     function s(v) { return Scaler.s(v); }
@@ -67,21 +69,14 @@ Item {
         anchors.fill: parent
         radius: Math.max(root.s(20), ThemeBackend.borderRadius)
         color: barGlass.active ? "transparent" : Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
-        border.width: 1.2
-        border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.44)
+        border.width: 1
+        border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
 
         WallpaperBlur {
             id: barGlass
             z: -1
             anchors.fill: parent
             radius: parent.radius
-        }
-
-        // Luminous top specular rim matching ws5 Studio dock
-        Rectangle {
-            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-            anchors.leftMargin: root.s(28); anchors.rightMargin: root.s(28); height: 1.5
-            color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
         }
 
         MouseArea {
@@ -200,6 +195,7 @@ Item {
 
                 Row {
                     id: groupRow
+                    x: Math.max(0, (groupFlick.width - width) / 2)
                     height: root.tileHeight
                     y: Math.round((groupFlick.height - height) / 2)
                     spacing: root.tileGap
@@ -242,6 +238,7 @@ Item {
 
                 Row {
                     id: typeRow
+                    x: Math.max(0, (typeFlick.width - width) / 2)
                     height: root.tileHeight
                     y: Math.round((typeFlick.height - height) / 2)
                     spacing: root.tileGap
@@ -268,6 +265,7 @@ Item {
         }
 
         Rectangle {
+            visible: root.showActions
             Layout.preferredWidth: 1
             Layout.fillHeight: true
             Layout.topMargin: root.s(6)
@@ -276,6 +274,7 @@ Item {
         }
 
         ColumnLayout {
+            visible: root.showActions
             Layout.alignment: Qt.AlignVCenter
             Layout.fillWidth: false
             Layout.preferredWidth: actionsRow.implicitWidth

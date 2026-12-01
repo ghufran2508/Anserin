@@ -140,7 +140,7 @@ Item {
     function channelOf(freq) {
         if (freq <= 0) return "";
         const ch = freq >= 5955 ? (freq - 5950) / 5 : freq >= 5000 ? (freq - 5000) / 5 : freq === 2484 ? 14 : (freq - 2407) / 5;
-        return "Ch " + Math.round(ch) + " · " + freq + " MHz";
+        return "Ch " + Math.round(ch) + ", " + freq + " MHz";
     }
 
     function rebuild() {

@@ -1,0 +1,11 @@
+DesktopMenu 1.0 DesktopMenu.qml
+DesktopMenuRow 1.0 DesktopMenuRow.qml
+MusicBarCapsule 1.0 MusicBarCapsule.qml
+MusicBar 1.0 MusicBar.qml
+MusicBarWave 1.0 MusicBarWave.qml
+MusicBarMini 1.0 MusicBarMini.qml
+MusicBarMiniBackdrop 1.0 MusicBarMiniBackdrop.qml
+Osd 1.0 Osd.qml
+PopoutManager 1.0 PopoutManager.qml
+SideMusicPopout 1.0 SideMusicPopout.qml
+TrayBase 1.0 TrayBase.qml

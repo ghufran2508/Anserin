@@ -172,7 +172,7 @@ Item {
         const title = escHtml(plainTitle(player.trackTitle));
         const artist = escHtml(String(player.trackArtist || "").trim());
         return artist
-            ? ("<font color='#f2f5fb'><b>" + title + "</b></font> <font color='#8b92a6'>· " + artist + "</font>")
+            ? ("<font color='#f2f5fb'><b>" + title + "</b></font> <font color='#8b92a6'>" + artist + "</font>")
             : ("<font color='#f2f5fb'><b>" + title + "</b></font>");
     }
 

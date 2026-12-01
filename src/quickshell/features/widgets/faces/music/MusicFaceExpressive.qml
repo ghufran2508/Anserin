@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../../../../ui"
 import "../../../../"
 
-// Expressive Now Playing Desktop Widget (variant "expressive" under "music")
+// Desktop widget: the song now playing (variant "expressive" of "music").
 Item {
     id: root
     anchors.fill: parent

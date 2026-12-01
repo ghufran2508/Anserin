@@ -42,6 +42,6 @@ Item {
     function govStatusText() {
         const labels = { ok: "Connected", partial: "Partially connected", unavailable: "Unavailable", disabled: "Disabled" };
         const last = GovAlerts.lastSuccess > 0 ? Qt.formatDateTime(new Date(GovAlerts.lastSuccess), "yyyy-MM-dd HH:mm") : "Never";
-        return (labels[GovAlerts.status] || "Unknown") + " · Last success: " + last + " · Sources reachable: " + GovAlerts.sourcesOk + "/" + GovAlerts.sourcesTotal;
+        return (labels[GovAlerts.status] || "Unknown") + ". Last success: " + last + ". Sources reachable: " + GovAlerts.sourcesOk + "/" + GovAlerts.sourcesTotal;
     }
 }

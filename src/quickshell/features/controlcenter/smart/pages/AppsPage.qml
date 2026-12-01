@@ -138,8 +138,8 @@ Column {
             Text { text: "󰵆"; font.family: page.app.iconFont; font.pixelSize: 15; color: page.app.cAccent; anchors.verticalCenter: parent.verticalCenter }
             Column {
                 spacing: 1
-                Text { text: "Launcher · Automatic"; font.family: page.app.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; color: page.app.cText }
-                Text { text: "Smart Rank enabled by default · Terminal auto-detected"; font.family: page.app.uiFont; font.pixelSize: 9; color: page.app.cSub }
+                Text { text: "Launcher: Automatic"; font.family: page.app.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; color: page.app.cText }
+                Text { text: "Smart Rank is on by default. The terminal is found automatically."; font.family: page.app.uiFont; font.pixelSize: 9; color: page.app.cSub }
             }
         }
     }
@@ -186,7 +186,7 @@ Column {
             visible: page.dockEnabled; width: parent.width; spacing: 7
             Item {
                 width: parent.width; height: 22
-                Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "DOCK APPLICATIONS  ·  " + page.dockApps.length; font.family: page.app.uiFont; font.pixelSize: 9; font.letterSpacing: 1.0; color: page.app.cSub }
+                Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "DOCK APPLICATIONS (" + page.dockApps.length + ")"; font.family: page.app.uiFont; font.pixelSize: 9; font.letterSpacing: 1.0; color: page.app.cSub }
                 Rectangle {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; height: 22; width: 48; radius: 11
                     color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.16)

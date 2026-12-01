@@ -3,7 +3,7 @@ import "../../"
 
 // 1240ms GPU Circular Cutout Theme Reveal Overlay (zero idle GPU cost when inactive).
 // Captures the host's OLD theme into an offscreen ShaderEffectSource right before ThemeBackend
-// commits new colors, then sweeps a razor-smooth expanding circular cutout across the surface.
+// commits new colors, then sweeps a expanding circular cutout across the surface.
 Item {
     id: reveal
 

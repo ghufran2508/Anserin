@@ -1,8 +1,7 @@
 #version 440
 
-// TikTok-style Circular Cutout Theme Reveal Shader (60fps GPU)
-// Displays the frozen OLD theme snapshot outside the expanding circle from (cx, cy),
-// and cuts open transparently inside the circle to reveal the live NEW theme underneath!
+// Theme change reveal: the old theme's still picture stays outside a circle that grows from (cx, cy); inside it
+// the live new theme shows through. A faint line in the accent marks the edge.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -27,7 +26,7 @@ void main() {
     float keepOld = smoothstep(radiusPx - featherPx, radiusPx + featherPx, d);
     vec4 oldCol = texture(oldSnap, qt_TexCoord0);
 
-    // Subtle crisp luminous hairline right along the circular cut edge (disappears at start & end)
+    // Subtle soft hairline right along the circular cut edge (disappears at start & end)
     float edgeBand = exp(-pow((d - radiusPx) / 2.2, 2.0)) * smoothstep(2.0, 24.0, radiusPx) * 0.28;
     vec4 outC = oldCol * keepOld + vec4(rimColor.rgb * edgeBand, edgeBand);
 

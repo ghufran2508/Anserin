@@ -207,7 +207,7 @@ Item {
             SmartChoices {
                 name: "Size"
                 current: String(editor.duckSize)
-                options: [{ id: "128", name: "Real · 128" }, { id: "200", name: "Big · 200" }]
+                options: [{ id: "128", name: "Real (128)" }, { id: "200", name: "Big (200)" }]
                 onChosen: (id) => editor.save("size", Number(id))
             }
             SmartDivider {}
@@ -231,7 +231,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Scaler.s(6)
             property string hovered: ""
-            SmartLabel { text: "Colour · " + (colourRow.hovered || editor.variety.name); width: Scaler.s(150) }
+            SmartLabel { text: "Colour: " + (colourRow.hovered || editor.variety.name); width: Scaler.s(150) }
             Repeater {
                 model: DuckColours.list
                 Rectangle {

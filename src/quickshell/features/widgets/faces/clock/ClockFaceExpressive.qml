@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../../../../ui"
 import "../../../../"
 
-// Expressive Clock & Date Desktop Widget (variant "expressive" under "time")
+// Desktop widget: clock and date (variant "expressive" of "time").
 Item {
     id: root
     anchors.fill: parent
@@ -60,7 +60,8 @@ Item {
             }
             Item { Layout.fillHeight: true }
             Text {
-                text: "Anserin" + ((Location.city && Location.city !== "Unknown") ? (" · " + Location.city) : "")
+                visible: !!Location.city && Location.city !== "Unknown"
+                text: Location.city || ""
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: Math.max(9, Math.min(13, Math.round(root.height * 0.085)))
                 color: ThemeBackend.subtext1

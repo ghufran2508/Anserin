@@ -105,6 +105,7 @@ Item {
     property var fileFuture: []
     property var fileClip: null            // cut or copied: { mode: "copy" | "move", paths: [...] }
     property bool fileTyping: false        // renaming: the panel stays open while the user types
+    property bool pageTyping: false        // a page's own text field (Weather's event name) has focus: stays open too
     // the pages keep running while they fade out under the File page
     readonly property bool pagesShown: visible && fileT < 1
     NumberAnimation { id: fileSlide; target: root; property: "fileT"; duration: 320; easing.type: Easing.OutCubic }
@@ -357,6 +358,7 @@ Item {
         // not while typing in the Launcher page's search field
         running: root.visible && root.autoHideEnabled && !panelHover.hovered && !closeSequence.running && !root.popupOpen && !PanelLayout.bubbleFull
                  && !root.fileTyping
+                 && !root.pageTyping
                  && !(root.page === root.launcherPageIndex && root.launcherTyping)
         onTriggered: {
             if (typeof masterWindow === "undefined" || !masterWindow.switchWidget) return;

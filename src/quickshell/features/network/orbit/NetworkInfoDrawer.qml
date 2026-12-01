@@ -68,7 +68,7 @@ Rectangle {
         const tier = sig >= 75 ? "Strong" : (sig >= 45 ? "Fair" : "Weak");
         if (isWifi) {
             return [
-                { label: "SIGNAL", value: sig + "% · " + tier, col: sigColor, wide: false },
+                { label: "SIGNAL", value: sig + "%, " + tier, col: sigColor, wide: false },
                 { label: "BAND", value: itemData.band || "—", col: ThemeBackend.text, wide: false },
                 { label: "SECURITY", value: itemData.sec || (itemData.locked ? "WPA2" : "Open"), col: ThemeBackend.text, wide: false },
                 { label: "LINK SPEED", value: itemData.speed || "—", col: ThemeBackend.text, wide: false },
@@ -80,7 +80,7 @@ Rectangle {
         }
         return [
             // Bluetooth gives no signal strength here
-            { label: "SIGNAL", value: itemData.sigKnown === false ? "—" : sig + "% · " + tier, col: itemData.sigKnown === false ? ThemeBackend.subtext0 : sigColor, wide: false },
+            { label: "SIGNAL", value: itemData.sigKnown === false ? "—" : sig + "%, " + tier, col: itemData.sigKnown === false ? ThemeBackend.subtext0 : sigColor, wide: false },
             { label: "CATEGORY", value: itemData.kind || "Device", col: ThemeBackend.text, wide: false },
             { label: "PROFILE", value: (itemData.profile && itemData.profile !== "") ? itemData.profile : "—", col: ThemeBackend.text, wide: false },
             { label: "BATTERY", value: itemData.battery >= 0 ? (itemData.battery + "%") : "N/A", col: ThemeBackend.text, wide: false },

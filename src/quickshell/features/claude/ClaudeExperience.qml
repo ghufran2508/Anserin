@@ -436,7 +436,7 @@ Item {
                 anchors.fill: parent
                 z: 50
                 visible: stage.boxP > 0.001 && stage.boxP < 0.999
-                property var source: cardTexture
+                property variant source: cardTexture
                 property vector2d itemSize: Qt.vector2d(width, height)
                 property real reveal: stage.boxP
                 property real amp: 24

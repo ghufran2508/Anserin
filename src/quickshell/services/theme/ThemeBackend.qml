@@ -49,6 +49,8 @@ Item {
 
     readonly property bool isLightTheme: (0.299 * base.r + 0.587 * base.g + 0.114 * base.b) > 0.5
     readonly property color scrimColor: isLightTheme ? "#0d1018" : crust
+    // text drawn straight on scrimColor (always dark), in every theme
+    readonly property color onScrim: "#eef1f6"
 
     // 1240ms Circular Cutout Theme Reveal coordination across active shell panels
     property bool _bootSettled: false

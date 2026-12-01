@@ -52,7 +52,7 @@ Column {
         const dims = m.dimensions ? m.dimensions.split("x") : [];
         const w = parseInt(dims[0]) || 0, h = parseInt(dims[1]) || 0;
         const text = sc.toFixed(3).replace(/0+$/, '').replace(/\.$/, '.0') + "×";
-        return w > 0 && h > 0 ? text + "  ·  " + Math.round(w / sc) + "×" + Math.round(h / sc) : text;
+        return w > 0 && h > 0 ? text + ", " + Math.round(w / sc) + "×" + Math.round(h / sc) : text;
     }
 
     function widgetsOf(name) { return wlogic.monitorWidgetsMap && wlogic.monitorWidgetsMap[name] ? wlogic.monitorWidgetsMap[name] : []; }
@@ -107,7 +107,7 @@ Column {
             readonly property int count: page.widgetsOf(mon).length
             readonly property bool presetsOpen: page.showWidgetPresetsFor[mon] === true
             width: parent.width
-            title: "Widgets · " + mon; icon: "󰋩"; statusText: count + (count === 1 ? " WIDGET" : " WIDGETS")
+            title: "Widgets on " + mon; icon: "󰋩"; statusText: count + (count === 1 ? " WIDGET" : " WIDGETS")
             TileGrid {
                 SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰐕"; title: "Save as preset"; actionText: "Save"; onTriggered: { page.app.sfx.playQuick(); savePopup.openForMonitor(wCard.mon, page.widgetsOf(wCard.mon)); } }
                 SAction { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰄛"; title: "Choose a preset"; actionText: wCard.presetsOpen ? "Hide" : "Show"; onTriggered: { page.toggleWidgetPresets(wCard.mon); page.app.sfx.playClick(); } }

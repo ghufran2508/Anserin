@@ -5,8 +5,9 @@ import "../../../ui"
 import "../../../ui/expressive"
 import "../../widgets"
 
-// Lock Screen Redactor's bottom bar (unified with Open Redactor's RedactorCategoryBar):
-// Width matches the lock stage; smooth wheel scrolling; bouncy ExSpring tiles; Undo / Redo / Grid / Reset / Done.
+// Lock Screen Redactor's bottom bar (like Open Redactor's RedactorCategoryBar): as wide as the lock stage, the item
+// groups and then a group's items. With showActions it also carries Undo / Redo / Grid / Reset / Done (Lock screen
+// keeps those in its header instead).
 Item {
     id: root
 
@@ -16,6 +17,7 @@ Item {
     property bool gridOn: false
     property string categoryId: ""
     property string typeId: ""
+    property bool showActions: true
     signal doneClicked()
     signal toggleGridRequested()
     signal resetScopeRequested()
@@ -98,21 +100,14 @@ Item {
         anchors.fill: parent
         radius: Math.max(root.s(20), ThemeBackend.borderRadius)
         color: barGlass.active ? "transparent" : Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
-        border.width: 1.2
-        border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.44)
+        border.width: 1
+        border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
 
         WallpaperBlur {
             id: barGlass
             z: -1
             anchors.fill: parent
             radius: parent.radius
-        }
-
-        // Luminous top specular rim matching ws5 Lock Studio dock
-        Rectangle {
-            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-            anchors.leftMargin: root.s(28); anchors.rightMargin: root.s(28); height: 1.5
-            color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
         }
 
         MouseArea {
@@ -231,6 +226,7 @@ Item {
 
                 Row {
                     id: groupRow
+                    x: Math.max(0, (groupFlick.width - width) / 2)
                     height: root.tileHeight
                     y: Math.round((groupFlick.height - height) / 2)
                     spacing: root.tileGap
@@ -273,6 +269,7 @@ Item {
 
                 Row {
                     id: typeRow
+                    x: Math.max(0, (typeFlick.width - width) / 2)
                     height: root.tileHeight
                     y: Math.round((typeFlick.height - height) / 2)
                     spacing: root.tileGap
@@ -299,6 +296,7 @@ Item {
         }
 
         Rectangle {
+            visible: root.showActions
             Layout.preferredWidth: 1
             Layout.fillHeight: true
             Layout.topMargin: root.s(6)
@@ -307,6 +305,7 @@ Item {
         }
 
         ColumnLayout {
+            visible: root.showActions
             Layout.alignment: Qt.AlignVCenter
             Layout.fillWidth: false
             Layout.preferredWidth: actionsRow.implicitWidth

@@ -18,7 +18,7 @@ Item {
     readonly property color hourColor: ThemeBackend.mauve
     readonly property color minuteColor: ThemeBackend.text
     readonly property color dateColor: ThemeBackend.subtext0
-    readonly property string stackedDateText: root.meridiemText !== "" ? root.meridiemText + "  ·  " + root.dateText : root.dateText
+    readonly property string stackedDateText: root.meridiemText !== "" ? root.meridiemText + ", " + root.dateText : root.dateText
 
     property var currentTime: (typeof DateTime !== "undefined" && DateTime.now) ? DateTime.now : new Date()
     property string timeFormat: {

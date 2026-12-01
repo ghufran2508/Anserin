@@ -88,8 +88,8 @@ Column {
                     Text { text: page.termPromptIdx === 1 ? "⬢" : "❯"; font.pixelSize: 12; color: page.app.cAccent }
                     Text { text: (page.app.profileName || "user") + "@" + (SystemInfo.hostname || "linux"); font.family: "monospace"; font.pixelSize: 11; font.bold: true; color: page.app.cAccent }
                     Text { text: "~/Anserin"; font.family: "monospace"; font.pixelSize: 11; color: page.app.cAccent2 } }
-                Text { visible: page.autoFastfetch && !page.ffHideLogo; text: "OS: " + (SystemInfo.osName || "") + " · " + (SystemInfo.kernelVersion || ""); font.family: "monospace"; font.pixelSize: 10; color: page.app.cSub }
-                Text { text: "Shell: " + (SystemInfo.shell || "") + " · Desktop: " + (SystemInfo.desktopEnv || ""); font.family: "monospace"; font.pixelSize: 10; color: page.app.cText }
+                Text { visible: page.autoFastfetch && !page.ffHideLogo; text: "OS: " + (SystemInfo.osName || "") + ", " + (SystemInfo.kernelVersion || ""); font.family: "monospace"; font.pixelSize: 10; color: page.app.cSub }
+                Text { text: "Shell: " + (SystemInfo.shell || "") + ", Desktop: " + (SystemInfo.desktopEnv || ""); font.family: "monospace"; font.pixelSize: 10; color: page.app.cText }
             }
         }
         SChoice { app: page.app; width: parent.width; icon: "󰆍"; title: "Background"; options: ["Default", "Blur", "Clear"]; currentIndex: page.termBgIdx; onPicked: (i) => { TerminalAppearance.setOption("background", page.termBgs[i]); page.app.sfx.playSwitch(); } }

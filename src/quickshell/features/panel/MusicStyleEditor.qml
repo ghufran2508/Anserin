@@ -27,7 +27,7 @@ SmartBar {
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: card.s(6)
-        SmartLabel { strong: true; text: "Music · " + card.styleName; rightPadding: card.s(4) }
+        SmartLabel { strong: true; text: "Music: " + card.styleName; rightPadding: card.s(4) }
         SmartDivider {}
         SmartPill { label: I18n.t("widgets.redactor.done"); onClicked: card.finished() }
     }

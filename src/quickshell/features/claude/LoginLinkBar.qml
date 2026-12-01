@@ -74,7 +74,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    text: bar.openState ? "Opened in your browser · finish signing in there" : (bar.loginUrl !== "" ? bar.loginUrl : "Getting a sign-in link…")
+                    text: bar.openState ? "Opened in your browser. Finish signing in there." : (bar.loginUrl !== "" ? bar.loginUrl : "Getting a sign-in link…")
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
                     color: bar.openState ? "#F7B58C" : "#DED3C8"

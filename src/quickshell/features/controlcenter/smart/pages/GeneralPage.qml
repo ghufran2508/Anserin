@@ -208,8 +208,8 @@ Column {
                 anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                 Text { text: "󰖕"; font.family: page.app.iconFont; font.pixelSize: 24; color: page.app.cAccent; anchors.verticalCenter: parent.verticalCenter }
                 Column { spacing: 1
-                    Text { text: page.weatherTemp + "  ·  " + page.locCity; font.family: page.app.uiFont; font.pixelSize: 15; font.weight: Font.Light; color: page.app.cText }
-                    Text { text: page.weatherDesc + " · poll " + Math.round(page.weatherPoll) + "m"; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub } }
+                    Text { text: page.weatherTemp + ", " + page.locCity; font.family: page.app.uiFont; font.pixelSize: 15; font.weight: Font.Light; color: page.app.cText }
+                    Text { text: page.weatherDesc + ", poll " + Math.round(page.weatherPoll) + "m"; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub } }
             }
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 5

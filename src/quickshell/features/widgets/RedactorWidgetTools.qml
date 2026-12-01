@@ -53,8 +53,8 @@ ColumnLayout {
             implicitWidth: pxReadoutText.implicitWidth + bottomChrome.s(16)
             implicitHeight: bottomChrome.s(34)
             color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
-            border.width: 1.2
-            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
+            border.width: 1
+            border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
             radius: height / 2
 
             Text {
@@ -73,8 +73,8 @@ ColumnLayout {
             implicitWidth: arReadoutText.implicitWidth + bottomChrome.s(16)
             implicitHeight: bottomChrome.s(34)
             color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
-            border.width: 1.2
-            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
+            border.width: 1
+            border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
             radius: height / 2
 
             Text {
@@ -93,8 +93,8 @@ ColumnLayout {
             implicitWidth: pctReadoutText.implicitWidth + bottomChrome.s(16)
             implicitHeight: bottomChrome.s(34)
             color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.95)
-            border.width: 1.2
-            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.48)
+            border.width: 1
+            border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
             radius: height / 2
 
             Text {

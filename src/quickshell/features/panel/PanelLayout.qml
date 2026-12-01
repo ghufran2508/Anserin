@@ -36,7 +36,7 @@ Singleton {
                    styles: [{ id: "classic", name: "Classic" }, { id: "radar", name: "Radar" }, { id: "gargantua", name: "Gargantua" }] },
         launcher: { name: "Launcher", icon: "󰵆", face: "../bar/faces/LauncherFace.qml", live: true },
         timer: { name: "Timer", icon: "󰔛", face: "SideTimerFace.qml" },
-        system: { name: "System", icon: "󰍛", styles: [{ id: "graphs", name: "Graphs" }, { id: "rings", name: "Activity rings" }, { id: "bubble", name: "Bubble" }, { id: "bento", name: "Bento" }, { id: "smart", name: "Smart" }, { id: "minimal", name: "Minimal" }] },
+        system: { name: "System", icon: "󰍛", styles: [{ id: "graphs", name: "Graphs" }, { id: "rings", name: "Activity rings" }, { id: "bubble", name: "Bubble" }, { id: "smart", name: "Smart" }, { id: "minimal", name: "Minimal" }] },
         user: { name: "User", icon: "󰀄", styles: [{ id: "hero", name: "Hero" }, { id: "slide", name: "Slide" }] },
         wallpaper: { name: "Wallpaper", icon: "󰸉" },
         calculator: { name: "Calculator", icon: "󰃬" }
@@ -123,6 +123,31 @@ Singleton {
         if (order.length <= 1 || order.indexOf(moduleId) === -1) return false;
         saveSlots(clean(cells.map(id => id === moduleId ? "" : id)));
         if (star === moduleId) Config.setSetting("panel.star", "");
+        return true;
+    }
+    // Swap a module with the next module above (delta -1) or below (+1); empty cells stay where they are.
+    function move(moduleId, delta) {
+        const i = order.indexOf(moduleId), j = i + delta;
+        if (i === -1 || j < 0 || j >= order.length) return false;
+        const next = cells.slice();
+        const a = next.indexOf(moduleId), b = next.indexOf(order[j]);
+        next[a] = order[j]; next[b] = moduleId;
+        saveSlots(clean(next));
+        return true;
+    }
+    // Put a stored module back into the sidebar: the first empty cell, or under the last module. False when full.
+    function show(moduleId) {
+        if (order.indexOf(moduleId) !== -1) return true;
+        const free = cells.indexOf("");
+        return placeAt(moduleId, free !== -1 ? free : cells.length);
+    }
+    // the shown modules in a new order (the same ids, as a drag in Edit panel leaves them); empty cells stay put
+    function reorder(next) {
+        if (!Array.isArray(next) || next.length !== order.length || next.some(id => order.indexOf(id) === -1)) return false;
+        const c = cells.slice();
+        let k = 0;
+        for (let i = 0; i < c.length; i++) if (c[i] !== "") c[i] = next[k++];
+        saveSlots(clean(c));
         return true;
     }
     function toggleStar(moduleId) { Config.setSetting("panel.star", star === moduleId ? "" : moduleId); }

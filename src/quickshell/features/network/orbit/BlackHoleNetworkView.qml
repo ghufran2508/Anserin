@@ -542,7 +542,7 @@ Item {
             const idx = findNodeIdx(item.id);
             const subtitle = store.activeMode === "bt"
                 ? (isLinkedNow ? "Connected" : (item.kind || "Device"))
-                : (isLinkedNow ? ("Connected" + (item.band ? " · " + item.band : "")) : (item.band ? item.band + " · " : "") + item.sig + "%");
+                : (isLinkedNow ? ("Connected" + (item.band ? ", " + item.band : "")) : (item.band ? item.band + ", " : "") + item.sig + "%");
 
             if (idx >= 0) {
                 const existing = _nodes[idx];
@@ -592,8 +592,8 @@ Item {
                 const mi = findModelIdx(item.id);
                 if (mi >= 0) {
                     const dispSub = existing.connected
-                        ? (store.activeMode === "bt" ? "Connected" : ("Connected" + (item.band ? " · " + item.band : "")))
-                        : (store.activeMode === "bt" ? (item.kind || "Device") : ((item.band ? item.band + " · " : "") + item.sig + "%"));
+                        ? (store.activeMode === "bt" ? "Connected" : ("Connected" + (item.band ? ", " + item.band : "")))
+                        : (store.activeMode === "bt" ? (item.kind || "Device") : ((item.band ? item.band + ", " : "") + item.sig + "%"));
                     nodeModel.setProperty(mi, "sig", item.sig);
                     nodeModel.setProperty(mi, "subtitle", dispSub);
                     nodeModel.setProperty(mi, "connected", existing.connected);
@@ -1141,7 +1141,7 @@ Item {
                 const ejSub = srcItem
                     ? (store.activeMode === "bt"
                         ? (srcItem.kind || "Device")
-                        : ((srcItem.band ? srcItem.band + " · " : "") + srcItem.sig + "%"))
+                        : ((srcItem.band ? srcItem.band + ", " : "") + srcItem.sig + "%"))
                     : n.subtitle;
                 nodeModel.setProperty(mi, "connected", false);
                 nodeModel.setProperty(mi, "subtitle", ejSub);
