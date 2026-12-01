@@ -16,6 +16,7 @@ import "../notifications"
 import "../widgets"
 import "redactor"
 import "redactor/elements"
+import "duckspace"
 
 Scope {
     id: root
@@ -30,6 +31,12 @@ Scope {
     property bool isUnlocking: false
     property int resumeRevision: 0
     property bool startupFade: false
+    // lockscreen.style read when the lock starts, so changing it while locked never swaps the scene
+    property string lockStyle: "dashboard"
+    // Duck space scene 9: black cover that slides off the desktop right after unlocking. DuckSpaceLock raises
+    // duckRevealGo itself after completeUnlock(): the session lock's `locked` change does not reach bindings.
+    property bool duckRevealActive: false
+    property bool duckRevealGo: false
     readonly property string customBackground: Config.getSetting("lockscreen.backgroundMode", "follow") === "custom" ? Config.getSetting("lockscreen.customBackground", "") : ""
 
     property bool isNiri: false
@@ -200,6 +207,7 @@ Scope {
     }
 
     function doLock() {
+        root.lockStyle = Config.getSetting("lockscreen.style", "dashboard");
         Config.sessionLocked = true;
         grimTimeoutTimer.stop();
         SystemInfo.fetch();
@@ -322,6 +330,26 @@ Scope {
             poweroffProcess: root.poweroffProcessHandle
         }
     }
+    readonly property Component duckSpaceComponent: Component {
+        DuckSpaceLock {
+            surface: parent ? parent.sceneHost : null
+            lockController: root
+            rootLock: root.sessionLock
+            pam: root.authContext
+            lockUI: root.uiState
+            suspendProcess: root.suspendProcessHandle
+            reloadProcess: root.reloadProcessHandle
+            poweroffProcess: root.poweroffProcessHandle
+        }
+    }
+
+    LazyLoader {
+        active: root.duckRevealActive
+        DuckSpaceReveal {
+            locked: !root.duckRevealGo
+            onFinished: { root.duckRevealActive = false; root.duckRevealGo = false; }
+        }
+    }
 
     WlSessionLock {
         id: rootLock
@@ -346,7 +374,7 @@ Scope {
                     property var sceneHost: surface
                     property bool decorationMode: false
                     property string decorationStage: "lockscreen"
-                    sourceComponent: root.sceneComponent
+                    sourceComponent: root.lockStyle === "duckspace" ? root.duckSpaceComponent : root.sceneComponent
                 }
             }
         }

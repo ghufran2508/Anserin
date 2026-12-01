@@ -1,18 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 import ".."
 import "../../../../"
 import "../../../guide/theme"
 import "../../../../ui"
-import "../../../lock/redactor"
-import "../../../lock/redactor/elements"
+import "../../../lock"
+import "../../../lock/duckspace"
 
 // 4D. THEME -> LOCK SCREEN
-// Clean live background preview (WallpaperMedia + Select/Reset + swapIn animation);
-// when Simple style is selected, overlays the user's real arranged Simple UI (LockLayoutView + Simple prompt).
-// Custom lockscreen launches lock-redactor (single-page when Simple). Login screen uses real SddmStyles (no duplicate header).
+// Horizontal Style carousel (Dashboard / Simple / Duck space) with wheel/drag/click interaction matching SDDM & Edit panel,
+// followed by contextual options for the selected style and the SDDM login screen selector.
 Column {
     id: page
     property var app: null
@@ -27,10 +25,20 @@ Column {
             : path;
     }
     readonly property string backgroundPath: customBackground || desktopBackground
-    readonly property int lockStyleIdx: Config.getSetting("lockscreen.style", "dashboard") === "simple" ? 1 : 0
+    readonly property var lockStyles: ["dashboard", "simple", "duckspace"]
+    readonly property int lockStyleIdx: Math.max(0, lockStyles.indexOf(Config.getSetting("lockscreen.style", "dashboard")))
     readonly property bool isSimple: lockStyleIdx === 1
+    readonly property bool isDuckSpace: lockStyleIdx === 2
+    readonly property bool duckSoundOn: Config.getSetting("lockscreen.duckspaceSound", true)
+    readonly property bool duckMusicOn: Config.getSetting("lockscreen.duckspaceMusic", true)
+    property bool duckWarnOpen: false
     readonly property var lockAnims: ["default", "padlock", "portal", "portal-large"]
     readonly property int lockAnimIdx: Math.max(0, lockAnims.indexOf(Config.getSetting("lockscreen.animation", "padlock")))
+
+    DuckSpaceMedia {
+        id: duckMedia
+        onInstalled: if (page.app) page.app.sfx.playQuick()
+    }
 
     function selectBackground(filePath) {
         if (filePath !== "" && (!filePath.startsWith("/") || !/\.(png|jpg|jpeg|webp|svg|gif|bmp|avif|mp4|mkv|mov|webm)$/i.test(filePath))) return;
@@ -40,233 +48,101 @@ Column {
         Quickshell.execDetached(["quickshell", "-p", Caching.mainQml, "ipc", "call", "lock-redactor", "open", mon || page.primaryMonitor]);
         if (page.app) page.app.closeRequested();
     }
+    function pickStyle(key) {
+        const cur = Config.getSetting("lockscreen.style", "dashboard");
+        if (key === "duckspace" && cur !== "duckspace") {
+            if (page.app) page.app.sfx.playClick();
+            duckMedia.check();
+            page.duckWarnOpen = true;
+            return;
+        }
+        if (key !== cur) Config.setSetting("lockscreen.style", key);
+        if (page.app) page.app.sfx.playSwitch();
+    }
 
     Component.onDestruction: { if (Wallpaper.lockPickInline) Wallpaper.closeLockPicker(); }
 
     Connections {
         target: Wallpaper
         ignoreUnknownSignals: true
-        function onLockPicked(path, cardRect, picture) { page.swapIn(path, cardRect, picture); }
-    }
-
-    // Flying swap animation when picking a wallpaper from the inline Select Wallpaper panel (as original LockscreenPage)
-    Component {
-        id: swapComp
-        Item {
-            id: swap
-            anchors.fill: parent
-            z: 100000
-            enabled: false
-            property rect rowRect
-            property rect previewRect
-            property url picked
-            property url old
-            property real t: 0
-            function lerp(a, b, k) { return a + (b - a) * k; }
-            function place(item, from, to, k) {
-                item.x = lerp(from.x, to.x, k); item.y = lerp(from.y, to.y, k);
-                item.width = lerp(from.width, to.width, k); item.height = lerp(from.height, to.height, k);
-            }
-            onTChanged: { place(goingUp, rowRect, previewRect, t); place(goingDown, previewRect, rowRect, t); }
-            ClippingRectangle {
-                id: goingDown
-                radius: ThemeBackend.borderRadius; color: ThemeBackend.mantle
-                opacity: 1 - swap.t * 0.9
-                Image { anchors.fill: parent; source: swap.old; fillMode: Image.PreserveAspectCrop; asynchronous: false }
-            }
-            ClippingRectangle {
-                id: goingUp
-                radius: ThemeBackend.borderRadius; color: ThemeBackend.mantle
-                Image { anchors.fill: parent; source: swap.picked; fillMode: Image.PreserveAspectCrop; asynchronous: false }
-            }
-            SequentialAnimation {
-                id: swapAnim
-                NumberAnimation { target: swap; property: "t"; from: 0; to: 1; duration: 520; easing.type: Easing.InOutCubic }
-                PauseAnimation { duration: 120 }
-                ScriptAction { script: swap.destroy() }
-            }
-            Component.onCompleted: {
-                t = 0.0001;
-                swapAnim.restart();
-            }
-        }
-    }
-
-    function swapIn(path, cardRect, picture) {
-        const host = typeof masterWindow !== "undefined" && masterWindow.contentItem ? masterWindow.contentItem : null;
-        if (!host || !cardRect || cardRect.width <= 0 || !picture) {
-            page.selectBackground(path);
-            return;
-        }
-        const tl = previewBox.mapToItem(host, 0, 0);
-        const oldPath = page.backgroundPath;
-        const oldUrl = oldPath && !/\.(mp4|mkv|mov|webm)$/i.test(oldPath) ? ("file://" + oldPath) : "";
-        swapComp.createObject(host, {
-            rowRect: cardRect,
-            previewRect: Qt.rect(tl.x, tl.y, previewBox.width, previewBox.height),
-            picked: picture,
-            old: oldUrl
-        });
-        page.selectBackground(path);
-    }
-
-    // Live Simple lockscreen layout store (only instantiated while Simple style is active)
-    Loader {
-        id: simpleStoreLoader
-        active: page.visible && page.isSimple
-        sourceComponent: LockLayoutStore { monitorName: page.primaryMonitor || "default" }
-    }
-
-    // Read-only context matching LockScreen.qml for previewing the user's Simple layout
-    QtObject {
-        id: previewCtx
-        readonly property string currentUser: SystemInfo.username !== "" ? SystemInfo.username : I18n.t("lock.default_user", "User")
-        readonly property string faceIconPath: SystemInfo.avatarPath !== "" ? (SystemInfo.avatarPath.startsWith("file://") ? SystemInfo.avatarPath : "file://" + SystemInfo.avatarPath) : ""
-        function s(v) { return Scaler.s(v); }
+        function onLockPicked(path, cardRect, picture) { page.selectBackground(path); }
     }
 
     SCard {
         app: page.app
-        title: "Background"; icon: "󰸉"; statusText: page.isSimple ? "SIMPLE" : "DASHBOARD"
-        ClippingRectangle {
-            id: previewBox
-            width: parent.width; height: Math.round(width * 9 / 16)
-            radius: Math.min(ThemeBackend.borderRadius, 14)
-            color: ThemeBackend.mantle
-
-            WallpaperMedia {
-                id: media
-                anchors.fill: parent
-                path: page.backgroundPath
-                active: page.visible
+        title: "Style"; icon: "󰌾"; statusText: ["DASHBOARD", "SIMPLE", "DUCK SPACE"][page.lockStyleIdx]
+        LockStyleCarousel {
+            width: parent.width
+            app: page.app
+            selectedStyle: page.lockStyles[page.lockStyleIdx]
+            backgroundPath: page.backgroundPath
+            primaryMonitor: page.primaryMonitor
+            duckMedia: duckMedia
+            active: page.visible
+            edgeColor: page.app ? page.app.cCard : ThemeBackend.mantle
+            onStylePicked: (key) => page.pickStyle(key)
+        }
+        TileGrid {
+            visible: !page.isDuckSpace
+            SAction {
+                app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1
+                icon: "󰸉"; title: "Background"; actionText: "Select"
+                onTriggered: { if (page.app) page.app.sfx.playClick(); Wallpaper.openForLockHere(); }
             }
-
-            // Live scaled preview of the user's real arranged Simple lockscreen UI (ONLY in Simple mode!)
-            Item {
-                id: simpleStage
-                visible: page.isSimple && simpleStoreLoader.item !== null
-                anchors.fill: parent
-                enabled: false
-                readonly property var st: simpleStoreLoader.item
-                readonly property real refW: st && st.refW > 0 ? st.refW : 1920
-                readonly property real refH: st && st.refH > 0 ? st.refH : 1080
-                readonly property real fit: Math.min(width / refW, height / refH)
-
-                Item {
-                    width: simpleStage.refW
-                    height: simpleStage.refH
-                    anchors.centerIn: parent
-                    scale: simpleStage.fit
-
-                    // Subtle readability dim like LockBackdrop
-                    Rectangle { anchors.fill: parent; color: Qt.rgba(ThemeBackend.scrimColor.r, ThemeBackend.scrimColor.g, ThemeBackend.scrimColor.b, 0.22) }
-
-                    // User's real arranged widgets on the Simple screen (clock, etc.)
-                    Loader {
-                        anchors.fill: parent
-                        active: simpleStage.visible && simpleStage.st !== null
-                        sourceComponent: LockLayoutView {
-                            store: simpleStage.st
-                            scope: "screen"
-                            ctx: previewCtx
-                        }
-                    }
-
-                    // Real Simple prompt (avatar + username pill + password field), matching LockScreen.qml
-                    Column {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: parent.height * 0.6 - height / 2
-                        spacing: Scaler.s(14)
-                        LockAvatarElement {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: Scaler.s(96); height: width
-                            ctx: previewCtx
-                        }
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: pvUser.implicitWidth + Scaler.s(32); height: Scaler.s(36)
-                            radius: height / 2
-                            color: Qt.alpha(ThemeBackend.surface0, 0.8)
-                            border.width: 1; border.color: Qt.alpha(ThemeBackend.text, 0.12)
-                            Text {
-                                id: pvUser; anchors.centerIn: parent
-                                text: previewCtx.currentUser
-                                font.family: ThemeBackend.fontFamily; font.pixelSize: Scaler.s(16); font.bold: true
-                                color: ThemeBackend.text
-                            }
-                        }
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: Scaler.s(300); height: Scaler.s(46)
-                            radius: Math.min(ThemeBackend.borderRadius, height / 2)
-                            color: Qt.alpha(ThemeBackend.surface0, 0.82)
-                            border.width: 1; border.color: Qt.alpha(ThemeBackend.text, 0.16)
-                            Text {
-                                anchors.centerIn: parent
-                                text: "••••••••"
-                                font.family: ThemeBackend.fontFamily; font.pixelSize: Scaler.s(16); font.letterSpacing: 3
-                                color: ThemeBackend.subtext0
-                            }
-                        }
-                    }
-                }
+            SAction {
+                app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1
+                icon: "󰑓"; title: "Default background"; actionText: "Reset"
+                onTriggered: { if (page.app) page.app.sfx.playClick(); page.selectBackground(""); }
             }
-
-            // Bottom readability gradient (as original LockscreenPage)
-            Rectangle {
-                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 64
-                gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.alpha(ThemeBackend.base, 0.82) } }
-            }
-
-            Text {
-                visible: media.failed
-                anchors.centerIn: parent
-                text: I18n.t("guide.display.lockscreen.background_error", "Failed to load background")
-                font.family: ThemeBackend.fontFamily; font.pixelSize: 12; color: ThemeBackend.subtext0
-            }
-
-            Row {
-                anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 10; spacing: 6
-                Repeater {
-                    model: [{ glyph: "󰸉", label: "Select", act: "select" }, { glyph: "󰑓", label: "Reset", act: "reset" }]
-                    Rectangle {
-                        required property var modelData
-                        width: br.implicitWidth + 22; height: 28; radius: 14
-                        color: bMa.pressed ? ThemeBackend.surface2 : (bMa.containsMouse ? ThemeBackend.surface1 : Qt.alpha(ThemeBackend.base, 0.78))
-                        border.width: 1; border.color: Qt.alpha(ThemeBackend.text, 0.16)
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Row { id: br; anchors.centerIn: parent; spacing: 5
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.glyph; font.family: ThemeBackend.iconFont; font.pixelSize: 12; color: ThemeBackend.text }
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.label; font.family: ThemeBackend.fontFamily; font.pixelSize: 11; font.bold: true; color: ThemeBackend.text } }
-                        MouseArea {
-                            id: bMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                page.app.sfx.playClick();
-                                if (modelData.act === "select") Wallpaper.openForLockHere();
-                                else page.selectBackground("");
-                            }
-                        }
-                    }
-                }
-            }
+        }
+        DuckSpaceMediaBar {
+            visible: page.isDuckSpace && (duckMedia.busy || (duckMedia.checked && !duckMedia.ready))
+            width: parent.width
+            media: duckMedia
+            cornerRadius: Math.min(ThemeBackend.borderRadius, 12)
+            onDownloadRequested: { if (page.app) page.app.sfx.playClick(); duckMedia.install(); }
+            onCancelRequested: { if (page.app) page.app.sfx.playClick(); duckMedia.cancel(); }
         }
     }
 
     SCard {
         app: page.app
-        title: "Lock screen"; icon: "󰌾"
-        SChoice {
+        title: "Lock screen"; icon: "󰒓"
+        TileGrid {
+            visible: page.isDuckSpace
+            SToggle {
+                app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1
+                icon: "󰕾"; title: "Sound"; geoShape: "softburst"
+                checked: page.duckSoundOn
+                onToggled: (v) => { Config.setSetting("lockscreen.duckspaceSound", v); page.app.sfx.playToggle(v); }
+            }
+            SToggle {
+                app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1
+                icon: "󰎈"; title: "Lofi music"; geoShape: "flower5"
+                checked: page.duckMusicOn
+                onToggled: (v) => { Config.setSetting("lockscreen.duckspaceMusic", v); page.app.sfx.playToggle(v); }
+            }
+        }
+        SAction {
             app: page.app
-            width: parent.width; icon: "󰍹"; title: "Style"; options: ["Dashboard", "Simple"]
-            currentIndex: page.lockStyleIdx
-            onPicked: (i) => {
-                const v = i === 1 ? "simple" : "dashboard";
-                if (v !== Config.getSetting("lockscreen.style", "dashboard")) Config.setSetting("lockscreen.style", v);
-                page.app.sfx.playSwitch();
+            visible: page.isDuckSpace
+            width: parent.width; icon: duckMedia.ready ? "󰆴" : "󰇚"
+            title: duckMedia.busy
+                ? ("Downloading media (" + Math.round(duckMedia.progress * 100) + "%)")
+                : (duckMedia.ready
+                    ? ("Duck space media (" + (duckMedia.installedSizeText || duckMedia.packSizeLabel) + ")")
+                    : ("Duck space media (" + duckMedia.packSizeLabel + ")"))
+            actionText: duckMedia.busy ? "Cancel" : (duckMedia.ready ? "Remove" : "Download")
+            onTriggered: {
+                page.app.sfx.playClick();
+                if (duckMedia.busy) duckMedia.cancel();
+                else if (duckMedia.ready) duckMedia.remove();
+                else duckMedia.install();
             }
         }
         SChoice {
             app: page.app
+            visible: !page.isDuckSpace
             width: parent.width; icon: "󰌾"; title: "Animation"
             options: page.isSimple ? ["Default"] : ["Default", "Padlock", "Portal", "Portal Large"]
             currentIndex: page.isSimple ? 0 : page.lockAnimIdx
@@ -282,8 +158,9 @@ Column {
             SAction {
                 app: page.app
                 required property var modelData
+                visible: !page.isDuckSpace
                 width: parent.width; icon: "󰋩"
-                title: "Custom lockscreen" + (Quickshell.screens.length > 1 ? (" · " + modelData.name) : "")
+                title: "Custom lockscreen" + (Quickshell.screens.length > 1 ? (" (" + modelData.name + ")") : "")
                 actionText: "Edit"
                 onTriggered: { page.app.sfx.playQuick(); page.openWidgetEditor(modelData.name); }
             }
@@ -292,7 +169,23 @@ Column {
 
     SCard {
         app: page.app
-        title: "Login screen (SDDM)"; icon: "󰍂"; statusText: SddmTheming.appliedStyle === "win11" ? "WIN11" : (SddmTheming.appliedStyle === "new" ? "NEW" : "ORIGINAL")
+        title: "Login screen (SDDM)"; icon: "󰍂"; statusText: SddmTheming.appliedStyle === "win11" ? "POWERSHELL" : (SddmTheming.appliedStyle === "new" ? "NEW" : "ORIGINAL")
         SddmStyles { width: parent.width; rootObj: page.app.shim; showHeader: false }
+    }
+
+    // Duck space warning popup (its own overlay window; zero size here)
+    Loader {
+        active: page.duckWarnOpen
+        onActiveChanged: if (page.app) { if (active) page.app.modalOpened(); else page.app.modalClosed(); }
+        Component.onDestruction: if (active && page.app) page.app.modalClosed()
+        sourceComponent: DuckSpaceWarning {
+            needsDownload: !duckMedia.ready
+            packSizeLabel: duckMedia.packSizeLabel
+            onAccepted: {
+                Config.setSetting("lockscreen.style", "duckspace");
+                if (!duckMedia.ready && !duckMedia.busy) duckMedia.install();
+            }
+            onDialogClosed: page.duckWarnOpen = false
+        }
     }
 }

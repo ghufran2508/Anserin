@@ -1,0 +1,333 @@
+import QtQuick
+import QtMultimedia
+import Quickshell
+import "../../../"
+import "."
+
+// Duck space lock screen (lockscreen.style = "duckspace"). Stages:
+//   intro   - ~24 s video (scenes 1-6) with muxed SFX; cannot be skipped. Falls back immediately if media is absent.
+//   ready   - scene 7: "Anserin shell" (shimmer + 4-point star) & space-glass password field appear over the 6 s loop.
+//   leaving - scene 8: name fades, field folds, camera dives into the Earth for 1.5 s, cut to black.
+//   reveal  - scene 9: session unlocks under the black; DuckSpaceReveal (Lock.qml) slides it up off the desktop.
+FocusScope {
+    id: root
+    required property var surface
+    required property var lockController
+    required property var rootLock
+    required property var pam
+    required property var lockUI
+    required property var suspendProcess
+    required property var reloadProcess
+    required property var poweroffProcess
+
+    anchors.fill: parent
+    focus: true
+
+    property string stage: "intro"
+    readonly property bool live: rootLock.locked && surface && surface.visible
+    readonly property string mediaDir: Caching.stateDir + "/lock/duckspace"
+    // Play audio on only one monitor when multiple screens are attached
+    readonly property bool isPrimaryScreen: !Quickshell.screens || Quickshell.screens.length === 0
+                                            || (surface && surface.screen === Quickshell.screens[0])
+    readonly property bool soundEnabled: isPrimaryScreen && Config.getSetting("lockscreen.duckspaceSound", true)
+    readonly property bool musicEnabled: isPrimaryScreen && Config.getSetting("lockscreen.duckspaceMusic", true)
+
+    property real titleT: 0
+    property real fieldT: 0
+    property real diveT: 0
+    property real blackT: 0
+    property bool uiStarted: false
+    property bool loopAudioStarted: false
+
+    // Smooth parallax during ready stage; frozen when leaving/diving
+    property real px: 0
+    property real py: 0
+    property real pz: 0
+    Behavior on px { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+    Behavior on py { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+    Behavior on pz { NumberAnimation { duration: 1200; easing.type: Easing.InOutSine } }
+
+    readonly property bool followPhase: stage === "intro" || stage === "ready"
+    Binding {
+        target: root; property: "px"; when: root.followPhase
+        value: root.stage === "ready" && hov.hovered && root.width > 0 ? (hov.point.position.x / root.width - 0.5) * 2 : 0
+    }
+    Binding {
+        target: root; property: "py"; when: root.followPhase
+        value: root.stage === "ready" && hov.hovered && root.height > 0 ? (hov.point.position.y / root.height - 0.5) * 2 : 0
+    }
+    Binding {
+        target: root; property: "pz"; when: root.followPhase
+        value: root.stage === "ready" ? 1 : 0
+    }
+
+    // Audio fade levels
+    readonly property real musicLevel: 0.4
+    property real bedVol: (stage === "intro" || stage === "ready") ? 1 : 0
+    property real musicVol: (stage === "ready" && loopAudioStarted && musicEnabled) ? musicLevel : 0
+    Behavior on bedVol { NumberAnimation { duration: 600 } }
+    Behavior on musicVol { NumberAnimation { duration: 1800; easing.type: Easing.InOutSine } }
+
+    function stopAllAudio() {
+        bedSfx.stop();
+        musicSfx.stop();
+        titleSfx.stop();
+        diveSfx.stop();
+    }
+
+    function enterReady() {
+        if (uiStarted || stage === "leaving" || stage === "reveal") return;
+        uiStarted = true;
+        watchdog.stop();
+        stage = "ready";
+        if (soundEnabled && !backdrop.usingFallback) titleSfx.play();
+        uiAnim.restart();
+        restoreFocus();
+    }
+
+    function startLoopAudio() {
+        if (loopAudioStarted || stage === "leaving" || stage === "reveal" || backdrop.usingFallback) return;
+        loopAudioStarted = true;
+        if (soundEnabled) bedSfx.play();
+        if (musicEnabled) musicSfx.play();
+    }
+
+    function restoreFocus() {
+        if (!rootLock.locked || stage === "leaving" || stage === "reveal") return;
+        if (stage === "ready") {
+            if (!password.hasFocus) password.forceInputFocus();
+        } else if (!root.activeFocus) {
+            root.forceActiveFocus();
+        }
+    }
+
+    function submit(text) {
+        if (stage !== "ready") return;
+        if (text.length > 0 && pam.responseRequired && !lockUI.authenticating) {
+            lockUI.authenticating = true;
+            lockUI.statusText = I18n.t("lock.status.authenticating");
+            lockUI.failed = false;
+            pam.respond(text);
+        }
+    }
+
+    // Keys before scene 7 are swallowed (intro cannot be skipped); Escape clears field afterwards
+    Keys.onPressed: (event) => {
+        if (stage === "ready") {
+            if (event.key === Qt.Key_Escape && power.open) {
+                power.open = false;
+            } else if (event.key === Qt.Key_Escape) {
+                password.clear();
+                password.reveal = false;
+            } else if (event.text.length > 0 && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter
+                       && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backspace && password.inputEnabled) {
+                restoreFocus();
+                password.insertText(event.text);
+            }
+        }
+        event.accepted = true;
+        restoreFocus();
+    }
+
+    Item {
+        id: world
+        anchors.fill: parent
+
+        Rectangle { anchors.fill: parent; color: "black" }
+
+        DuckSpaceBackdrop {
+            id: backdrop
+            anchors.fill: parent
+            mediaDir: root.mediaDir
+            live: root.live && root.stage !== "reveal"
+            audioEnabled: root.soundEnabled && root.stage !== "leaving" && root.stage !== "reveal"
+            audioVolume: root.bedVol
+            px: root.px
+            py: root.py
+            pz: root.pz
+            dive: root.diveT
+            onTitleReady: root.enterReady()
+            onLoopStarted: root.startLoopAudio()
+        }
+
+        DuckSpaceSpaceFx {
+            anchors.fill: parent
+            active: root.live && root.stage === "ready"
+            px: root.px
+            py: root.py
+            visible: root.diveT <= 0 && root.blackT < 1
+        }
+
+        DuckSpaceTitle {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.rightMargin: Scaler.s(64)
+            anchors.topMargin: Scaler.s(48)
+            reveal: root.titleT
+            live: root.live && root.stage === "ready"
+        }
+
+        DuckSpacePassword {
+            id: password
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round(parent.height * 0.8 - height / 2)
+            open: root.fieldT
+            live: root.live && root.stage === "ready"
+            failed: root.lockUI.failed
+            busy: root.lockUI.authenticating
+            unlocking: root.stage === "leaving" || root.stage === "reveal"
+            onSubmitted: (text) => root.submit(text)
+            onEdited: {
+                if (root.lockUI.failed) {
+                    root.lockUI.failed = false;
+                    root.lockUI.statusText = I18n.t("lock.status.enter_pin");
+                }
+            }
+            Keys.onEscapePressed: {
+                if (power.open) power.open = false;
+                else { clear(); reveal = false; }
+            }
+        }
+
+        DuckSpacePower {
+            id: power
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: Scaler.s(48)
+            anchors.bottomMargin: Scaler.s(44)
+            visible: opacity > 0
+            opacity: Math.max(0, Math.min(1, root.fieldT))
+            enabled: root.stage === "ready"
+            onRun: (id) => {
+                if (id === "suspend") root.suspendProcess.running = true;
+                else if (id === "reboot") root.reloadProcess.running = true;
+                else if (id === "poweroff") root.poweroffProcess.running = true;
+                root.restoreFocus();
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: "black"
+            opacity: root.blackT
+            visible: opacity > 0
+        }
+
+        HoverHandler { id: hov }
+    }
+
+    SoundEffect {
+        id: bedSfx
+        source: "file://" + root.mediaDir + "/sfx_loop.wav"
+        loops: SoundEffect.Infinite
+        muted: !root.soundEnabled
+        volume: root.bedVol
+    }
+    SoundEffect {
+        id: musicSfx
+        source: "file://" + root.mediaDir + "/music_space_lofi.wav"
+        loops: SoundEffect.Infinite
+        muted: !root.musicEnabled
+        volume: root.musicVol
+    }
+    SoundEffect {
+        id: titleSfx
+        source: "file://" + root.mediaDir + "/sfx_title.wav"
+        muted: !root.soundEnabled
+    }
+    SoundEffect {
+        id: diveSfx
+        source: "file://" + root.mediaDir + "/sfx_dive.wav"
+        muted: !root.soundEnabled
+    }
+
+    // Same black cover as LockScreen while the session starts (lock.startup)
+    Rectangle {
+        z: 10000
+        anchors.fill: parent
+        color: "black"
+        opacity: root.lockController.startupFade ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { enabled: !root.lockController.startupFade; NumberAnimation { duration: 400 } }
+    }
+
+    // Failsafe watchdog: if the intro video ever stalls or fails to fire position signals, reveal password box anyway
+    Timer {
+        id: watchdog
+        interval: 28000
+        running: root.live && root.stage === "intro"
+        onTriggered: root.enterReady()
+    }
+
+    ParallelAnimation {
+        id: uiAnim
+        NumberAnimation { target: root; property: "titleT"; from: 0; to: 1; duration: 1100; easing.type: Easing.Linear }
+        SequentialAnimation {
+            PauseAnimation { duration: 250 }
+            NumberAnimation { target: root; property: "fieldT"; from: 0; to: 1; duration: 700; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+        }
+        onFinished: root.restoreFocus()
+    }
+
+    SequentialAnimation {
+        id: leaveAnim
+        ScriptAction {
+            script: {
+                root.stage = "leaving";
+                uiAnim.stop();
+                watchdog.stop();
+                if (root.soundEnabled && !backdrop.usingFallback) diveSfx.play();
+                root.lockController.duckRevealGo = false;
+                root.lockController.duckRevealActive = true;
+            }
+        }
+        ParallelAnimation {
+            NumberAnimation { target: root; property: "titleT"; to: 0; duration: 420; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "fieldT"; to: 0; duration: 380; easing.type: Easing.InBack }
+        }
+        NumberAnimation { target: root; property: "diveT"; to: 1; duration: 1500; easing.type: Easing.InExpo }
+        PropertyAction { target: root; property: "blackT"; value: 1 }
+        ScriptAction {
+            script: {
+                root.stage = "reveal";
+                backdrop.stopAll();
+                root.stopAllAudio();
+            }
+        }
+        PauseAnimation { duration: 120 }
+        ScriptAction {
+            script: {
+                const ctl = root.lockController;
+                ctl.completeUnlock();
+                ctl.duckRevealGo = true;
+            }
+        }
+    }
+
+    Connections {
+        target: root.lockController
+        function onIsUnlockingChanged() {
+            if (root.lockController.isUnlocking && !leaveAnim.running) leaveAnim.start();
+        }
+        function onResumeRevisionChanged() { root.restoreFocus(); }
+    }
+
+    Connections {
+        target: root.lockUI
+        function onAuthenticatingChanged() { if (!root.lockUI.authenticating) Qt.callLater(root.restoreFocus); }
+    }
+
+    Connections {
+        target: root.surface
+        function onVisibleChanged() { if (root.surface.visible) root.restoreFocus(); }
+    }
+
+    onActiveFocusChanged: if (!activeFocus) Qt.callLater(restoreFocus)
+
+    Component.onCompleted: restoreFocus()
+    Component.onDestruction: {
+        watchdog.stop();
+        backdrop.stopAll();
+        stopAllAudio();
+    }
+}

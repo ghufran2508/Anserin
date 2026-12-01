@@ -162,7 +162,7 @@ ShaderEffect {
     property color color2: ThemeBackend.sapphire
     property color color3: ThemeBackend.blue
     property color color4: ThemeBackend.mauve
-    property var source: ShaderEffectSource {
+    property variant source: ShaderEffectSource {
         sourceItem: freezeBackdropLayer
         hideSource: false
         live: true

@@ -5,3 +5,4 @@ LockClock 1.0 LockClock.qml
 LockDashboard 1.0 LockDashboard.qml
 LockPowerControls 1.0 LockPowerControls.qml
 PortalTransition 1.0 PortalTransition.qml
+LockStyleCarousel 1.0 LockStyleCarousel.qml
