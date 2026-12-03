@@ -23,7 +23,7 @@ Item {
 
     readonly property real pillHeight: Scaler.s(34)
     readonly property color fillColor: "#090b10"
-    property color borderColor: pillMa.containsMouse ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.52) : Qt.rgba(1, 1, 1, 0.16)
+    property color borderColor: pillMa.containsMouse ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.95) : Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.8)
     Behavior on borderColor { ColorAnimation { duration: 160 } }
 
     // Exposed interactive hit region (covers only the stadium pill, not the drooping wave below)
