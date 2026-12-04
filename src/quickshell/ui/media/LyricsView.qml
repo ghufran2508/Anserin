@@ -50,9 +50,14 @@ Item {
     property real centerRatio: 0.44
 
     property real activeItemCenterY: 0
+    // alignTop: the line being sung sits at the top edge instead of at centerRatio (a short box, e.g. the
+    // music bar's two lines), so a long wrapped line stays whole and the next line follows below it
+    property bool alignTop: false
+    property real activeItemTopY: 0
 
     readonly property real autoY: {
         let center = root.height * root.centerRatio;
+        if (root.alignTop) return (Lyrics.currentIndex > 0 && Lyrics.hasLyrics) ? -root.activeItemTopY : 0;
         if (Lyrics.currentIndex >= 0 && Lyrics.hasLyrics) {
             if (root.activeItemCenterY > 0) {
                 return center - root.activeItemCenterY;
@@ -133,6 +138,7 @@ Item {
             root.userScrolling = false;
             root.animate = false;
             root.activeItemCenterY = 0;
+            root.activeItemTopY = 0;
             root.targetY = root.autoY;
         }
         function onCurrentIndexChanged() {
@@ -143,6 +149,7 @@ Item {
                 let it = lyricsRepeater.itemAt(Lyrics.currentIndex);
                 if (it && (Lyrics.currentIndex === 0 || it.y > 0)) {
                     root.activeItemCenterY = it.y + it.height / 2;
+                    root.activeItemTopY = it.y;
                 }
             }
             if (!root.userScrolling) {
@@ -237,24 +244,28 @@ Item {
                     Component.onCompleted: {
                         if (isCurrent && (index === 0 || y > 0)) {
                             root.activeItemCenterY = y + height / 2;
+                            root.activeItemTopY = y;
                         }
                     }
 
                     onIsCurrentChanged: {
                         if (isCurrent && (index === 0 || y > 0)) {
                             root.activeItemCenterY = y + height / 2;
+                            root.activeItemTopY = y;
                         }
                     }
 
                     onYChanged: {
                         if (isCurrent && (index === 0 || y > 0)) {
                             root.activeItemCenterY = y + height / 2;
+                            root.activeItemTopY = y;
                         }
                     }
 
                     onHeightChanged: {
                         if (isCurrent && (index === 0 || y > 0)) {
                             root.activeItemCenterY = y + height / 2;
+                            root.activeItemTopY = y;
                         }
                     }
 
