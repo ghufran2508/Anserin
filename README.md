@@ -129,13 +129,3 @@ Where everything comes from and what was changed: **[CREDITS.md](CREDITS.md)**
     <td align="center"><img src="docs/made-by/antigravity.png" width="56" alt="Antigravity" /><br /><b>Antigravity</b><br /><code>Neon High</code></td>
   </tr>
 </table>
-
-## Team Workflow
-
-<table><tr><td><img src="docs/readme/duck-5.png" width="84" alt="Call Duck with safety goggles and a wrench" /></td><td>Curious how we actually build Anserin? Peek inside the box below — I'm even wearing my hard hat in there!</td></tr></table>
-
-<details>
-<summary>Show workflow mindmap — Normal flow, Claude at limit &amp; critical hotfix</summary>
-
-<img src="docs/readme/team-workflow.png" alt="Anserin team workflow" />
-</details>
