@@ -113,6 +113,7 @@ ShellRoot {
     // Fallback left-edge trigger for screens with no ScreenBorder
     EdgeBatteryTrigger {
         edge: "left"
+        onApproached: function(screenName) { mainWindow.prewarmWidget("blankpanel", screenName); }
         onTriggered: function(screenName) { openLeftEdge(screenName); }
     }
     Loader {
@@ -120,6 +121,7 @@ ShellRoot {
         sourceComponent: WorkspaceCapsule { checkEdge: done => mainWindow.checkPointerOnEdge("left", done) }
     }
     ScreenBorder {
+        onLeftEdgeApproached: function(screenName) { mainWindow.prewarmWidget("blankpanel", screenName); }
         onLeftEdgeTriggered: function(screenName) { openLeftEdge(screenName); }
         onRightEdgeTriggered: function(screenName) { mainWindow.openFromEdge("controlcenter", screenName); }
     }

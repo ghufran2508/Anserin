@@ -9,6 +9,8 @@ Variants {
     id: root
     property string edge: "right"
     signal triggered(string screenName)
+    // the pointer touched the strip: fires 150 ms before triggered, used to prewarm the panel
+    signal approached(string screenName)
     model: ScreenEdges.modern ? [] : Quickshell.screens
 
     PanelWindow {
@@ -23,7 +25,10 @@ Variants {
         implicitHeight: Math.max(160, Math.round(modelData.height * 0.3))
         color: "transparent"
 
-        HoverHandler { id: hover }
+        HoverHandler {
+            id: hover
+            onHoveredChanged: if (hovered) root.approached(modelData.name)
+        }
         Timer {
             interval: 150
             running: hover.hovered

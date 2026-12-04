@@ -196,21 +196,52 @@ PanelWindow {
         return { status: "ready", item: item };
     }
 
-    // A panel is built on its first open and kept while it is in use, so reopening it soon is instant. Once every panel
-    // has been closed for a while they are all let go, giving back their pictures, textures and objects; the next open
-    // builds the panel again (the compiled component stays cached).
+    // A panel is built on its first open and kept while it is in use, so reopening it soon is instant. After
+    // closing, each widget stays built for its warm hold (60 s), then it is let go, giving back its pictures,
+    // textures and objects. The compiled component stays cached, so the next build is only instantiation, and
+    // the edge hover prewarm above covers the reopen after the hold ran out.
     property int builtWidgets: 0
+    // widget name -> Date.now() when its warm hold ends
+    property var warmUntil: ({})
+    property int warmHoldMs: 60000     // reopening within this is a plain show; after it the widget is released
+    property int prewarmHoldMs: 10000  // a prewarmed panel that is never opened goes after this
+
+    // Built early while still hidden: the left edge hover starts this 150 ms before the panel opens
+    // (Shell.qml <- ScreenBorder.qml), so the open only has to show an already-built panel.
+    function prewarmWidget(name, screenName) {
+        if (masterWindow.isVisible || masterWindow.isClosing) return;
+        if (masterWindow.currentActive !== "hidden" || masterWindow.targetActive !== "hidden") return;
+        if (widgetCache[name]) return;                       // already built (warm hold or in flight)
+        if (!opens(name)) return;
+        let t = getLayout(name);
+        if (!t) return;
+        let ensured = ensureWidgetItem(name, t);
+        if (ensured.status !== "ready" || !ensured.item) return;
+        warmUntil[name] = Date.now() + prewarmHoldMs;
+        if (typeof ensured.item.prewarm === "function") ensured.item.prewarm();
+    }
+
+    // Release only the widgets whose warm hold ran out; the others stay built. A widget still in the stack is
+    // let go by clearing the stack (it owns that item); the rest are destroyed directly.
     function releaseHiddenWidgets() {
         if (masterWindow.currentActive !== "hidden" || masterWindow.targetActive !== "hidden" || masterWindow.isClosing
             || masterWindow.isVisible) return;
-        let names = Object.keys(widgetCache);
-        widgetStack.clear(StackView.Immediate);
-        for (let name of names) {
+        let now = Date.now();
+        let released = false;
+        for (let name of Object.keys(widgetCache)) {
+            if ((warmUntil[name] || 0) > now) continue;
             let it = widgetCache[name];
+            if (it && it === widgetStack.currentItem) {
+                widgetStack.clear(StackView.Immediate);
+            } else if (it) {
+                it.destroy();
+            }
             delete widgetCache[name];
-            if (it) it.destroy();
+            delete warmUntil[name];
+            released = true;
         }
-        builtWidgets = 0;
+        if (!released) return;
+        builtWidgets = Object.keys(widgetCache).length;
         Qt.callLater(function() {
             gc();
             if (typeof Sounds !== "undefined") Sounds.trimMemory();
@@ -218,7 +249,9 @@ PanelWindow {
     }
 
     Timer {
-        interval: 30000
+        id: warmSweep
+        interval: 5000
+        repeat: true
         running: masterWindow.currentActive === "hidden" && masterWindow.targetActive === "hidden" && !masterWindow.isVisible
             && !masterWindow.isClosing
             && masterWindow.builtWidgets > 0
@@ -547,6 +580,7 @@ PanelWindow {
         if (newWidget === "hidden") {
             if (currentActive !== "hidden" && !masterWindow.isClosing) {
                 let closingGen = gen;
+                let closingName = currentActive;
                 masterWindow.isClosing = true;
                 masterWindow.targetActive = "hidden";
 
@@ -559,6 +593,8 @@ PanelWindow {
                     masterWindow.morphDuration = masterWindow.exitDuration;
                     masterWindow.disableMorph = true;
                     masterWindow.isVisible = false;
+                    // keep this one built for its warm hold so reopening it soon is a plain show
+                    if (widgetCache[closingName]) warmUntil[closingName] = Date.now() + warmHoldMs;
 
                     for (let k in widgetCache) {
                         let it = widgetCache[k];
@@ -569,6 +605,7 @@ PanelWindow {
 
                 if (activeItem && typeof activeItem.startExit === "function") {
                     exitSafetyTimer.scheduledGeneration = closingGen;
+                    exitSafetyTimer.scheduledWidget = closingName;
                     exitSafetyTimer.restart();
                     activeItem.startExit(finalizeClose);
                 } else {
@@ -684,6 +721,7 @@ PanelWindow {
         id: exitSafetyTimer
         interval: 450
         property int scheduledGeneration: -1
+        property string scheduledWidget: ""
         onTriggered: {
             if (scheduledGeneration === masterWindow.switchGeneration && masterWindow.isClosing) {
                 masterWindow.isClosing = false;
@@ -691,6 +729,9 @@ PanelWindow {
                 masterWindow.morphDuration = masterWindow.exitDuration;
                 masterWindow.disableMorph = true;
                 masterWindow.isVisible = false;
+                // the close animation did not finish: still give the panel its warm hold
+                if (scheduledWidget !== "" && widgetCache[scheduledWidget]) warmUntil[scheduledWidget] = Date.now() + warmHoldMs;
+                scheduledWidget = "";
                 for (let k in widgetCache) {
                     let it = widgetCache[k];
                     if (it) it.visible = false;

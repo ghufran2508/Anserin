@@ -233,6 +233,15 @@ Item {
     // Built on demand per page: only the opening page loads on first open (no 9-page simultaneous freeze),
     // and each extra page loads the first time the user visits it and stays cached afterwards.
     property bool built: false
+    // Built early while still hidden (Main.prewarmWidget on the edge hover): instantiate the starred page now
+    // so the open only has to slide in an already-built panel. Main releases it again if it is never opened.
+    function prewarm() {
+        if (visible || built) return;
+        built = true;
+        const starred = pageOf(PanelLayout.star);
+        if (starred !== -1) { pageSlide.stop(); page = starred; pagePos = starred; }
+        markVisited(order[page]);
+    }
     property var visitedPages: ({})
     function markVisited(id) {
         if (!id || visitedPages[id]) return;

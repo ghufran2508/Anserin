@@ -9,6 +9,8 @@ Scope {
     id: borderRoot
     signal leftEdgeTriggered(string screenName)
     signal rightEdgeTriggered(string screenName)
+    // the pointer touched the left strip: fires 150 ms before leftEdgeTriggered, used to prewarm the panel
+    signal leftEdgeApproached(string screenName)
 
     // Use native C++ `anserin-core reserve` (pure CPU 1x1 wl_shm layer-shell, ~0.6 MB PSS, zero GL contexts)
     // instead of spawning 4 invisible Qt/OpenGL PanelWindows (~100 MB PSS). Never touches monitor scale/mode,
@@ -127,7 +129,11 @@ Scope {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 2
                     height: Math.max(160, Math.round(window.height * 0.3))
-                    HoverHandler { id: leftEdgeHover; blocking: false }
+                    HoverHandler {
+                        id: leftEdgeHover
+                        blocking: false
+                        onHoveredChanged: if (hovered) borderRoot.leftEdgeApproached(scope.modelData.name)
+                    }
                     Timer {
                         interval: 150
                         running: leftEdgeHover.hovered
