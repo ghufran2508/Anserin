@@ -1,6 +1,24 @@
 {
   "versions": [
     {
+      "version": "0.3.3",
+      "date": "2026-12-05",
+      "posts": [
+        {
+          "id": "new-50-stars-picture",
+          "tag": "improved",
+          "title": "New picture for the 50 stars post",
+          "image": "docs/updates/0.3.2-50-stars-duck.jpg",
+          "details": "Before: a plain picture of the duck in sunglasses.\n\nNow: a party picture like the 30 stars one, with the big 50 and the duck in sunglasses.",
+          "resources": {
+            "ram": "no change",
+            "cpu": "no change",
+            "disk": "+79 KB"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.2",
       "date": "2026-12-05",
       "posts": [
