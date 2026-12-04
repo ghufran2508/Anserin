@@ -37,12 +37,12 @@
 </table>
 
 <details>
-<summary>More screenshots — Claude Code, Open Redactor, Updates &amp; Edit panel</summary>
+<summary>More screenshots — Claude Code, Edit widget, Updates &amp; Edit panel</summary>
 
 <table>
   <tr>
     <td width="50%"><img src="docs/preview/5-claude-code.jpg" alt="Claude Code panel" /></td>
-    <td width="50%"><img src="docs/preview/6-open-redactor.jpg" alt="Open Redactor with eyes and clock widgets" /></td>
+    <td width="50%"><img src="docs/preview/6-open-redactor.jpg" alt="Edit widget with eyes and clock widgets" /></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/preview/7-updates.jpg" alt="Control Center update page with system widgets" /></td>

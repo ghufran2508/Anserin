@@ -350,10 +350,10 @@
       "widgets": {
         "title": "Desktop widgets",
         "desc": "Configure and place widgets for this monitor",
-        "open": "Open redactor",
+        "open": "Edit widget",
         "hide_bar": {
-          "title": "Hide the bar in the redactor",
-          "desc": "Automatically hide the bar when editing widgets in redactor mode"
+          "title": "Hide the bar in Edit widget",
+          "desc": "Automatically hide the bar while editing widgets"
         },
         "hide_presets": "Hide Presets",
         "choose_preset": "Choose a preset",

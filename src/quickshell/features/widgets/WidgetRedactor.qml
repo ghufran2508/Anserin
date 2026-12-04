@@ -1097,7 +1097,7 @@ Scope {
                             ExSpring { id: headShown; token: "spatialDefault"; target: redactorMode.selectedId === "" ? 1 : 0 }
                             shown: Math.max(0, Math.min(1, headShown.value))
                             icon: "󰕰"
-                            title: "Redactor"
+                            title: "Edit widget"
                             subtitle: {
                                 const n = redactorMode.activeWidgetsModel ? redactorMode.activeWidgetsModel.count : 0;
                                 return n === 1 ? "1 widget" : n + " widgets";
