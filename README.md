@@ -7,8 +7,6 @@
 
 <h1 align="center">Anserin Shell</h1>
 
-<p align="center">A playful Quickshell desktop shell for Hyprland — built around edge panels, custom widgets, and a little Call Duck.</p>
-
 <p align="center">
   <img src="https://img.shields.io/badge/version-v0.3.2-4dabf7" alt="version v0.3.2" />
   <img src="https://img.shields.io/badge/Hyprland-0.56%2B-38bdf8" alt="Hyprland 0.56+" />
