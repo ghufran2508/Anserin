@@ -1212,6 +1212,7 @@ Scope {
                                     let item = data[i];
                                     let type = item.wType || item.type || "time";
                                     let variant = item.wVariant || item.variant || WidgetRegistry.defaultVariant(type);
+                                    type = WidgetRegistry.migratedType(type, variant);
                                     let sVal = item.wScale !== undefined ? parseFloat(item.wScale) : 1.0;
                                     let defSize = WidgetRegistry.defaultSize(type);
                                     let defW = defSize.w;

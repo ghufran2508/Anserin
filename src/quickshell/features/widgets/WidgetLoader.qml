@@ -168,6 +168,10 @@ Item {
 
                         let type = item.wType || item.type || "time";
                         let variant = item.wVariant || item.variant || WidgetRegistry.defaultVariant(type);
+                        if (WidgetRegistry.migratedType(type, variant) !== type) {
+                            type = WidgetRegistry.migratedType(type, variant);
+                            needSave = true;
+                        }
                         let defSize = WidgetRegistry.defaultSize(type);
 
                         let isStretchW = !!(item.stretchWidth || item.wStretchWidth);
@@ -247,6 +251,7 @@ Item {
                 let item = widgetsList[i];
                 let type = item.wType || item.type || "time";
                 let variant = item.wVariant || item.variant || WidgetRegistry.defaultVariant(type);
+                type = WidgetRegistry.migratedType(type, variant);
                 let defSize = WidgetRegistry.defaultSize(type);
 
                 let isStretchW = !!(item.stretchWidth || item.wStretchWidth);

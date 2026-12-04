@@ -1442,6 +1442,7 @@
     "types": {
       "clock": "Clock",
       "music": "Music",
+      "lyrics": "Lyrics",
       "weather": "Weather",
       "image": "Image",
       "visualizer": "Visualizer",
