@@ -1,6 +1,42 @@
 {
   "versions": [
     {
+      "version": "0.3.2",
+      "date": "2026-12-05",
+      "posts": [
+        {
+          "id": "thanks-50-stars",
+          "tag": "special",
+          "title": "Thx for 50 stars!!!!",
+          "image": "docs/updates/0.3.2-50-stars-duck.jpg",
+          "details": "Thank you for trusting me and using my shell.\n\nIf you find a bug or have any problem, tell me on the GitHub Issues page.\n\nNext goal: 75 stars!"
+        },
+        {
+          "id": "music-bar-accent-border",
+          "tag": "improved",
+          "title": "Music Bar now has a colour border",
+          "image": "docs/updates/0.3.2-music-bar-border.jpg",
+          "details": "Before: a faint white border.\n\nNow: a colour border that follows your theme.",
+          "resources": {
+            "ram": "no change",
+            "cpu": "no change",
+            "disk": "no change"
+          }
+        },
+        {
+          "id": "readme-refresh",
+          "tag": "improved",
+          "title": "New README",
+          "details": "Before: four screenshots and short notes.\n\nNow: new screenshots, a Duck space preview, fresh memory numbers and the team workflow.",
+          "resources": {
+            "ram": "no change",
+            "cpu": "no change",
+            "disk": "+9 MB"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.1",
       "date": "2026-12-02",
       "posts": [
