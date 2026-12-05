@@ -145,12 +145,12 @@ Item {
         gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Qt.rgba(strip.edgeColor.r, strip.edgeColor.g, strip.edgeColor.b, 0) } GradientStop { position: 1; color: strip.edgeColor } }
     }
 
-    // Touchpad: the row follows a sideways swipe and settles when the fingers stop; up/down swipes stay
-    // with the page behind. Mouse wheel: each click of the wheel moves one card at once.
+    // The wheel and touchpad follow the mouse: over the row they only move the cards (they stop at the first and
+    // last card and never scroll the page behind); elsewhere the page scrolls as usual.
+    // Touchpad: the row follows a swipe and settles when the fingers stop. Mouse wheel: one card per click.
     // Here both report a touchpad device with pixel deltas, so only angleDelta tells them apart:
     // a wheel click is one event of a whole multiple of 120, a swipe is a stream of small values.
     // Anything else that large is not a real movement (one arrives when a swipe ends) and is ignored.
-    // Past the first or last card the wheel scrolls the page behind instead.
     readonly property real swipeGain: 1.5
     property int swipeDir: 0
     Timer { id: swipeIdle; interval: 120; onTriggered: strip.choose(Math.round(strip.pos + 0.4 * strip.swipeDir)) }
@@ -160,18 +160,11 @@ Item {
         pos = Math.max(0, Math.min(count - 1, pos - delta * swipeGain / step));
         swipeIdle.restart();
     }
-    function pageScroll(d) {
-        for (let p = parent; p; p = p.parent) {
-            if (p.contentY === undefined || !p.contentItem) continue;
-            p.contentY = Math.max(0, Math.min(p.contentHeight - p.height, p.contentY - d));
-            return;
-        }
-    }
     function isClick(angle) { return !swipeIdle.running && Math.abs(angle) % 120 === 0; }
     function notch(d) {
         const from = slide.running ? slide.to : centred;
         const target = Math.max(0, Math.min(count - 1, from - Math.round(d / 120)));
-        if (target === from) pageScroll(d); else choose(target);
+        if (target !== from) choose(target);
     }
     // A handler only starts on events along its own axis, so sideways swipes need their own.
     WheelHandler {
@@ -193,7 +186,7 @@ Item {
             const y = e.angleDelta.y;
             if (y === 0 || Math.abs(y) <= Math.abs(e.angleDelta.x)) return;
             if (strip.isClick(y)) strip.notch(y);
-            else if (Math.abs(y) < 120) strip.pageScroll(y / 8);
+            else if (Math.abs(y) < 120) strip.swipe(y / 8);
         }
     }
 
