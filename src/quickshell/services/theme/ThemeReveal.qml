@@ -21,7 +21,7 @@ Item {
     property real radius: 0
     property real maxRadius: 1
 
-    readonly property int sweepMs: 1240
+    readonly property int sweepMs: 2000
     property var _actions: []
     property var _captured: ({})
     property bool _waitColors: false
