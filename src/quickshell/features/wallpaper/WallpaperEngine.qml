@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtMultimedia
 import "../../"
 
@@ -55,6 +56,12 @@ ShellRoot {
                 property real transitionOriginX: 0.5
                 property real transitionOriginY: 0.5
                 property bool isInitialLoad: true
+                // the monitor's real scale (1.2 on a 1.2 monitor); Screen.devicePixelRatio is a whole number (2 there),
+                // which decoded pictures at twice the screen's pixels
+                readonly property real pixelScale: {
+                    const m = Hyprland.monitorFor(barWindow.screen);
+                    return m && m.scale > 0 ? m.scale : 1;
+                }
                 // ThemeReveal waits for these before its circle sweeps: the new wallpaper is drawn, and the colours
                 // of a video wallpaper (from a still frame) are being made
                 readonly property bool mediaReady: {
@@ -476,8 +483,8 @@ ShellRoot {
                             asynchronous: true
                             visible: !barWindow.isVideoA && barWindow.pathA !== ""
                             cache: true
-                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
-                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
+                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * barWindow.pixelScale) : 0
+                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * barWindow.pixelScale) : 0
                         }
 
                         Loader {
@@ -519,8 +526,8 @@ ShellRoot {
                             asynchronous: true
                             visible: !barWindow.isVideoB && barWindow.pathB !== ""
                             cache: true
-                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
-                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
+                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * barWindow.pixelScale) : 0
+                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * barWindow.pixelScale) : 0
                         }
 
                         Loader {
