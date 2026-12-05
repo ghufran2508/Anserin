@@ -1229,6 +1229,9 @@ Item {
                 anchors.fill: parent
                 visible: root.appearance === "m5" || root.appearance === "minimal"
                 layer.enabled: visible
+                // drawn at the screen's scale, else the layer is 1x and stretched (blurry text at scale 1.2)
+                layer.textureSize: Qt.size(Math.ceil(width * (Screen.devicePixelRatio || 1)),
+                                           Math.ceil(height * (Screen.devicePixelRatio || 1)))
                 layer.effect: MultiEffect { maskEnabled: true; maskSource: innerBgMask }
                 Loader {
                     active: root.appearance === "m5"
