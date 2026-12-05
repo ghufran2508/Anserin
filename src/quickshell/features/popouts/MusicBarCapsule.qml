@@ -105,7 +105,8 @@ Item {
         }
         const kLines = Lyrics.hasLyrics ? (Lyrics.karaokeLines || []) : [];
         if (kLines.length > 0) {
-            const pos = Math.max(0, Number(pill.livePos || Lyrics.currentPosition || 0));
+            // on the lyrics' clock like every other lyrics view (the player's time + Lyrics.lead, tuned by ear)
+            const pos = Math.max(0, pill.livePos ? pill.livePos + Lyrics.lead : Number(Lyrics.currentPosition || 0));
             let lineIdx = -1;
             for (let i = 0; i < kLines.length; i++) {
                 if (pos >= Number(kLines[i].start || 0)) lineIdx = i;
