@@ -1,6 +1,154 @@
 {
   "versions": [
     {
+      "version": "0.4.0",
+      "date": "2026-12-05",
+      "posts": [
+        {
+          "id": "lyrics-code-words",
+          "tag": "feature",
+          "title": "New lyrics styles: Code and Words, plus a Lyrics widget",
+          "image": "docs/updates/0.4.0-lyrics-code.jpg",
+          "images": [
+            {
+              "label": "Code",
+              "src": "docs/updates/0.4.0-lyrics-code.jpg"
+            },
+            {
+              "label": "Words",
+              "src": "docs/updates/0.4.0-lyrics-words.jpg"
+            }
+          ],
+          "details": "Lyrics on the Music page now come in three styles: Classic, Code and Words. Pick one in the Edit panel.\n\nCode types the song out as code, line by line in time with the music. Scroll back to read earlier lines.\n\nWords shows one sung word at a time, big and centred.\n\nSimple Lyrics is now its own Lyrics widget, with the same three styles.\n\nThe open Music Bar shows two lines of lyrics.",
+          "resources": {
+            "ram": "Code ~14 MB more than Classic, Words a little less",
+            "cpu": "~0% while paused",
+            "disk": "+49 KB"
+          }
+        },
+        {
+          "id": "keybind-page",
+          "tag": "feature",
+          "title": "Keybind page in Control Center",
+          "image": "docs/updates/0.4.0-keybind.jpg",
+          "details": "Control Center has a new Keybind category with every shortcut on your machine: Anserin's own and your Hyprland binds, grouped into Apps, Windows, Workspaces and Other.\n\nClick a shortcut and press new keys to move it. If the keys are taken, a warning tells you which shortcut owns them. The reset arrow puts it back.\n\nYour hyprland.lua is never edited. Your changes are kept in Anserin's own file.",
+          "resources": {
+            "ram": "~29 MB while open",
+            "cpu": "0% when closed",
+            "disk": "+55 KB"
+          }
+        },
+        {
+          "id": "theme-reveal-circle",
+          "tag": "feature",
+          "title": "One circle across the desktop when the look changes",
+          "image": "docs/updates/0.4.0-theme-reveal.jpg",
+          "details": "Switching Dark/Light, a colour theme or the wallpaper now sweeps one circle over the whole desktop, starting where you clicked: the old look outside, the new look inside, over 2 seconds.\n\nIt replaces the old wallpaper transition effects.",
+          "resources": {
+            "ram": "~12 MB, only during the circle",
+            "cpu": "0% when idle",
+            "disk": "-30 KB"
+          }
+        },
+        {
+          "id": "radial-desktop-menu",
+          "tag": "feature",
+          "title": "Round right-click menu on the desktop",
+          "image": "docs/updates/0.4.0-radial-menu.jpg",
+          "details": "Right-click the desktop to open a round menu: four bubbles spring out clockwise around a button in your accent colour. Hover a bubble to see its name in the middle.\n\nPick one and it shoots into the middle, which wobbles like jelly, then the action runs.\n\nWith Liquid glass on, the bubbles are frosted glass.",
+          "resources": {
+            "ram": "~12 MB while open",
+            "cpu": "0% when closed",
+            "disk": "+13 KB"
+          }
+        },
+        {
+          "id": "claude-close-key",
+          "tag": "feature",
+          "title": "Close the Claude Code panel with your close-window key",
+          "details": "Press your close-window key (for example SUPER + X) while the pointer is over the Claude Code panel and the panel closes. Anywhere else the key closes the window as usual.\n\nIt follows your own key, also after you move it in Keybind.",
+          "resources": {
+            "ram": "no change",
+            "cpu": "no change",
+            "disk": "+4 KB"
+          }
+        },
+        {
+          "id": "wallpaper-colour-bar",
+          "tag": "improved",
+          "title": "Wallpaper colours as one bar",
+          "image": "docs/updates/0.4.0-wallpaper-colour-bar.jpg",
+          "details": "Before: a row of colour squares in Panel > Wallpaper.\n\nNow: one bar that blends colour to colour. Click a colour to jump to its pictures; a frame slides to the colour you are looking at.",
+          "resources": {
+            "ram": "~29 MB while the page is open, pictures included",
+            "cpu": "0% when closed",
+            "disk": "+4 KB"
+          }
+        },
+        {
+          "id": "faster-wallpaper-change",
+          "tag": "improved",
+          "title": "Faster wallpaper change, less memory",
+          "details": "Before: about 0.4 s from picking a wallpaper to the new look (up to 1.4 s for very big pictures), and on scaled screens wallpapers were decoded at twice the size needed.\n\nNow: about 0.17 s (0.33 s for very big pictures). Colours are made from the small preview copy, and wallpapers are decoded at the screen's real size.",
+          "resources": {
+            "ram": "-19 MB (481 MB to 462 MB)",
+            "cpu": "less work per change",
+            "disk": "+1 KB"
+          }
+        },
+        {
+          "id": "edit-widget-name",
+          "tag": "improved",
+          "title": "\"Open redactor\" is now \"Edit widget\"",
+          "details": "Before: the desktop menu, the Settings button and the editor said \"Open redactor\".\n\nNow: they say \"Edit widget\".",
+          "resources": {
+            "ram": "no change",
+            "cpu": "no change",
+            "disk": "no change"
+          }
+        },
+        {
+          "id": "remove-theme-style-page",
+          "tag": "removed",
+          "title": "Removed the Theme > Style page",
+          "details": "Removed the Style page from Control Center > Theme, with its Wallpaper Carousel/Grid choice and the wallpaper transition effects. The wallpaper picker keeps the layout you had, and every look change now uses the new circle."
+        },
+        {
+          "id": "music-sharp-scaled-screens",
+          "tag": "fixbug",
+          "title": "Fix blurry Smart and Minimal music pages on scaled screens",
+          "details": "Text on the Smart and Minimal Music pages is sharp again on screens with a scale like 1.2.",
+          "report": {
+            "where": "Music page, Smart and Minimal styles (MusicPopup.qml)",
+            "wrong": "The rounded-corner mask layer was drawn at 1x and stretched, so the text looked blurry on scaled screens.",
+            "changed": "The mask layer is now drawn at the screen's scale."
+          }
+        },
+        {
+          "id": "music-bar-lyrics-timing",
+          "tag": "fixbug",
+          "title": "Fix Music Bar lyrics running behind",
+          "details": "The Music Bar's word-by-word lyrics now match the Music page and the Lyrics widget.",
+          "report": {
+            "where": "Music Bar (MusicBarCapsule.qml)",
+            "wrong": "The bar followed the player's time, while every other lyrics view runs 0.3 s ahead, so its words came late.",
+            "changed": "The bar uses the same 0.3 s lead as the other lyrics views."
+          }
+        },
+        {
+          "id": "preview-row-scroll",
+          "tag": "fixbug",
+          "title": "Fix preview rows scrolling the whole page",
+          "details": "Scrolling over the Lock screen Style and SDDM preview rows now moves only the cards.",
+          "report": {
+            "where": "Control Center > Theme > Lock screen and SDDM preview rows (PreviewStrip.qml)",
+            "wrong": "Once the row reached its first or last card, the wheel and touchpad scrolled the whole page.",
+            "changed": "Over the row, the wheel and touchpad move only the cards and stop at the ends. The page scrolls when the mouse is elsewhere."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.3",
       "date": "2026-12-05",
       "posts": [
