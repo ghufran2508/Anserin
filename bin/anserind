@@ -105,8 +105,23 @@ case "$COMMAND" in
         if [ -z "${QT_AUDIO_BACKEND:-}" ] && [ -S "${XDG_RUNTIME_DIR:-}/pulse/native" ]; then
             export QT_AUDIO_BACKEND=pulseaudio
         fi
+        # With transparent huge pages set to "always", the kernel keeps filling Quickshell's sparse heap
+        # (and the pages it trims) back up to whole 2 MB pages, so its memory grows for as long as it runs.
+        # Turn huge pages off for the shell and what it starts only (prctl PR_SET_THP_DISABLE, kept across
+        # exec); without python3 or that mode the shell starts as before.
+        qs_launch=()
+        if grep -q '\[always\]' /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null \
+            && command -v python3 >/dev/null 2>&1; then
+            qs_launch=(python3 -I -c '
+import ctypes, os, sys
+try:
+    ctypes.CDLL(None).prctl(41, 1, 0, 0, 0)
+except Exception:
+    pass
+os.execvp(sys.argv[1], sys.argv[1:])')
+        fi
         # Wellbeing (its focus daemon) is gone; cleanup still stops one an older version started
-        quickshell -p "$MAIN_QML" 9>&- &
+        "${qs_launch[@]}" quickshell -p "$MAIN_QML" 9>&- &
         qs_pid=$!
         mo_pid_write "$QS_RUN_DIR/quickshell.pid" "$qs_pid"
         wait "$qs_pid"
