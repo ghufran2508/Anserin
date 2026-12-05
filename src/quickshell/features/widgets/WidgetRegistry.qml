@@ -178,7 +178,8 @@ QtObject {
             defaultVariant: "simpleLyrics",
             variants: {
                 "simpleLyrics": { file: "faces/music/MusicFaceLyricsSimple.qml", icon: "1", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.simpleLyrics", "Simple Lyrics") : "Simple Lyrics" },
-                "code":         { file: "faces/music/MusicFaceLyricsCode.qml",   icon: "2", label: "Code" }
+                "code":         { file: "faces/music/MusicFaceLyricsCode.qml",   icon: "2", label: "Code" },
+                "words":        { file: "faces/music/MusicFaceLyricsWords.qml",  icon: "3", label: "Words" }
             },
             additionalSettings: [
                 {

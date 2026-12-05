@@ -6,7 +6,7 @@ import "../../ui"
 // Control's Theme → Music had for it: the cover (Classic, Split), the background (Split; Smart and Minimal: Orbs / Plain), the
 // visualizer (Classic, Split; Minimal: its 20 bars and its light Wave, saved as minimalBars / minimalWave), the
 // Dynamic EQ (shared with the Default interface, as it sets the sound itself), the page it opens on, the lyrics' look
-// (Classic / Code, <style>Lyrics), and the audio processor's error if any. Everything is saved at once into the Anserin interface's own settings
+// (Classic / Code / Words, <style>Lyrics), and the audio processor's error if any. Everything is saved at once into the Anserin interface's own settings
 // (PanelLayout.setMusic, panel.music).
 SmartBar {
     id: card
@@ -126,11 +126,12 @@ SmartBar {
             onChosen: (id) => PanelLayout.setMusic(card.styleId + "FirstPage", id)
         }
         SmartDivider {}
-        // the lyrics' look: Classic lines or Code (the song typed as a TypeScript file), saved as <style>Lyrics
+        // the lyrics' look: Classic lines, Code (the song typed as a TypeScript file) or Words (the word being sung,
+        // alone), saved as <style>Lyrics
         SmartChoices {
             name: "Lyrics"
-            current: card.music[card.styleId + "Lyrics"] === "code" ? "code" : "classic"
-            options: [{ id: "classic", name: "Classic" }, { id: "code", name: "Code" }]
+            current: ["code", "words"].indexOf(card.music[card.styleId + "Lyrics"]) >= 0 ? card.music[card.styleId + "Lyrics"] : "classic"
+            options: [{ id: "classic", name: "Classic" }, { id: "code", name: "Code" }, { id: "words", name: "Words" }]
             onChosen: (id) => PanelLayout.setMusic(card.styleId + "Lyrics", id)
         }
     }

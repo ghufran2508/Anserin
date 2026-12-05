@@ -448,7 +448,7 @@ PanelWindow {
                     Media.MusicStylePreview {
                         appearance: win.sceneKind
                         cover: PanelLayout.music[win.sceneKind + "Cover"] || ""
-                        codeLyrics: PanelLayout.music[win.sceneKind + "Lyrics"] === "code"
+                        lyricsLook: PanelLayout.music[win.sceneKind + "Lyrics"] || "classic"
                     }
                 }
                 // the border over the page, so its tiles do not hide it

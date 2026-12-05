@@ -8,10 +8,12 @@ import "../../../ui"
 Item {
     id: lyricsStage
     property var st: null
-    readonly property bool code: Boolean(st && st.host && st.host.lyricsLook === "code")
+    readonly property string look: st && st.host && st.host.lyricsLook ? st.host.lyricsLook : "classic"
+    readonly property bool code: look === "code"
+    readonly property bool words: look === "words"
 
     Text {
-        visible: !Lyrics.hasLyrics && !lyricsStage.code
+        visible: !Lyrics.hasLyrics && lyricsStage.look === "classic"
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         wrapMode: Text.WordWrap
@@ -24,7 +26,7 @@ Item {
 
     LyricsView {
         anchors.fill: parent
-        visible: Lyrics.hasLyrics && !lyricsStage.code
+        visible: Lyrics.hasLyrics && lyricsStage.look === "classic"
         alignment: "left"
         centerRatio: 0.44
         wrapMode: Text.WordWrap
@@ -42,5 +44,11 @@ Item {
         anchors.fill: parent
         active: lyricsStage.code
         sourceComponent: CodeLyricsView { fontSize: 13 }
+    }
+    // the Words look: the word being sung, alone
+    Loader {
+        anchors.fill: parent
+        active: lyricsStage.words
+        sourceComponent: WordLyricsView { fontSize: 44 }
     }
 }

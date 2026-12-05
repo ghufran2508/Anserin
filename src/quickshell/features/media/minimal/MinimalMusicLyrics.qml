@@ -8,11 +8,13 @@ import "../../../ui"
 Item {
     id: lyr
     property var st: null
-    readonly property bool code: Boolean(st && st.host && st.host.lyricsLook === "code")
+    readonly property string look: st && st.host && st.host.lyricsLook ? st.host.lyricsLook : "classic"
+    readonly property bool code: look === "code"
+    readonly property bool words: look === "words"
 
     LyricsView {
         anchors.fill: parent
-        visible: Lyrics.hasLyrics && !lyr.code
+        visible: Lyrics.hasLyrics && lyr.look === "classic"
         alignment: "left"
         centerRatio: 0.44
         wrapMode: Text.WordWrap
@@ -28,7 +30,7 @@ Item {
     ColumnLayout {
         anchors.centerIn: parent
         spacing: 6
-        visible: !Lyrics.hasLyrics && !lyr.code
+        visible: !Lyrics.hasLyrics && lyr.look === "classic"
 
         Text {
             Layout.alignment: Qt.AlignHCenter
@@ -57,5 +59,11 @@ Item {
         anchors.fill: parent
         active: lyr.code
         sourceComponent: CodeLyricsView { fontSize: 13 }
+    }
+    // the Words look: the word being sung, alone
+    Loader {
+        anchors.fill: parent
+        active: lyr.words
+        sourceComponent: WordLyricsView { fontSize: 44 }
     }
 }

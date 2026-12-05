@@ -9,7 +9,9 @@ Item {
     property int sectionIndex: 0
 
     function s(v) { return hostRoot ? hostRoot.s(v) : Scaler.s(v); }
-    readonly property bool code: Boolean(hostRoot && hostRoot.lyricsLook === "code")
+    readonly property string look: hostRoot && hostRoot.lyricsLook ? hostRoot.lyricsLook : "classic"
+    readonly property bool code: look === "code"
+    readonly property bool words: look === "words"
 
     // Equalizer is to its left, Audio to its right
     x: sectionIndex === 1 ? 0 : (sectionIndex === 2 ? -parent.width - s(24) : parent.width + s(24))
@@ -27,7 +29,7 @@ Item {
         centerRatio: (lyricsView.hostRoot && lyricsView.hostRoot.appearance === "m3") ? .5 : .44
         wrapMode: (lyricsView.hostRoot && lyricsView.hostRoot.appearance === "m3") ? Text.WrapAtWordBoundaryOrAnywhere : Text.WordWrap
         anchors.fill: parent
-        visible: Lyrics.hasLyrics && !lyricsView.code
+        visible: Lyrics.hasLyrics && lyricsView.look === "classic"
         sideMargin: lyricsView.s(4)
         baseActiveFont: lyricsView.s((lyricsView.hostRoot && lyricsView.hostRoot.appearance === "m3") ? 16 : 18)
         lineHeight: Math.max(lyricsView.s(30), baseActiveFont * 1.4)
@@ -40,7 +42,7 @@ Item {
     ColumnLayout {
         anchors.centerIn: parent
         spacing: lyricsView.s(6)
-        visible: !Lyrics.hasLyrics && !lyricsView.code
+        visible: !Lyrics.hasLyrics && lyricsView.look === "classic"
         z: 5
 
         Text {
@@ -71,5 +73,11 @@ Item {
         anchors.fill: parent
         active: lyricsView.code
         sourceComponent: CodeLyricsView { fontSize: lyricsView.s(13) }
+    }
+    // the Words look: the word being sung, alone
+    Loader {
+        anchors.fill: parent
+        active: lyricsView.words
+        sourceComponent: WordLyricsView { fontSize: lyricsView.s(40) }
     }
 }
