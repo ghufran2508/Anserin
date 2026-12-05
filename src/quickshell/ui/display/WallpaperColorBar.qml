@@ -26,23 +26,27 @@ Item {
     readonly property int hoverIdx: hover.hovered && active ? Math.max(0, Math.min(count - 1, Math.floor(hover.point.position.x / segW))) : -1
     height: cell
 
-    // the blend: each colour sits at the middle of its part, the ends hold the first and last colour
-    Gradient { id: blend; orientation: Gradient.Horizontal }
-    Component { id: stopComp; GradientStop {} }
-    function rebuild() {
-        const old = blend.stops;
-        const stops = [];
-        for (let i = 0; i < colors.length; i++)
-            stops.push(stopComp.createObject(blend, { position: (i + 0.5) / colors.length, color: colors[i].hex }));
-        if (colors.length > 0) {
-            stops.unshift(stopComp.createObject(blend, { position: 0, color: colors[0].hex }));
-            stops.push(stopComp.createObject(blend, { position: 1, color: colors[colors.length - 1].hex }));
-        }
-        blend.stops = stops;
-        for (let i = 0; i < old.length; i++) old[i].destroy();
+    // the blend: each colour sits at the middle of its part, the ends hold the first and last colour.
+    // The stops are declared (not made in code) so they cannot be lost; room for up to 11 colours.
+    function hexAt(i) { return colors.length > 0 ? colors[Math.max(0, Math.min(colors.length - 1, i))].hex : "transparent"; }
+    function posAt(i) { return i < colors.length ? (i + 0.5) / count : 1; }
+    Gradient {
+        id: blend
+        orientation: Gradient.Horizontal
+        GradientStop { position: 0; color: bar.hexAt(0) }
+        GradientStop { position: bar.posAt(0); color: bar.hexAt(0) }
+        GradientStop { position: bar.posAt(1); color: bar.hexAt(1) }
+        GradientStop { position: bar.posAt(2); color: bar.hexAt(2) }
+        GradientStop { position: bar.posAt(3); color: bar.hexAt(3) }
+        GradientStop { position: bar.posAt(4); color: bar.hexAt(4) }
+        GradientStop { position: bar.posAt(5); color: bar.hexAt(5) }
+        GradientStop { position: bar.posAt(6); color: bar.hexAt(6) }
+        GradientStop { position: bar.posAt(7); color: bar.hexAt(7) }
+        GradientStop { position: bar.posAt(8); color: bar.hexAt(8) }
+        GradientStop { position: bar.posAt(9); color: bar.hexAt(9) }
+        GradientStop { position: bar.posAt(10); color: bar.hexAt(10) }
+        GradientStop { position: 1; color: bar.hexAt(bar.colors.length - 1) }
     }
-    onColorsChanged: rebuild()
-    Component.onCompleted: rebuild()
 
     Rectangle {
         anchors.fill: parent
