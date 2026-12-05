@@ -20,6 +20,7 @@ Item {
         "Panel":           "pages/PanelPage.qml",
         "Apps":            "pages/AppsPage.qml",
         "Terminal":        "pages/TerminalPage.qml",
+        "Keybind":         "pages/KeybindPage.qml",
         "Alerts":          "pages/AlertsPage.qml",
         "Idle":            "pages/IdlePage.qml",
         "Update":          "pages/UpdatePage.qml",
