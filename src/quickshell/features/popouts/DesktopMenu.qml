@@ -29,13 +29,13 @@ PanelWindow {
         if (isVisible) {
             rootContainer.forceActiveFocus();
         } else {
-            openAnim.stop();
+            showAnim.stop();
             closeAnim.restart();
         }
     }
 
     mask: Region {
-        item: (desktopMenuWindow.isVisible || menuContainer.animProgress > 0.001) ? maskTarget : null
+        item: (desktopMenuWindow.isVisible || desktopMenuWindow.shown > 0.001) ? maskTarget : null
     }
 
     function s(val) { return Scaler.s(val); }
@@ -52,13 +52,19 @@ PanelWindow {
     function playOpenAnimation() {
         rootContainer.forceActiveFocus();
         closeAnim.stop();
-        openAnim.stop();
-        pickAnim.stop();
-        desktopMenuWindow.pickedIndex = -1;
-        desktopMenuWindow.pickProgress = 0;
-        desktopMenuWindow.hoverIndex = -1;
-        menuContainer.animProgress = 0.0;
-        openAnim.restart();
+        foldAnim.stop();
+        flightAnim.stop();
+        runTimer.stop();
+        pickedIndex = -1;
+        landed = false;
+        fold = 0;
+        flight = 0;
+        hoverIndex = -1;
+        hub.resetSquash();
+        hubGrowAnim.restart();
+        shown = 0;
+        showAnim.restart();
+        openSerial++;          // each bubble starts its own spring, one after another
         Sounds.playSfx("reusables/clickbutton/click.wav", 0.55);
     }
 
@@ -70,7 +76,7 @@ PanelWindow {
     readonly property real hubSize: s(76)
     readonly property real bubbleSize: s(50)
     readonly property real ringRadius: s(84)
-    readonly property real reach: ringRadius + bubbleSize * 0.6 + s(8)
+    readonly property real reach: ringRadius * 1.28 + bubbleSize * 0.62   // room for the opening overshoot
     // the click point, moved in so the whole ring stays on screen
     readonly property real centerX: Math.max(reach + s(6), Math.min(desktopMenuWindow.width - reach - s(6), targetX))
     readonly property real centerY: Math.max(reach + s(6), Math.min(desktopMenuWindow.height - reach - s(6), targetY))
@@ -83,9 +89,18 @@ PanelWindow {
     ]
     property int hoverIndex: -1
     property int pickedIndex: -1
-    property real pickProgress: 0
+    property bool landed: false     // the picked bubble has reached the hub
+    property int openSerial: 0
+    property real shown: 0          // the whole menu: 0 → 1 on open, back to 0 on close
+    property real fold: 0           // the bubbles not picked folding in after a pick
+    property real flight: 0         // the picked bubble shooting into the hub
 
-    visible: isVisible || menuContainer.animProgress > 0.001
+    visible: isVisible || shown > 0.001
+
+    NumberAnimation { id: showAnim; target: desktopMenuWindow; property: "shown"; to: 1; duration: 120; easing.type: Easing.OutQuad }
+    NumberAnimation { id: closeAnim; target: desktopMenuWindow; property: "shown"; to: 0; duration: ExMotion.normal; easing.type: Easing.InQuad }
+    property real hubGrow: 0        // the hub popping in: once past full size, then back
+    NumberAnimation { id: hubGrowAnim; target: desktopMenuWindow; property: "hubGrow"; from: 0; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 3 }
 
     readonly property string monitorName: (desktopMenuWindow.screen && desktopMenuWindow.screen.name)
         ? desktopMenuWindow.screen.name
@@ -130,23 +145,35 @@ PanelWindow {
         else if (act === "lock") lockScreen();
     }
 
-    // a bubble was clicked: it flies into the hub (≈0.26 s), then its action runs and the menu closes
+    // a bubble was clicked: it shoots into the hub (0.18 s) while the others fold in, the hub squashes and wobbles
+    // like jelly, then (0.32 s later) its action runs and the menu closes
     function pick(i) {
         if (pickedIndex >= 0 || i < 0 || i >= items.length) return;
         pickedIndex = i;
         hoverIndex = -1;
         Sounds.playSfx("reusables/clickbutton/click.wav", 0.7);
-        pickAnim.restart();
+        foldAnim.restart();
+        flightAnim.restart();
     }
 
+    NumberAnimation { id: foldAnim; target: desktopMenuWindow; property: "fold"; from: 0; to: 1; duration: ExMotion.normal; easing.type: Easing.InQuad }
     NumberAnimation {
-        id: pickAnim
+        id: flightAnim
         target: desktopMenuWindow
-        property: "pickProgress"
+        property: "flight"
         from: 0; to: 1
-        duration: 260
-        easing.type: Easing.InOutCubic
+        duration: 180
+        easing.type: Easing.InQuad
         onFinished: {
+            desktopMenuWindow.landed = true;
+            hub.impact(-90 + desktopMenuWindow.pickedIndex * 360 / desktopMenuWindow.items.length);
+            runTimer.restart();
+        }
+    }
+    Timer {
+        id: runTimer
+        interval: 320
+        onTriggered: {
             const i = desktopMenuWindow.pickedIndex;
             if (i >= 0 && i < desktopMenuWindow.items.length) desktopMenuWindow.run(desktopMenuWindow.items[i].act);
         }
@@ -159,7 +186,7 @@ PanelWindow {
         Keys.onEscapePressed: DesktopMenuController.hide()
 
         onActiveFocusChanged: {
-            if (!activeFocus && desktopMenuWindow.isVisible && menuContainer.animProgress > 0.5 && desktopMenuWindow.pickedIndex < 0)
+            if (!activeFocus && desktopMenuWindow.isVisible && desktopMenuWindow.shown > 0.5 && desktopMenuWindow.pickedIndex < 0)
                 DesktopMenuController.hide();
         }
 
@@ -173,27 +200,7 @@ PanelWindow {
 
         Item {
             id: menuContainer
-            property real animProgress: 0.0
             readonly property bool glassOn: ringGlass.active
-
-            SpringAnimation {
-                id: openAnim
-                target: menuContainer
-                property: "animProgress"
-                to: 1.0
-                spring: ExMotion.qtSpring("spatialDefault")
-                damping: ExMotion.qtDamping("spatialDefault")
-                epsilon: 0.002
-            }
-            NumberAnimation {
-                id: closeAnim
-                target: menuContainer
-                property: "animProgress"
-                to: 0.0
-                duration: ExMotion.normal
-                easing.type: Easing.InQuad
-            }
-
             x: maskTarget.x; y: maskTarget.y
             width: maskTarget.width; height: maskTarget.height
 
@@ -206,27 +213,11 @@ PanelWindow {
                 onClicked: DesktopMenuController.hide()
             }
 
-            // where bubble i sits at this moment (centre, in this item), its size factor and opacity
-            function enterOf(i) {
-                const d = i * 0.08;
-                return Math.max(0, Math.min(1.2, (animProgress - d) / (1 - d)));
-            }
-            function radiusOf(i) { return desktopMenuWindow.ringRadius * enterOf(i) * (1 - desktopMenuWindow.pickProgress); }
-            function angleOf(i) { return (-90 + i * 360 / desktopMenuWindow.items.length - (1 - Math.min(1, enterOf(i))) * 40) * Math.PI / 180; }
-            function bubbleX(i) { return width / 2 + Math.cos(angleOf(i)) * radiusOf(i); }
-            function bubbleY(i) { return height / 2 + Math.sin(angleOf(i)) * radiusOf(i); }
-            function bubbleScale(i) { return (0.35 + 0.65 * enterOf(i)) * (1 - 0.45 * desktopMenuWindow.pickProgress); }
-            function bubbleOpacity(i) {
-                const pk = desktopMenuWindow.pickProgress;
-                const fade = i === desktopMenuWindow.pickedIndex ? 1 - pk * pk : 1 - pk;
-                return Math.min(1, enterOf(i) * 1.4) * fade;
-            }
-
             // one frosted wallpaper for the whole ring, cut to the bubble circles
             // (not hidden by glassOn: the blur only turns on while its parent is visible)
             Item {
                 anchors.fill: parent
-                opacity: Math.min(1, menuContainer.animProgress * 1.4) * (1 - desktopMenuWindow.pickProgress)
+                opacity: desktopMenuWindow.shown
                 layer.enabled: menuContainer.glassOn
                 layer.effect: MultiEffect {
                     maskEnabled: true
@@ -242,6 +233,7 @@ PanelWindow {
                 }
             }
 
+            // the same circles as the bubbles (place and size), as the glass's cut-out
             Item {
                 id: bubbleMask
                 anchors.fill: parent
@@ -251,28 +243,36 @@ PanelWindow {
                     model: desktopMenuWindow.items.length
                     Rectangle {
                         required property int index
-                        readonly property Item twin: bubbles.itemAt(index)
+                        readonly property Item twin: slots.itemAt(index)
+                        visible: twin !== null && twin.opacity > 0.15
                         width: desktopMenuWindow.bubbleSize; height: width
                         radius: width / 2
-                        x: menuContainer.bubbleX(index) - width / 2
-                        y: menuContainer.bubbleY(index) - height / 2
-                        scale: menuContainer.bubbleScale(index) * (twin ? twin.growth : 1)
+                        x: twin ? twin.x : 0
+                        y: twin ? twin.y : 0
+                        scale: twin ? twin.scale * twin.growth : 1
                         color: "white"
                     }
                 }
             }
 
             Repeater {
-                id: bubbles
+                id: slots
                 model: desktopMenuWindow.items
-                RadialBubble {
+                RadialSlot {
                     required property var modelData
                     required property int index
+                    slotIndex: index
+                    count: desktopMenuWindow.items.length
                     width: desktopMenuWindow.bubbleSize; height: width
-                    x: menuContainer.bubbleX(index) - width / 2
-                    y: menuContainer.bubbleY(index) - height / 2
-                    scale: menuContainer.bubbleScale(index)
-                    opacity: menuContainer.bubbleOpacity(index)
+                    ringRadius: desktopMenuWindow.ringRadius
+                    centerX: menuContainer.width / 2
+                    centerY: menuContainer.height / 2
+                    shown: desktopMenuWindow.shown
+                    fold: desktopMenuWindow.fold
+                    flight: desktopMenuWindow.flight
+                    picked: desktopMenuWindow.pickedIndex === index
+                    z: picked ? 2 : 0      // the picked one flies over the hub and melts into it
+                    openSerial: desktopMenuWindow.openSerial
                     glass: menuContainer.glassOn
                     icon: modelData.icon
                     iconPath: modelData.act === "claude" ? ClaudePanel.iconPath : ""
@@ -286,14 +286,17 @@ PanelWindow {
             }
 
             RadialHub {
-                readonly property var pickedItem: desktopMenuWindow.pickedIndex >= 0 ? desktopMenuWindow.items[desktopMenuWindow.pickedIndex] : null
+                id: hub
+                readonly property var pickedItem: desktopMenuWindow.landed && desktopMenuWindow.pickedIndex >= 0 ? desktopMenuWindow.items[desktopMenuWindow.pickedIndex] : null
                 width: desktopMenuWindow.hubSize; height: width
                 anchors.centerIn: parent
-                scale: 0.55 + 0.45 * menuContainer.animProgress
-                opacity: Math.min(1, menuContainer.animProgress * 1.6)
-                open: Math.min(1, menuContainer.animProgress)
+                z: 1
+                scale: (0.55 + 0.45 * Math.max(0, desktopMenuWindow.hubGrow)) * (0.6 + 0.4 * desktopMenuWindow.shown)
+                opacity: Math.min(1, desktopMenuWindow.shown * 1.6)
+                open: Math.min(1, Math.max(0, desktopMenuWindow.hubGrow))
                 label: desktopMenuWindow.hoverIndex >= 0 ? desktopMenuWindow.items[desktopMenuWindow.hoverIndex].label : ""
                 picked: pickedItem !== null
+                pending: desktopMenuWindow.pickedIndex >= 0 && !desktopMenuWindow.landed
                 pickedIcon: pickedItem ? pickedItem.icon : ""
                 pickedIconPath: pickedItem && pickedItem.act === "claude" ? ClaudePanel.iconPath : ""
                 onCloseRequested: DesktopMenuController.hide()

@@ -8,5 +8,6 @@ Osd 1.0 Osd.qml
 PopoutManager 1.0 PopoutManager.qml
 RadialBubble 1.0 RadialBubble.qml
 RadialHub 1.0 RadialHub.qml
+RadialSlot 1.0 RadialSlot.qml
 SideMusicPopout 1.0 SideMusicPopout.qml
 TrayBase 1.0 TrayBase.qml

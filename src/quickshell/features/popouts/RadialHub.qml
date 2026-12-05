@@ -5,7 +5,7 @@ import "../../"
 
 // The middle of the desktop's radial menu: a round button in the theme's accent colour.
 // Shows a "+" that turns into "×" as the menu opens (`open` 0..1), the name of the bubble under the pointer
-// (`label`), and the picked bubble's icon with a ripple once one is chosen (`pickedIcon`/`pickedIconPath`).
+// (`label`), and the picked bubble's icon with a ripple once it lands (`pickedIcon`/`pickedIconPath`, `impact()`).
 Item {
     id: hub
     property real open: 0
@@ -16,9 +16,24 @@ Item {
     signal closeRequested()
 
     readonly property color ink: ThemeBackend.crust
-    readonly property string mode: picked ? "picked" : (label !== "" ? "label" : "close")
+    property bool pending: false        // a bubble is on its way in: show nothing until it lands
+    readonly property string mode: picked ? "picked" : (pending ? "" : (label !== "" ? "label" : "close"))
 
     ExSpring { id: pressSpring; token: "spatialFast"; eps: 0.0005; target: ma.pressed ? 0.93 : (ma.containsMouse && !hub.picked ? 1.05 : 1) }
+
+    // a picked bubble landing: the button squashes along the bubble's path, then wobbles back like jelly
+    property real squashAngle: 0
+    ExSpring { id: squashSpring; token: "spatialJelly"; eps: 0.0005; target: 0 }
+    function impact(angleDeg) {
+        squashAngle = angleDeg;
+        squashSpring.startFrom(-0.34);
+    }
+    function resetSquash() { squashSpring.snap(0); }
+    transform: [
+        Rotation { origin.x: hub.width / 2; origin.y: hub.height / 2; angle: -hub.squashAngle },
+        Scale { origin.x: hub.width / 2; origin.y: hub.height / 2; xScale: 1 + squashSpring.value; yScale: 1 - squashSpring.value * 0.7 },
+        Rotation { origin.x: hub.width / 2; origin.y: hub.height / 2; angle: hub.squashAngle }
+    ]
 
     // ripple that leaves the button when a bubble is picked
     Rectangle {

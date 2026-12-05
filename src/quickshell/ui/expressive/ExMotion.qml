@@ -8,6 +8,8 @@ QtObject {
     // [stiffness, damping ratio]
     readonly property var springs: ({
         spatialFast: [800, 0.6], spatialDefault: [380, 0.8], spatialSlow: [200, 0.8],
+        // a quick jelly wobble (an impact, e.g. the radial menu's hub)
+        spatialJelly: [520, 0.3],
         effectsFast: [3800, 1.0], effectsDefault: [1600, 1.0], effectsSlow: [800, 1.0]
     })
     // a global knob for how lively the whole set is (0 = no overshoot at all, 1 = as designed, 1.5 = bouncier)
