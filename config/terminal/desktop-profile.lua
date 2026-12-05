@@ -12,6 +12,14 @@ end
 load_if_present(home .. "/.config/anserin/terminal/hyprland.lua")
 -- Anserin's shortcuts, made from your own binds: only keys you do not use are taken (src/scripts/hypr-keybinds.py).
 load_if_present(home .. "/.config/anserin/hyprland/keybinds.lua")
+-- Your own binds moved to other keys in Control -> Keybind (src/scripts/user-keybinds.py); your hyprland.lua is unchanged.
+load_if_present(home .. "/.config/anserin/hyprland/user-keybinds.lua")
+-- A submap with no working binds: Control -> Keybind turns it on while it records new keys, so the keys reach it and
+-- run nothing. Hyprland only knows a submap that has a bind, so it holds one that is turned off.
+pcall(hl.define_submap, "anserin-keybind", "reset", function()
+    local held = hl.bind("SUPER + CTRL + ALT + SHIFT + F24", hl.dsp.submap("reset"), { description = "Anserin keybind recorder" })
+    if held then held:set_enabled(false) end
+end)
 
 -- SDDM's "Hyprland (Anserin)" session (the New theme's star chip) starts the shell at login.
 -- Hyprland's own background stays black until the startup fade covers it, so it never flashes.

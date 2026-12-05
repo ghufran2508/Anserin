@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Anserin's Hyprland shortcuts, made from the user's own binds.
 
-Reads `hyprctl binds -j`, gives each Anserin shortcut its key (SUPER + K) when nothing of the user's uses it, else
-SUPER + ALT + K, else skips it. Writes ~/.config/anserin/hyprland/keybinds.lua (loaded by
+Reads `hyprctl binds -j`, gives each Anserin shortcut the key picked in Control -> Keybind, else its key (SUPER + K)
+when nothing of the user's uses it, else SUPER + ALT + K, else skips it. Writes ~/.config/anserin/hyprland/keybinds.lua (loaded by
 config/terminal/desktop-profile.lua) and ~/.local/state/anserin/keybinds.json,
 then reloads Hyprland only when the shortcuts changed. Our own binds carry the description prefix TAG, so they never
 block themselves.
@@ -46,13 +46,32 @@ def taken_keys():
     return taken
 
 
-def choose(taken):
+def picked():
+    """Keys the user picked in Control -> Keybind (src/scripts/user-keybinds.py), by shortcut id."""
+    try:
+        data = json.loads((Path.home() / '.config' / 'anserin' / 'hyprland' / 'keybind-choices.json').read_text())
+        return {k: v for k, v in (data.get('anserin') or {}).items() if isinstance(v, str)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def choose(taken, mine=None):
+    mine = mine or {}
     chosen = []
     for ident, label, icon, first, second, args in SHORTCUTS:
-        keys = next((k for k in (first, second) if parse(k) not in taken), '')
+        wanted = [k for k in (mine.get(ident), first, second) if k]
+        keys = ''
+        for k in wanted:
+            try:
+                if parse(k) not in taken:
+                    keys = k
+                    break
+            except KeyError:
+                continue
         if keys:
             taken.add(parse(keys))
-        chosen.append({'id': ident, 'label': label, 'icon': icon, 'keys': keys, 'wanted': first, 'args': args})
+        chosen.append({'id': ident, 'label': label, 'icon': icon, 'keys': keys, 'wanted': mine.get(ident) or first,
+                       'args': args})
     return chosen
 
 
@@ -84,7 +103,7 @@ def main():
     # the same places the shell and desktop-profile.lua use
     config = home / '.config' / 'anserin' / 'hyprland' / 'keybinds.lua'
     state = Path(os.environ.get('QS_STATE_DIR') or home / '.local' / 'state' / 'anserin') / 'keybinds.json'
-    chosen = choose(taken_keys())
+    chosen = choose(taken_keys(), picked())
     changed = write_if_changed(config, lua(chosen))
     write_if_changed(state, json.dumps([{k: v for k, v in c.items() if k != 'args'} for c in chosen], indent=1) + '\n')
     if changed:
