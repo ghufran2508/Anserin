@@ -9,6 +9,28 @@ Item {
 
     readonly property bool isRunning: matugenProcess.running
     property string lastWallpaper: ""
+
+    // Colours from a big picture are made from the picker's small copy of it (thumbPath in the wallpaper index):
+    // Matugen shrinks the picture anyway, so the colours match, but a 6000x4000 photo takes ~1 s instead of ~0.05 s.
+    FileView {
+        id: wallIndex
+        path: Caching.getCacheDir("wallpaper") + "/current_index.json"
+        preload: false
+        blockAllReads: true      // text() right after reload() reads the file now
+        printErrors: false
+    }
+    function _thumbFor(imagePath) {
+        try {
+            wallIndex.reload();
+            const items = JSON.parse(wallIndex.text()).items || [];
+            for (let i = 0; i < items.length; i++) {
+                const it = items[i];
+                if (it && it.filePath === imagePath && !it.isVideo && /\.(jpe?g|png|webp)$/i.test(String(it.thumbPath || "")))
+                    return String(it.thumbPath);
+            }
+        } catch (e) {}
+        return "";
+    }
     property string matugenBaseDir: {
         let dir = "";
         if (typeof Caching !== "undefined" && Caching.qsDir) {
@@ -230,9 +252,10 @@ Item {
         matugenProcess.command = [
             "bash", "-c",
             "mkdir -p \"$(dirname \"$5\")\" || exit 1; tmp=\"$5.tmp.$$\"; " +
-            "if nice -n 15 matugen image \"$1\" -c \"$4\" -m \"$2\" -t \"$3\" --source-color-index 0 -j hex > \"$tmp\"; " +
+            "src=\"$1\"; [ -n \"$6\" ] && [ -s \"$6\" ] && src=\"$6\"; " +
+            "if nice -n 15 matugen image \"$src\" -c \"$4\" -m \"$2\" -t \"$3\" --source-color-index 0 -j hex > \"$tmp\"; " +
             "then mv -f \"$tmp\" \"$5\"; else rm -f \"$tmp\"; exit 1; fi",
-            "_", cleanPath, selectedMode, selectedType, root.configPath, root.palettePath
+            "_", cleanPath, selectedMode, selectedType, root.configPath, root.palettePath, root._thumbFor(cleanPath)
         ];
         root.generationStarted();
         matugenProcess.running = true;
