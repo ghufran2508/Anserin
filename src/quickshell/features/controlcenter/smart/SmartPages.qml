@@ -15,7 +15,6 @@ Item {
         "DisplayPresets":  "pages/DisplayPresetsPage.qml",
         "ThemeGeneral":    "pages/ThemeGeneralPage.qml",
         "ThemePet":        "pages/ThemePetPage.qml",
-        "ThemeStyle":      "pages/ThemeStylePage.qml",
         "ThemeLockscreen": "pages/ThemeLockscreenPage.qml",
         "Panel":           "pages/PanelPage.qml",
         "Apps":            "pages/AppsPage.qml",

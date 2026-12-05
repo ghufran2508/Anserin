@@ -21,7 +21,6 @@ var tabs = [
             subtabs: [
                 { id: "ThemeGeneral", key: "theme_general", name: "General", icon: "󰏘", file: "" },
                 { id: "ThemePet", key: "pet", name: "Pet", icon: "\u{F03E9}", file: "" },
-                { id: "ThemeStyle", key: "style", name: "Style", icon: "󰏘", file: "" },
                 { id: "ThemeLockscreen", key: "theme_lockscreen", name: "Lock screen", icon: "󰌾", file: "" }
             ]
         },
