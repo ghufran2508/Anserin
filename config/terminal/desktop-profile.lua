@@ -14,6 +14,44 @@ load_if_present(home .. "/.config/anserin/terminal/hyprland.lua")
 load_if_present(home .. "/.config/anserin/hyprland/keybinds.lua")
 -- Your own binds moved to other keys in Control -> Keybind (src/scripts/user-keybinds.py); your hyprland.lua is unchanged.
 load_if_present(home .. "/.config/anserin/hyprland/user-keybinds.lua")
+
+-- Your close-window keys close the Claude Code panel instead while the pointer is over it (it floats over the windows,
+-- so it is closed like a program of its own). The keys come from your own hl.dsp.window.close() binds, written to
+-- close-keys by src/scripts/hypr-keybinds.py; the panel writes where it is to panel-rect ("x y w h", layout pixels).
+local function pointer_over_claude_panel()
+    local run = (os.getenv("XDG_RUNTIME_DIR") or "") .. "/anserin"
+    -- a panel-rect left behind by a shell that crashed must not stop the key from closing windows
+    local pf = io.open(run .. "/quickshell.pid", "r")
+    local pid = pf and pf:read("n")
+    if pf then pf:close() end
+    local alive = pid and math.tointeger(pid) and io.open("/proc/" .. math.tointeger(pid) .. "/cmdline", "r")
+    if not alive then return false end
+    alive:close()
+    local f = io.open(run .. "/claude/panel-rect", "r")
+    if not f then return false end
+    local x, y, w, h = f:read("n", "n", "n", "n")
+    f:close()
+    local c = hl.get_cursor_pos()
+    return x ~= nil and h ~= nil and c ~= nil and c.x >= x and c.x < x + w and c.y >= y and c.y < y + h
+end
+local close_keys = io.open(home .. "/.config/anserin/hyprland/close-keys", "r")
+if close_keys then
+    for keys in close_keys:lines() do
+        if keys:match("%S") then
+            pcall(hl.unbind, keys)
+            -- the description must not start with "Anserin": Control -> Keybind would then hide your Close window bind
+            local ok, err = pcall(hl.bind, keys, function()
+                if pointer_over_claude_panel() then
+                    hl.dispatch(hl.dsp.exec_cmd("anserin ipc call claude close"))
+                else
+                    hl.dispatch(hl.dsp.window.close())
+                end
+            end, { description = "Close window (or the Claude Code panel under the pointer)" })
+            if not ok then print("Anserin: close key " .. keys .. ": " .. tostring(err)) end
+        end
+    end
+    close_keys:close()
+end
 -- A submap with no working binds: Control -> Keybind turns it on while it records new keys, so the keys reach it and
 -- run nothing. Hyprland only knows a submap that has a bind, so it holds one that is turned off.
 pcall(hl.define_submap, "anserin-keybind", "reset", function()
