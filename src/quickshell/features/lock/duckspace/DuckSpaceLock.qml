@@ -4,7 +4,8 @@ import "../../../"
 import "."
 
 // Duck space lock screen (lockscreen.style = "duckspace"). Stages:
-//   intro   - ~24 s video (scenes 1-6) with muxed SFX; cannot be skipped. Falls back immediately if media is absent.
+//   intro   - ~24 s video (scenes 1-6) with muxed SFX; one click anywhere skips into the loop (all screens).
+//             Falls back immediately if media is absent.
 //   ready   - scene 7: "Anserin shell" (shimmer + 4-point star) & space-glass password field appear over the 6 s loop.
 //   leaving - scene 8: name fades, field folds, camera dives into the Earth for 1.5 s, cut to black.
 //   reveal  - scene 9: session unlocks under the black; DuckSpaceReveal (Lock.qml) slides it up off the desktop.
@@ -117,6 +118,13 @@ FocusScope {
         restoreFocus();
     }
 
+    // One click anywhere during the intro (any screen) jumps straight to scene 7 over the loop
+    function skipIntro() {
+        if (stage !== "intro" || !live) return;
+        backdrop.skipIntro();   // emits titleReady -> enterReady, loopStarted -> startLoopAudio
+        enterReady();           // no-op unless the backdrop had nothing to skip
+    }
+
     function startLoopAudio() {
         if (loopAudioStarted || stage === "leaving" || stage === "reveal" || backdrop.usingFallback) return;
         loopAudioStarted = true;
@@ -149,7 +157,7 @@ FocusScope {
         }
     }
 
-    // Keys before scene 7 are swallowed (intro cannot be skipped); Escape clears field afterwards
+    // Keys before scene 7 are swallowed (only a click skips the intro); Escape clears field afterwards
     Keys.onPressed: (event) => {
         if (stage === "ready") {
             if (event.key === Qt.Key_Escape && power.open) {
@@ -244,6 +252,22 @@ FocusScope {
             }
         }
 
+        DuckSpaceSkip {
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: Scaler.s(48)
+            anchors.bottomMargin: Scaler.s(49)
+            shown: root.stage === "intro"
+        }
+
+        // Click anywhere (any button) during the intro = skip
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.stage === "intro" && root.live
+            acceptedButtons: Qt.AllButtons
+            onPressed: root.lockController.duckSkipRev++
+        }
+
         Rectangle {
             anchors.fill: parent
             color: "black"
@@ -326,6 +350,7 @@ FocusScope {
             if (root.lockController.isUnlocking && !leaveAnim.running) leaveAnim.start();
         }
         function onResumeRevisionChanged() { root.restoreFocus(); }
+        function onDuckSkipRevChanged() { root.skipIntro(); }
     }
 
     Connections {

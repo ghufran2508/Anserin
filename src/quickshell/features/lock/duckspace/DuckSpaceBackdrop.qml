@@ -43,6 +43,23 @@ Item {
         }
     }
 
+    // Skip button: freeze the intro on its current frame (muted) and start the loop from 0 now; introOut
+    // stays on top until the loop decodes a frame, then the intro stops (same hand-over as its natural end).
+    property bool skipped: false
+    function skipIntro() {
+        if (root.usingFallback || root.looping) return;
+        root.skipped = true;
+        intro.pause();
+        if (!root.titleSignaled) {
+            root.titleSignaled = true;
+            root.titleReady();
+        }
+        root.looping = true;
+        root.loopStarted();
+        loop.setPosition(0);
+        loop.play();
+    }
+
     function stopAll() {
         intro.stop();
         loop.stop();
@@ -115,7 +132,7 @@ Item {
         source: "file://" + root.mediaDir + "/intro.mp4"
         videoOutput: introOut
         audioOutput: AudioOutput {
-            muted: !root.audioEnabled
+            muted: !root.audioEnabled || root.skipped
             volume: root.audioVolume
         }
         onPositionChanged: (pos) => {

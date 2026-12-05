@@ -37,6 +37,8 @@ Scope {
     // duckRevealGo itself after completeUnlock(): the session lock's `locked` change does not reach bindings.
     property bool duckRevealActive: false
     property bool duckRevealGo: false
+    // Duck space: bumped by a click during the intro so every screen skips to the loop together
+    property int duckSkipRev: 0
     readonly property string customBackground: Config.getSetting("lockscreen.backgroundMode", "follow") === "custom" ? Config.getSetting("lockscreen.customBackground", "") : ""
 
     property bool isNiri: false
