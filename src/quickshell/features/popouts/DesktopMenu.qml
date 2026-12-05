@@ -87,10 +87,10 @@ PanelWindow {
 
     readonly property string redactorLabel: {
         if (typeof I18n !== "undefined" && typeof I18n.t === "function") {
-            const val = I18n.t("guide.display.widgets.open", "Open Redactor");
+            const val = I18n.t("guide.display.widgets.open", "Edit widget");
             if (val && val !== "guide.display.widgets.open") return val;
         }
-        return "Open Redactor";
+        return "Edit widget";
     }
 
     function scriptDir() { return (typeof Caching !== "undefined" && Caching.anserinDir) ? Caching.anserinDir : ""; }

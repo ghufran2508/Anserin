@@ -8,10 +8,11 @@ import "../../../ui"
 Item {
     id: lyr
     property var st: null
+    readonly property bool code: Boolean(st && st.host && st.host.lyricsLook === "code")
 
     LyricsView {
         anchors.fill: parent
-        visible: Lyrics.hasLyrics
+        visible: Lyrics.hasLyrics && !lyr.code
         alignment: "left"
         centerRatio: 0.44
         wrapMode: Text.WordWrap
@@ -27,7 +28,7 @@ Item {
     ColumnLayout {
         anchors.centerIn: parent
         spacing: 6
-        visible: !Lyrics.hasLyrics
+        visible: !Lyrics.hasLyrics && !lyr.code
 
         Text {
             Layout.alignment: Qt.AlignHCenter
@@ -49,5 +50,12 @@ Item {
             font.pixelSize: 12
             color: lyr.st ? lyr.st.cSubtext : ThemeBackend.subtext0
         }
+    }
+
+    // the Code look: the song typed as a TypeScript file (loaded only when chosen)
+    Loader {
+        anchors.fill: parent
+        active: lyr.code
+        sourceComponent: CodeLyricsView { fontSize: 13 }
     }
 }

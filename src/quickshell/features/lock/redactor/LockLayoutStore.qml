@@ -293,6 +293,8 @@ QtObject {
     }
 
     function sanitize(raw, scope) {
+        // Simple Lyrics moved from the Music widget to its own Lyrics widget (same style id)
+        if (raw && raw.itype === "widget:music" && raw.ivariant === "simpleLyrics") raw = Object.assign({}, raw, { itype: "widget:lyrics" });
         if (!raw || !LockElementRegistry.hasType(raw.itype) || !LockElementRegistry.allowedIn(raw.itype, scope)) return null;
         let n = function(v, d) { let x = Number(v); return Number.isFinite(x) ? x : d; };
         let e = {};

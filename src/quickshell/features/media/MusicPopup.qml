@@ -27,6 +27,11 @@ Item {
     // the section a style opens on (0 Equalizer, 1 Lyrics), chosen per style in Edit panel
     function firstSection() { return PanelLayout.firstPage(appearance) === "eq" ? 0 : 1; }
     readonly property string appearance: previewMode ? previewAppearance : (["original", "m3", "m5", "minimal"].indexOf(appearanceSettings.style) >= 0 ? appearanceSettings.style : "original")
+    // the lyrics' look for this style: "classic" (LyricsView) or "code" (CodeLyricsView), panel.music.<style>Lyrics;
+    // lyricsLookOverride forces one (previews)
+    property string lyricsLookOverride: ""
+    readonly property string lyricsLook: lyricsLookOverride !== "" ? lyricsLookOverride
+                                       : (appearanceSettings[appearance + "Lyrics"] === "code" ? "code" : "classic")
     readonly property bool originalM3Background: appearance === "m3" && appearanceSettings.m3Background === "original"
     readonly property string coverMode: {
         if (appearance === "m5" || appearance === "minimal") return "image";
@@ -1224,6 +1229,9 @@ Item {
                 anchors.fill: parent
                 visible: root.appearance === "m5" || root.appearance === "minimal"
                 layer.enabled: visible
+                // drawn at the screen's scale, else the layer is 1x and stretched (blurry text at scale 1.2)
+                layer.textureSize: Qt.size(Math.ceil(width * (Screen.devicePixelRatio || 1)),
+                                           Math.ceil(height * (Screen.devicePixelRatio || 1)))
                 layer.effect: MultiEffect { maskEnabled: true; maskSource: innerBgMask }
                 Loader {
                     active: root.appearance === "m5"

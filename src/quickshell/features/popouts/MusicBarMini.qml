@@ -7,7 +7,8 @@ import "../../ui/expressive"
 
 // Music bar's mini control (Minimal Music laid out horizontally): opens when the capsule is clicked and closes
 // the moment the pointer leaves it. Cover, title / artist, Prev / Play-Pause (ExShape circle <-> cookie) / Next,
-// the wavy seek line with times, and two lines of lyrics (the line being sung, word by word, then the next one).
+// the wavy seek line with times, and two lines of lyrics drawn like Classic Music (the line being sung on top,
+// the next one below; long lines wrap, click a line to seek, wheel to scroll).
 // Same dark glass as the capsule; the accent follows the theme. Reads the player only while open.
 Item {
     id: mini
@@ -22,10 +23,14 @@ Item {
     readonly property color ink: "#f2f5fb"
     readonly property color inkDim: "#8b92a6"
     readonly property color accent: ThemeBackend.mauve
-    readonly property bool lyricsShown: Lyrics.hasLyrics && Lyrics.karaokeLines && Lyrics.karaokeLines.length > 0
+    readonly property bool lyricsShown: Lyrics.hasLyrics && Lyrics.lyrics && Lyrics.lyrics.length > 0
     readonly property real pad: Scaler.s(12)
+    // two lyric rows: lineHeight + lineSpacing + lineHeight of the LyricsView below
+    readonly property real lyricLineHeight: Scaler.s(24)
+    readonly property real lyricLineSpacing: Scaler.s(4)
+    readonly property real lyricsHeight: lyricLineHeight * 2 + lyricLineSpacing
     readonly property real panelHeight: pad * 2 + Scaler.s(48) + Scaler.s(8) + Scaler.s(22)
-                                        + (lyricsShown ? Scaler.s(8) + Scaler.s(22) + Scaler.s(2) + Scaler.s(18) : 0)
+                                        + (lyricsShown ? Scaler.s(8) + lyricsHeight : 0)
 
     implicitWidth: panelWidth
     implicitHeight: panelHeight
@@ -58,7 +63,6 @@ Item {
         seekTarget = t;
         seekHoldUntil = Date.now() + 1500;
         pos = t;
-        lyricClock = t;
     }
     Connections {
         target: mini.player
@@ -74,21 +78,7 @@ Item {
             else mini.readPosition();
         }
     }
-    onOpenChanged: if (open) { seekTarget = -1; readPosition(); lyricClock = pos; }
-
-    // the lyrics' own clock, read from the player like the capsule does: Lyrics.currentPosition only moves at
-    // line (and real word-time) boundaries, so word-by-word highlighting of lines without word times would stall
-    property real lyricClock: 0
-    Timer {
-        interval: 120
-        repeat: true
-        running: mini.open && mini.playing && mini.lyricsShown
-        onTriggered: {
-            if (!mini.player) return;
-            const p = Math.max(0, Number(mini.player.position || 0));
-            mini.lyricClock = (mini.seekTarget >= 0 && Date.now() < mini.seekHoldUntil) ? mini.pos : p;
-        }
-    }
+    onOpenChanged: if (open) { seekTarget = -1; readPosition(); }
     onPlayerChanged: { seekTarget = -1; readPosition(); }
 
     // the whole panel is the hover area: leaving it closes the mini control
@@ -131,6 +121,7 @@ Item {
     }
 
     ColumnLayout {
+        id: content
         anchors.fill: parent
         anchors.margins: mini.pad
         spacing: Scaler.s(8)
@@ -293,68 +284,25 @@ Item {
             Text { text: mini.formatTime(mini.length); font.family: ThemeBackend.fontFamily; font.pixelSize: Scaler.s(10.5); color: mini.inkDim }
         }
 
-        // two lines of lyrics, word by word exactly as the capsule draws them (the word being sung bold white,
-        // sung words light, the rest dim), then the next line faint
-        Column {
-            id: lyricRows
+        // two lines of lyrics, Classic Music's LyricsView and settings (left-aligned, wrapped, the theme accent on
+        // the line being sung) in a box two rows tall, the sung line pinned to the top row. Loaded only while the
+        // control is open or fading out, so it does not follow every sung word while the bar is closed.
+        Loader {
             visible: mini.lyricsShown
             Layout.fillWidth: true
-            spacing: Scaler.s(2)
-            readonly property var lines: mini.lyricsShown ? (Lyrics.karaokeLines || []) : []
-            readonly property real pos: mini.lyricClock
-            readonly property int cur: {
-                let idx = -1;
-                for (let i = 0; i < lines.length; i++) {
-                    if (pos >= Number(lines[i].start || 0)) idx = i;
-                    else break;
-                }
-                return idx;
-            }
-            function esc(t) { return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-            readonly property string curHtml: {
-                const ln = cur >= 0 ? lines[cur] : null;
-                if (!ln) return "<font color='#7c8396'>♪</font>";
-                const words = ln.words || [];
-                if (words.length > 1) {
-                    let w = 0;
-                    for (let j = 0; j < words.length; j++) if (pos >= Number(words[j].t || 0)) w = j;
-                    let out = "";
-                    for (let j = 0; j < words.length; j++) {
-                        if (j > 0) out += " ";
-                        const tok = esc(words[j].w);
-                        if (j === w) out += "<font color='#ffffff'><b>" + tok + "</b></font>";
-                        else if (j < w) out += "<font color='#aeb5c7'>" + tok + "</font>";
-                        else out += "<font color='#7c8396'>" + tok + "</font>";
-                    }
-                    return out;
-                }
-                const one = words.length === 1 ? String(words[0].w || "") : String(ln.text || "");
-                return "<font color='#ffffff'><b>" + esc(one !== "" ? one : "♪") + "</b></font>";
-            }
-            readonly property string nextText: cur + 1 < lines.length ? (String(lines[cur + 1].text || "") || "♪") : ""
-
-            Text {
-                width: parent.width
-                height: Scaler.s(22)
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                textFormat: Text.StyledText
-                text: lyricRows.curHtml
-                font.family: ThemeBackend.fontFamily
-                font.pixelSize: Scaler.s(15)
-            }
-            Text {
-                width: parent.width
-                height: Scaler.s(18)
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                text: lyricRows.nextText
-                font.family: ThemeBackend.fontFamily
-                font.pixelSize: Scaler.s(12)
-                color: mini.ink
-                opacity: 0.4
+            Layout.preferredHeight: mini.lyricsHeight
+            active: mini.lyricsShown && (mini.open || content.opacity > 0.01)
+            sourceComponent: LyricsView {
+                alignTop: true
+                alignment: "left"
+                wrapMode: Text.WordWrap
+                sideMargin: Scaler.s(2)
+                baseActiveFont: Scaler.s(15)
+                lineHeight: mini.lyricLineHeight
+                lineSpacing: mini.lyricLineSpacing
+                activeLineColor: mini.accent
+                inactiveLineColor: mini.ink
+                fontFamily: ThemeBackend.fontFamily
             }
         }
     }

@@ -22,7 +22,7 @@ QtObject {
     function categoryFor(id) {
         if (id === "time") return "clock";
         if (["cpu", "ram", "disk", "temp", "battery", "telemetry"].indexOf(id) >= 0) return "system";
-        if (["music", "visualizer"].indexOf(id) >= 0) return "media";
+        if (["music", "lyrics", "visualizer"].indexOf(id) >= 0) return "media";
         if (id === "timer") return "clock";
         if (id === "eyes") return "toy";
         return id === "weather" ? "weather" : "other";
@@ -148,8 +148,36 @@ QtObject {
                 "full":         { file: "faces/music/MusicFace.qml",             icon: "1", label: I18n.t("widgets.variants.full") },
                 "round":        { file: "faces/music/MusicFaceRound.qml",        icon: "2", label: I18n.t("widgets.variants.round") },
                 "lyrics":       { file: "faces/music/MusicFaceLyrics.qml",       icon: "3", label: I18n.t("widgets.variants.lyrics") },
-                "simpleLyrics": { file: "faces/music/MusicFaceLyricsSimple.qml", icon: "4", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.simpleLyrics", "Simple Lyrics") : "Simple Lyrics" },
-                "expressive":   { file: "faces/music/MusicFaceExpressive.qml",   icon: "5", label: "Expressive" }
+                "expressive":   { file: "faces/music/MusicFaceExpressive.qml",   icon: "4", label: "Expressive" }
+            },
+            additionalSettings: [
+                {
+                    id: "lyricsAlignment",
+                    name: typeof I18n !== "undefined" ? I18n.t("widgets.settings.lyricsAlignment", "Alignment") : "Alignment",
+                    icon: String.fromCodePoint(0xF0765),
+                    iconFontSize: 16,
+                    action: "lyricsAlignment",
+                    type: "custom",
+                    row: "top",
+                    variants: ["lyrics"],
+                    property: "lyricsAlignment",
+                    accentColor: "surface0",
+                    textColor: "mauve",
+                    component: registry.lyricsAlignmentSelectorComponent
+                }
+            ]
+        },
+        // Simple Lyrics, its own widget next to Music (it was Music's "simpleLyrics" style; old layouts are
+        // moved over by migratedType). The style keeps the id "simpleLyrics" so its Lines/Alignment controls match.
+        "lyrics": {
+            name: typeof I18n !== "undefined" ? I18n.t("widgets.types.lyrics", "Lyrics") : "Lyrics",
+            icon: String.fromCodePoint(0xF0CB8),
+            defaultWidth: 340,
+            defaultHeight: 120,
+            defaultVariant: "simpleLyrics",
+            variants: {
+                "simpleLyrics": { file: "faces/music/MusicFaceLyricsSimple.qml", icon: "1", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.simpleLyrics", "Simple Lyrics") : "Simple Lyrics" },
+                "code":         { file: "faces/music/MusicFaceLyricsCode.qml",   icon: "2", label: "Code" }
             },
             additionalSettings: [
                 {
@@ -178,7 +206,7 @@ QtObject {
                     action: "lyricsAlignment",
                     type: "custom",
                     row: "top",
-                    variants: ["lyrics", "simpleLyrics"],
+                    variants: ["simpleLyrics"],
                     property: "lyricsAlignment",
                     accentColor: "surface0",
                     textColor: "mauve",
@@ -457,7 +485,13 @@ QtObject {
         return defaultToolbarButtonComponent;
     }
 
+    // a saved Music widget in the old "simpleLyrics" style is now the Lyrics widget (same style id)
+    function migratedType(type, variant) {
+        return (type === "music" && variant === "simpleLyrics") ? "lyrics" : type;
+    }
+
     function faceFile(type, variant) {
+        type = migratedType(type, variant);
         let t = types[type];
         if (!t) return "";
         let v = t.variants[variant] || t.variants[t.defaultVariant];
@@ -465,6 +499,7 @@ QtObject {
     }
 
     function faceComponent(type, variant) {
+        type = migratedType(type, variant);
         let t = types[type];
         if (!t) return null;
         let vKey = (variant && t.variants && t.variants[variant]) ? variant : t.defaultVariant;

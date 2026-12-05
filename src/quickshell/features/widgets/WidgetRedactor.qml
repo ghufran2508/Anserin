@@ -1097,7 +1097,7 @@ Scope {
                             ExSpring { id: headShown; token: "spatialDefault"; target: redactorMode.selectedId === "" ? 1 : 0 }
                             shown: Math.max(0, Math.min(1, headShown.value))
                             icon: "󰕰"
-                            title: "Redactor"
+                            title: "Edit widget"
                             subtitle: {
                                 const n = redactorMode.activeWidgetsModel ? redactorMode.activeWidgetsModel.count : 0;
                                 return n === 1 ? "1 widget" : n + " widgets";
@@ -1212,6 +1212,7 @@ Scope {
                                     let item = data[i];
                                     let type = item.wType || item.type || "time";
                                     let variant = item.wVariant || item.variant || WidgetRegistry.defaultVariant(type);
+                                    type = WidgetRegistry.migratedType(type, variant);
                                     let sVal = item.wScale !== undefined ? parseFloat(item.wScale) : 1.0;
                                     let defSize = WidgetRegistry.defaultSize(type);
                                     let defW = defSize.w;

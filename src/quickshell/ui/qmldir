@@ -16,6 +16,9 @@ SystemUsageCard 1.0 display/SystemUsageCard.qml
 FluidWave 1.0 display/FluidWave.qml
 
 LyricsView 1.0 media/LyricsView.qml
+CodeLyricsView 1.0 media/CodeLyricsView.qml
+CodeLyricsRow 1.0 media/CodeLyricsRow.qml
+CodeLyricsSuggest 1.0 media/CodeLyricsSuggest.qml
 WavySeekBar 1.0 media/WavySeekBar.qml
 WallpaperMedia 1.0 media/WallpaperMedia.qml
 Visualizer 1.0 media/Visualizer.qml

@@ -8,6 +8,9 @@ Item {
     id: root
     property string appearance: "original"
     property string cover: "original"
+    // Code chosen for this style's lyrics (panel.music.<style>Lyrics): the Smart and Minimal sketches show a few
+    // still lines of Code Lyrics, the last one half typed, instead of their Classic lines
+    property bool codeLyrics: false
     readonly property bool split: appearance === "m3"
     readonly property bool stage: appearance === "m5"
     readonly property bool minimal: appearance === "minimal"
@@ -19,6 +22,21 @@ Item {
     readonly property real textX: (split ? 28 : stage ? 28 : 245)*unit
     readonly property real textY: (split ? 260 : stage ? 26 : 40)*unit
     readonly property real controlWidth: (split ? 222 : stage ? 569 : 350)*unit
+    component CodeSample: Loader {
+        id: sample
+        property real fontSize: 14
+        active: root.codeLyrics
+        visible: active
+        onLoaded: item.fontSize = Qt.binding(() => sample.fontSize)
+        sourceComponent: CodeLyricsView {
+            lines: [{ time: 0, text: "Soft light across the glass" }, { time: 2, text: "Every quiet signal" },
+                    { time: 4, text: "finds a warmer frequency" }, { time: 6, text: "in the dark" }]
+            title: "Quiet Signal"
+            playing: false
+            clockTime: 6.5
+            background: "transparent"
+        }
+    }
     component Caption: Text {
         color: ThemeBackend.text
         font { family: ThemeBackend.fontFamily; pixelSize: Math.max(6, Math.round(12 * root.unit)) }
@@ -221,7 +239,9 @@ Item {
                         }
                     }
                 }
+                CodeSample { x: 8; y: 62; width: parent.width - 16; height: parent.height - 70; fontSize: 15 }
                 Column {
+                    visible: !root.codeLyrics
                     x: 22; y: 84; spacing: 18
                     Text { text: "Soft light across the glass"; color: ThemeBackend.text; opacity: 0.6; font.family: ThemeBackend.fontFamily; font.pixelSize: 17; font.bold: true }
                     Text { text: "Every quiet signal"; color: ThemeBackend.mauve; font.family: ThemeBackend.fontFamily; font.pixelSize: 21; font.bold: true }
@@ -321,7 +341,9 @@ Item {
                 Item { width: 1; height: 16 }
                 Rectangle { width: 230; height: 1; color: smartSketch.soft(0.16) }
                 Item { width: 1; height: 24 }
+                CodeSample { x: -10; width: 390; height: 200; fontSize: 13 }
                 Column {
+                    visible: !root.codeLyrics
                     spacing: 14
                     Text { text: "Soft light across the glass"; color: smartSketch.ink; opacity: 0.38; font.family: ThemeBackend.fontFamily; font.pixelSize: 15; font.bold: true }
                     Text { text: "Every quiet signal"; color: smartSketch.ink; opacity: 0.6; font.family: ThemeBackend.fontFamily; font.pixelSize: 16; font.bold: true }
