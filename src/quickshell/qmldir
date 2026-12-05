@@ -15,6 +15,7 @@ ScreenshotOverlay 1.0 features/screenshot/ScreenshotOverlay.qml
 WallpaperEngine 1.0 features/wallpaper/WallpaperEngine.qml
 Idle 1.0 features/idle/Idle.qml
 Lock 1.0 features/lock/Lock.qml
+DesktopReveal 1.0 ui/display/DesktopReveal.qml
 
 
 Osd 1.0 features/popouts/Osd.qml
@@ -48,6 +49,7 @@ singleton Lyrics 1.0 services/audio/Lyrics.qml
 singleton Matugen 1.0 services/theme/Matugen.qml
 singleton Scaler 1.0 services/theme/Scaler.qml
 singleton ThemeBackend 1.0 services/theme/ThemeBackend.qml
+singleton ThemeReveal 1.0 services/theme/ThemeReveal.qml
 singleton Wallpaper 1.0 services/theme/Wallpaper.qml
 
 singleton Caffeine 1.0 services/environment/Caffeine.qml

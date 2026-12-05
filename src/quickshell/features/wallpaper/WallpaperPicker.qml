@@ -544,6 +544,7 @@ Item {
 
         window.isApplying = true;
         applyUnlockTimer.restart();
+        ThemeReveal.markHere();
 
         window.targetWallName = safeFileName;
         let realFileName = window.getOriginalFileName(safeFileName);

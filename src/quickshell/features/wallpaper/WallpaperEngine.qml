@@ -1,8 +1,8 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtMultimedia
 import "../../"
 
@@ -56,6 +56,22 @@ ShellRoot {
                 property real transitionOriginX: 0.5
                 property real transitionOriginY: 0.5
                 property bool isInitialLoad: true
+                // the monitor's real scale (1.2 on a 1.2 monitor); Screen.devicePixelRatio is a whole number (2 there),
+                // which decoded pictures at twice the screen's pixels
+                readonly property real pixelScale: {
+                    const m = Hyprland.monitorFor(barWindow.screen);
+                    return m && m.scale > 0 ? m.scale : 1;
+                }
+                // ThemeReveal waits for these before its circle sweeps: the new wallpaper is drawn, and the colours
+                // of a video wallpaper (from a still frame) are being made
+                readonly property bool mediaReady: {
+                    if (barWindow.isPreloading || barWindow.transitionProgress < 1.0) return false;
+                    const vid = barWindow.activeLayer === 0 ? barWindow.isVideoA : barWindow.isVideoB;
+                    if (vid) return true;
+                    const img = barWindow.activeLayer === 0 ? imgA : imgB;
+                    return img.source.toString() === "" || img.status !== Image.Loading;
+                }
+                readonly property bool makingColors: videoSnapshotProcess.running
 
                 Component.onCompleted: {
                     Wallpaper.registerEngine(screen ? screen.name : "", barWindow);
@@ -300,73 +316,14 @@ ShellRoot {
                 function changeWallpaper(path, ttype) {
                     if (!path) return;
 
-                    let isInterrupted = transitionAnim.running && barWindow.transitionProgress > 0.1 && barWindow.transitionProgress < 0.85;
-
                     barWindow.isInitialLoad = false;
 
-                    let fromMenu = false;
-                    let customOriginX = -1;
-                    let customOriginY = -1;
-                    let chosenType = -1;
-
-                    if (typeof ttype === "object" && ttype !== null) {
-                        if (ttype.type !== undefined) chosenType = Number(ttype.type);
-                        if (ttype.originX !== undefined) customOriginX = Number(ttype.originX);
-                        if (ttype.originY !== undefined) customOriginY = Number(ttype.originY);
-                        fromMenu = true;
-                    } else if (typeof ttype === "string" && ttype.indexOf("circle") !== -1) {
-                        chosenType = 2;
-                        let parts = ttype.split(":");
-                        if (parts.length >= 3) {
-                            customOriginX = parseFloat(parts[1]);
-                            customOriginY = parseFloat(parts[2]);
-                        }
-                        fromMenu = true;
-                    } else if (typeof ttype === "string" && Wallpaper.transitionIds.indexOf(ttype) >= 0) {
-                        chosenType = Wallpaper.transitionIds.indexOf(ttype);
-                    } else if (typeof ttype === "number" && ttype >= 0) {
-                        chosenType = ttype;
-                    }
-
-                    if (typeof DesktopMenuController !== "undefined" && DesktopMenuController.isMenuShuffle) {
-                        let isTargetScreen = !DesktopMenuController.screen || !DesktopMenuController.screen.name || (barWindow.screen && DesktopMenuController.screen.name === barWindow.screen.name);
-                        if (isTargetScreen) {
-                            fromMenu = true;
-                            chosenType = 2;
-                            customOriginX = DesktopMenuController.menuOriginX;
-                            customOriginY = DesktopMenuController.menuOriginY;
-                        }
-                    }
-
-                    let resolved = Wallpaper.resolveTransition(chosenType);
-                    if (isInterrupted) {
-                        resolved = Wallpaper.resolveTransition(0);
-                        barWindow.activeTransitionType = 0;
-                    } else if (chosenType >= 0) {
-                        barWindow.activeTransitionType = chosenType;
-                    } else {
-                        barWindow.activeTransitionType = resolved.type;
-                    }
-
-                    barWindow.transitionDuration = resolved.duration;
-                    barWindow.wipeIsVertical = resolved.vertical;
-                    barWindow.swipeDirection = resolved.direction;
-                    barWindow.transitionSeed = Math.random() * 100.0;
-
-                    if (fromMenu && customOriginX >= 0 && customOriginY >= 0) {
-                        barWindow.transitionOriginX = customOriginX;
-                        barWindow.transitionOriginY = customOriginY;
-                    } else if (resolved.centered) {
-                        barWindow.transitionOriginX = 0.5;
-                        barWindow.transitionOriginY = 0.5;
-                    } else {
-                        barWindow.transitionOriginX = 0.15 + Math.random() * 0.70;
-                        barWindow.transitionOriginY = 0.15 + Math.random() * 0.70;
-                    }
-
-                    if (typeof DesktopMenuController !== "undefined") {
-                        DesktopMenuController.isMenuShuffle = false;
-                    }
+                    // ThemeReveal's circle is the transition now: under its still picture the switch is instant;
+                    // outside a reveal (first wallpaper on a new install) a short fade
+                    barWindow.activeTransitionType = 0;
+                    barWindow.transitionDuration = ThemeReveal.covering ? 1 : 600;
+                    barWindow.transitionOriginX = 0.5;
+                    barWindow.transitionOriginY = 0.5;
 
                     let cleanPath = String(path).trim();
                     let slash = cleanPath.lastIndexOf("/");
@@ -413,16 +370,8 @@ ShellRoot {
                     let cleanPath = decodeURIComponent(raw.replace(/^file:\/\//, "")).trim();
                     if (!barWindow.isSupportedMedia(cleanPath)) return;
 
-                    let scrW = barWindow.width > 0 ? barWindow.width : (barWindow.screen && barWindow.screen.geometry ? barWindow.screen.geometry.width : 1920);
-                    let scrH = barWindow.height > 0 ? barWindow.height : (barWindow.screen && barWindow.screen.geometry ? barWindow.screen.geometry.height : 1080);
-                    let normX = scrW > 0 ? Math.max(0.0, Math.min(1.0, drop.x / scrW)) : 0.5;
-                    let normY = scrH > 0 ? Math.max(0.0, Math.min(1.0, drop.y / scrH)) : 0.5;
-
-                    barWindow.changeWallpaper(cleanPath, {
-                        type: 2,
-                        originX: normX,
-                        originY: normY
-                    });
+                    ThemeReveal.markHere();
+                    Wallpaper.setWallpaper(barWindow.screen.name, cleanPath, "");
                 }
 
                 NumberAnimation {
@@ -510,22 +459,6 @@ ShellRoot {
                     anchors.fill: parent
                     clip: true
 
-                    ShaderEffect {
-                        id: transitionShaderA
-                        anchors.fill: parent
-                        visible: false
-                        layer.enabled: layerA.layer.enabled
-
-                        property vector2d itemSize: Qt.vector2d(width, height)
-                        property real progress: barWindow.transitionProgress
-                        property real transitionType: barWindow.activeTransitionType
-                        property vector2d origin: Qt.vector2d(barWindow.transitionOriginX, barWindow.transitionOriginY)
-                        property vector4d params: Qt.vector4d(barWindow.wipeIsVertical ? 1.0 : 0.0, barWindow.swipeDirection, barWindow.transitionSeed, 0.0)
-                        property color tint: "transparent"
-
-                        fragmentShader: "file://" + Caching.anserinDir + "/assets/shaders/transitions/wallpaper_transition.frag.qsb"
-                    }
-
                     Item {
                         id: layerA
                         width: parent.width
@@ -539,16 +472,7 @@ ShellRoot {
 
                         opacity: {
                             if (barWindow.isPreloading && isIncoming) return 0.0;
-                            if (barWindow.activeTransitionType !== 0) return 1.0;
                             return isIncoming ? p : 1.0 - p;
-                        }
-
-                        layer.enabled: barWindow.activeTransitionType !== 0 && isIncoming && !barWindow.isPreloading && p < 1.0
-                        layer.effect: MultiEffect {
-                            maskEnabled: true
-                            maskSource: transitionShaderA
-                            maskThresholdMin: 0.0
-                            maskSpreadAtMin: 0.0
                         }
 
                         Image {
@@ -559,8 +483,8 @@ ShellRoot {
                             asynchronous: true
                             visible: !barWindow.isVideoA && barWindow.pathA !== ""
                             cache: true
-                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
-                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
+                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * barWindow.pixelScale) : 0
+                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * barWindow.pixelScale) : 0
                         }
 
                         Loader {
@@ -578,22 +502,6 @@ ShellRoot {
                         }
                     }
 
-                    ShaderEffect {
-                        id: transitionShaderB
-                        anchors.fill: parent
-                        visible: false
-                        layer.enabled: layerB.layer.enabled
-
-                        property vector2d itemSize: Qt.vector2d(width, height)
-                        property real progress: barWindow.transitionProgress
-                        property real transitionType: barWindow.activeTransitionType
-                        property vector2d origin: Qt.vector2d(barWindow.transitionOriginX, barWindow.transitionOriginY)
-                        property vector4d params: Qt.vector4d(barWindow.wipeIsVertical ? 1.0 : 0.0, barWindow.swipeDirection, barWindow.transitionSeed, 0.0)
-                        property color tint: "transparent"
-
-                        fragmentShader: "file://" + Caching.anserinDir + "/assets/shaders/transitions/wallpaper_transition.frag.qsb"
-                    }
-
                     Item {
                         id: layerB
                         width: parent.width
@@ -607,16 +515,7 @@ ShellRoot {
 
                         opacity: {
                             if (barWindow.isPreloading && isIncoming) return 0.0;
-                            if (barWindow.activeTransitionType !== 0) return 1.0;
                             return isIncoming ? p : 1.0 - p;
-                        }
-
-                        layer.enabled: barWindow.activeTransitionType !== 0 && isIncoming && !barWindow.isPreloading && p < 1.0
-                        layer.effect: MultiEffect {
-                            maskEnabled: true
-                            maskSource: transitionShaderB
-                            maskThresholdMin: 0.0
-                            maskSpreadAtMin: 0.0
                         }
 
                         Image {
@@ -627,8 +526,8 @@ ShellRoot {
                             asynchronous: true
                             visible: !barWindow.isVideoB && barWindow.pathB !== ""
                             cache: true
-                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
-                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
+                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * barWindow.pixelScale) : 0
+                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * barWindow.pixelScale) : 0
                         }
 
                         Loader {
@@ -646,21 +545,6 @@ ShellRoot {
                         }
                     }
 
-                    // Paint: a short glow in the theme colour on the cells that were just painted in
-                    ShaderEffect {
-                        anchors.fill: parent
-                        z: 3
-                        visible: barWindow.activeTransitionType === 4 && !barWindow.isPreloading && barWindow.transitionProgress < 1.0
-
-                        property vector2d itemSize: Qt.vector2d(width, height)
-                        property real progress: barWindow.transitionProgress
-                        property real transitionType: barWindow.activeTransitionType
-                        property vector2d origin: Qt.vector2d(barWindow.transitionOriginX, barWindow.transitionOriginY)
-                        property vector4d params: Qt.vector4d(0.0, 0.0, barWindow.transitionSeed, 1.0)
-                        property color tint: ThemeBackend.mauve
-
-                        fragmentShader: "file://" + Caching.anserinDir + "/assets/shaders/transitions/wallpaper_transition.frag.qsb"
-                    }
                 }
 
                 DropArea {

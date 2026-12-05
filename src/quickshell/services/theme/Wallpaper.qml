@@ -3,7 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../../"
-import "WallpaperTransitions.js" as Transitions
 
 Item {
     id: root
@@ -85,20 +84,19 @@ Item {
         engines = next;
     }
 
-
-    readonly property var transitionIds: Transitions.ids
-    readonly property var swipeDirections: Transitions.directions
-
-    function transitionSettings() {
-        return Transitions.settings(Config.getSetting("wallpaperTransition", {}));
-    }
-
-    function resolveTransition(type) {
-        return Transitions.resolve(Config.getSetting("wallpaperTransition", {}), type);
-    }
-
+    // The change runs under ThemeReveal: one circle brings in the new wallpaper and its colours together. With
+    // Matugen colours from a picture, those are made first while the desktop stays as it is.
     function setWallpaper(screenName: string, path: string, transition: string): void {
-        root.wallpaperChanged(screenName, path, transition || "");
+        const emit = () => root.wallpaperChanged(screenName, path, transition || "");
+        const clean = String(path || "").replace(/^file:\/\//, "").trim();
+        if (clean === "") { emit(); return; }
+        // already showing it: nothing to reveal
+        const engines = Object.keys(root.engines).filter(k => screenName === "all" || k === screenName).map(k => root.engines[k]);
+        if (engines.length > 0 && engines.every(e => e && e.currentWallpaperPath === clean)) { emit(); return; }
+        const isVid = /\.(mp4|mkv|mov|webm)$/i.test(clean);
+        const matugen = Matugen.isMatugenTheme();
+        if (matugen && !isVid) Matugen.generate(clean);
+        ThemeReveal.run(emit, { wallpaper: true, colors: matugen, deferred: matugen && !isVid });
     }
 
     function getWallpaper(screenName: string): string {

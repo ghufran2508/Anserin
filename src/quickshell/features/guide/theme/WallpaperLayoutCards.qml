@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // The wallpaper picker's layout as two preview cards (Original / 3 columns); a click picks one
-// (theme.wallpaperStyle). Shared by Theme → Style (WallpaperTransitions.qml) and the Control Center's board.
+// (theme.wallpaperStyle). Used by the Control Center's Theme → Style.
 RowLayout {
     id: root
     required property var rootObj
