@@ -59,6 +59,7 @@ QtObject {
     property Component usageStyleSwitchComponent: Component { WidgetUsageStyleControl {} }
     property Component usageThicknessComponent: Component { WidgetUsageThicknessControl {} }
     property Component lyricsAlignmentSelectorComponent: Component { WidgetLyricsAlignControl {} }
+    property Component codeBoxSelectorComponent: Component { WidgetCodeBoxControl {} }
 
     readonly property var usageCircleSettings: [
         {
@@ -211,6 +212,21 @@ QtObject {
                     accentColor: "surface0",
                     textColor: "mauve",
                     component: registry.lyricsAlignmentSelectorComponent
+                },
+                {
+                    // Code: the editor's box behind the code, off by default (Mo, 2026-12-05)
+                    id: "codeBox",
+                    name: "Box",
+                    icon: String.fromCodePoint(0xF0131),
+                    iconFontSize: 16,
+                    action: "codeBox",
+                    type: "custom",
+                    row: "top",
+                    variants: ["code"],
+                    property: "codeBox",
+                    accentColor: "surface0",
+                    textColor: "mauve",
+                    component: registry.codeBoxSelectorComponent
                 }
             ]
         },

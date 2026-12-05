@@ -7,13 +7,15 @@ import "CodeLyrics.js" as Code
 // sung line is typed as a statement (CodeLyrics.js) across the line's time, with the caret, the current-line bar,
 // line numbers, a suggestion box while a name is typed, inlay hints and squiggles; long lines wrap like an
 // editor's soft wrap. Just the code: no tab, path or status bar (Mo, 2026-12-05). No glow or blur. Timing is per
-// line (the free lyrics only have line times). The host subscribes to Lyrics; this view only reads it. Typing and the caret blink stop while it is hidden (`active`).
+// line (the free lyrics only have line times). No box unless showBox. The host subscribes to Lyrics; this view only reads it. Typing and the caret blink stop while it is hidden (`active`).
 Item {
     id: root
 
     property real fontSize: 14
     property string fontFamily: ThemeBackend.fontFamily
     property bool active: visible
+    // the editor's box behind the code: off (just the code, Mo 2026-12-05); a desktop widget can turn it on
+    property bool showBox: false
     property color background: Qt.alpha(ThemeBackend.crust, 0.55)
     property real radius: fontSize
     // true when nothing else around it keeps Lyrics fetching (a desktop widget, the preview)
@@ -85,7 +87,7 @@ Item {
     }
     onPlayingChanged: { syncClock = estimate(Date.now()); syncWall = Date.now(); clock = syncClock; }
     onActiveChanged: { syncSubscription(); if (active) resync(); }
-    onDocChanged: resync()
+    onDocChanged: { resync(); codeArea.returnToCaret(); }
     // 30 times a second while a line is being typed; between lines the position samples move the clock
     Timer {
         interval: 33
@@ -163,7 +165,21 @@ Item {
 
     // ---------- the editor ----------
     // just the code: line numbers, the current line's bar, the rows (soft-wrapped) and the suggestion box
-    Rectangle { anchors.fill: parent; radius: root.radius; color: root.background; border.width: 1; border.color: Qt.alpha(ThemeBackend.surface1, 0.6) }
+    Rectangle { visible: root.showBox; anchors.fill: parent; radius: root.radius; color: root.background; border.width: 1; border.color: Qt.alpha(ThemeBackend.surface1, 0.6) }
+
+    WheelHandler {
+        target: null
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: (event) => {
+            const d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+            if (d !== 0) codeArea.scrollBy(d);
+        }
+    }
+    TapHandler {
+        target: null
+        acceptedButtons: Qt.RightButton
+        onTapped: codeArea.returnToCaret()
+    }
 
     Item {
         id: codeArea
@@ -178,7 +194,21 @@ Item {
         readonly property real caretY: caretItem ? caretItem.y + caretItem.caretPoint.y : 0
         // like an editor: the page stays put until the caret passes 60% of the height, then follows it
         readonly property real scrollY: Math.min(root.rowH * 0.4, height * 0.6 - (caretY + root.rowH / 2))
-        property real shownY: scrollY
+        // the wheel scrolls back through what was typed (never past the caret); like Classic lyrics it follows the
+        // caret again after 4 s without scrolling, on a right click, or once scrolled back down to it
+        property bool userScrolling: false
+        property real userY: 0
+        function scrollBy(delta) {
+            const from = userScrolling ? userY : scrollY;
+            const y = Math.max(scrollY, Math.min(Math.max(scrollY, root.rowH * 0.4), from + delta / 120 * root.rowH * 2));
+            if (y <= scrollY + 0.5) { returnToCaret(); return; }
+            userY = y;
+            userScrolling = true;
+            resumeTimer.restart();
+        }
+        function returnToCaret() { userScrolling = false; resumeTimer.stop(); }
+        Timer { id: resumeTimer; interval: 4000; onTriggered: codeArea.returnToCaret() }
+        property real shownY: userScrolling ? userY : scrollY
         Behavior on shownY { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
         Item {

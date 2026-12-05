@@ -18,3 +18,4 @@ WidgetTextFontControl 1.0 WidgetTextFontControl.qml
 WidgetUsageStyleControl 1.0 WidgetUsageStyleControl.qml
 WidgetUsageThicknessControl 1.0 WidgetUsageThicknessControl.qml
 WidgetLyricsAlignControl 1.0 WidgetLyricsAlignControl.qml
+WidgetCodeBoxControl 1.0 WidgetCodeBoxControl.qml
