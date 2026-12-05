@@ -8,9 +8,10 @@ import "../../../ui"
 Item {
     id: lyricsStage
     property var st: null
+    readonly property bool code: Boolean(st && st.host && st.host.lyricsLook === "code")
 
     Text {
-        visible: !Lyrics.hasLyrics
+        visible: !Lyrics.hasLyrics && !lyricsStage.code
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         wrapMode: Text.WordWrap
@@ -23,7 +24,7 @@ Item {
 
     LyricsView {
         anchors.fill: parent
-        visible: Lyrics.hasLyrics
+        visible: Lyrics.hasLyrics && !lyricsStage.code
         alignment: "left"
         centerRatio: 0.44
         wrapMode: Text.WordWrap
@@ -34,5 +35,12 @@ Item {
         activeLineColor: lyricsStage.st ? lyricsStage.st.accent : ThemeBackend.mauve
         inactiveLineColor: lyricsStage.st ? lyricsStage.st.ink : ThemeBackend.text
         fontFamily: ThemeBackend.fontFamily
+    }
+
+    // the Code look: the song typed as a TypeScript file (loaded only when chosen)
+    Loader {
+        anchors.fill: parent
+        active: lyricsStage.code
+        sourceComponent: CodeLyricsView { fontSize: 13 }
     }
 }

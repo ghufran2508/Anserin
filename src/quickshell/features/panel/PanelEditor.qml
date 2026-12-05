@@ -445,7 +445,11 @@ PanelWindow {
                 }
                 Component {
                     id: bigMusic
-                    Media.MusicStylePreview { appearance: win.sceneKind; cover: PanelLayout.music[win.sceneKind + "Cover"] || "" }
+                    Media.MusicStylePreview {
+                        appearance: win.sceneKind
+                        cover: PanelLayout.music[win.sceneKind + "Cover"] || ""
+                        codeLyrics: PanelLayout.music[win.sceneKind + "Lyrics"] === "code"
+                    }
                 }
                 // the border over the page, so its tiles do not hide it
                 Rectangle {

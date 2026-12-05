@@ -9,6 +9,7 @@ Item {
     property int sectionIndex: 0
 
     function s(v) { return hostRoot ? hostRoot.s(v) : Scaler.s(v); }
+    readonly property bool code: Boolean(hostRoot && hostRoot.lyricsLook === "code")
 
     // Equalizer is to its left, Audio to its right
     x: sectionIndex === 1 ? 0 : (sectionIndex === 2 ? -parent.width - s(24) : parent.width + s(24))
@@ -26,7 +27,7 @@ Item {
         centerRatio: (lyricsView.hostRoot && lyricsView.hostRoot.appearance === "m3") ? .5 : .44
         wrapMode: (lyricsView.hostRoot && lyricsView.hostRoot.appearance === "m3") ? Text.WrapAtWordBoundaryOrAnywhere : Text.WordWrap
         anchors.fill: parent
-        visible: Lyrics.hasLyrics
+        visible: Lyrics.hasLyrics && !lyricsView.code
         sideMargin: lyricsView.s(4)
         baseActiveFont: lyricsView.s((lyricsView.hostRoot && lyricsView.hostRoot.appearance === "m3") ? 16 : 18)
         lineHeight: Math.max(lyricsView.s(30), baseActiveFont * 1.4)
@@ -39,7 +40,7 @@ Item {
     ColumnLayout {
         anchors.centerIn: parent
         spacing: lyricsView.s(6)
-        visible: !Lyrics.hasLyrics
+        visible: !Lyrics.hasLyrics && !lyricsView.code
         z: 5
 
         Text {
@@ -63,5 +64,12 @@ Item {
             font.pixelSize: lyricsView.s(12)
             color: ThemeBackend.subtext0 || "#a6adc8"
         }
+    }
+
+    // the Code look: the song typed as a TypeScript file (loaded only when chosen)
+    Loader {
+        anchors.fill: parent
+        active: lyricsView.code
+        sourceComponent: CodeLyricsView { fontSize: lyricsView.s(13) }
     }
 }
