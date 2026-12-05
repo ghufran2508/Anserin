@@ -6,7 +6,12 @@ when nothing of the user's uses it, else SUPER + ALT + K, else skips it. Writes 
 config/terminal/desktop-profile.lua) and ~/.local/state/anserin/keybinds.json,
 then reloads Hyprland only when the shortcuts changed. Our own binds carry the description prefix TAG, so they never
 block themselves.
+
+Also writes ~/.config/anserin/hyprland/close-keys: the keys the user closes windows with (their hyprland.lua binds of
+hl.dsp.window.close(), on the keys Control -> Keybind moved them to), one per line. desktop-profile.lua makes those
+keys close the Claude Code panel instead while the pointer is over it.
 """
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -75,6 +80,27 @@ def choose(taken, mine=None):
     return chosen
 
 
+def close_keys():
+    """The keys of the user's own close-window binds, read from their hyprland.lua (not from Hyprland, where the
+    wrapper from desktop-profile.lua has replaced them); [] when the config cannot be read."""
+    spec = importlib.util.spec_from_file_location('user_keybinds', Path(__file__).resolve().parent / 'user-keybinds.py')
+    uk = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(uk)
+    records, _ = uk.read_config()
+    moved = uk.load_choices().get('user') or {}
+    keys = []
+    for rec in records or []:
+        if rec.get('submap') or not rec.get('enabled', True) or rec.get('action') != 'hl.dsp.window.close()':
+            continue
+        try:
+            shown = uk.pretty(moved.get(uk.ident(rec['keys'])) or rec['keys'])
+        except (ValueError, KeyError):
+            continue
+        if shown not in keys:
+            keys.append(shown)
+    return keys
+
+
 def lua(chosen):
     lines = ['-- Written by Anserin (src/scripts/hypr-keybinds.py) from your own binds; changes here are replaced.']
     for item in chosen:
@@ -105,6 +131,12 @@ def main():
     state = Path(os.environ.get('QS_STATE_DIR') or home / '.local' / 'state' / 'anserin') / 'keybinds.json'
     chosen = choose(taken_keys(), picked())
     changed = write_if_changed(config, lua(chosen))
+    try:
+        closing = close_keys()
+    except Exception as error:  # never let this stop the shortcuts above
+        print(f'hypr-keybinds: close keys: {error}', file=sys.stderr)
+        closing = []
+    changed = write_if_changed(config.with_name('close-keys'), ''.join(k + '\n' for k in closing)) or changed
     write_if_changed(state, json.dumps([{k: v for k, v in c.items() if k != 'args'} for c in chosen], indent=1) + '\n')
     if changed:
         result = subprocess.run(['hyprctl', 'reload', 'config-only'], capture_output=True, text=True, timeout=10)
