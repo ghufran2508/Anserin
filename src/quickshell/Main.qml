@@ -496,13 +496,6 @@ PanelWindow {
                     }
                 }
 
-                // 1240ms GPU Circular Cutout Theme Reveal (idle 0% GPU when not transitioning)
-                ThemeRevealOverlay {
-                    id: themeRevealOverlay
-                    anchors.fill: parent
-                    sourceItem: widgetStack
-                    hostActive: masterWindow.isVisible && masterWindow.currentActive !== "hidden"
-                }
             }
         }
 

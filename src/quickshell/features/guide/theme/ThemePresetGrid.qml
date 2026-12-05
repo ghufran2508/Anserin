@@ -206,6 +206,7 @@ GridLayout {
                     if (typeof Sounds !== "undefined") {
                         Sounds.playSfx("reusables/clickbutton/click.wav");
                     }
+                    ThemeReveal.markHere();
                     grid.page.applyPreset(delegateContainer.modelData);
                 }
             }

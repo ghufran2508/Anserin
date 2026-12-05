@@ -52,40 +52,14 @@ Item {
     // text drawn straight on scrimColor (always dark), in every theme
     readonly property color onScrim: "#eef1f6"
 
-    // 1240ms Circular Cutout Theme Reveal coordination across active shell panels
+    // New colours after start-up go through ThemeReveal (a circle sweeps them across the whole desktop)
     property bool _bootSettled: false
-    property real revealOriginX: -1
-    property real revealOriginY: -1
-    property var _pendingColorObj: null
-    signal themeRevealCapture(real gx, real gy)
-    signal themeRevealSweep()
-
-    function markRevealOrigin(gx, gy) {
-        revealOriginX = (gx !== undefined && !isNaN(gx)) ? Number(gx) : -1;
-        revealOriginY = (gy !== undefined && !isNaN(gy)) ? Number(gy) : -1;
-    }
 
     Timer {
         id: bootSettleTimer
         interval: 1400
         repeat: false
         onTriggered: root._bootSettled = true
-    }
-
-    Timer {
-        id: revealCommitTimer
-        interval: 32
-        repeat: false
-        onTriggered: {
-            if (root._pendingColorObj) {
-                const obj = root._pendingColorObj;
-                root._pendingColorObj = null;
-                root._commitColorObject(obj);
-                root.themeRevealSweep();
-            }
-            root.revealOriginX = -1;
-            root.revealOriginY = -1;
-        }
     }
 
     property string configPath: Quickshell.env("QS_COLORS_JSON") || ((typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")) + "/anserin")) + "/qs_colors.json")
@@ -320,16 +294,14 @@ Item {
     function applyColorObject(c) {
         if (!c) return;
 
-        // Detect whether the theme visibly changed so we trigger the 1240ms Circular Cutout Reveal
+        // a visible change after start-up: ThemeReveal takes a picture of the screens first, then commits
         const nb = _resolveHex(c.base);
         const nm = _resolveHex(c.mauve);
         const changed = (nb && Qt.color(nb).toString() !== root.base.toString())
                      || (nm && Qt.color(nm).toString() !== root.mauve.toString());
 
         if (root._bootSettled && changed) {
-            root._pendingColorObj = c;
-            root.themeRevealCapture(root.revealOriginX, root.revealOriginY);
-            revealCommitTimer.restart();
+            ThemeReveal.colorsArrived(() => root._commitColorObject(c));
             return;
         }
         root._commitColorObject(c);

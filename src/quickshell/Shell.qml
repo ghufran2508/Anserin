@@ -131,6 +131,11 @@ ShellRoot {
         sourceComponent: PanCursor {}
     }
     Lock { id: sessionLock }
+    // whole-desktop theme reveal: a still picture of each screen with a growing circle cut into it, only while it runs
+    Loader {
+        active: ThemeReveal.busy && ThemeReveal.phase !== "waiting"
+        sourceComponent: DesktopReveal {}
+    }
 
     // LockRedactor (740 lines) and WidgetRedactor (2850 lines) stay completely unloaded until opened via IPC,
     // then unload after closing and trim freed heap pages back to the OS.

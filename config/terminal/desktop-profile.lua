@@ -21,6 +21,9 @@ pcall(hl.define_submap, "anserin-keybind", "reset", function()
     if held then held:set_enabled(false) end
 end)
 
+-- The theme circle's still picture of the screen (ui/display/DesktopReveal.qml) must appear at once, not fade in.
+pcall(hl.layer_rule, { name = "anserin-theme-reveal", match = { namespace = "^anserin-theme-reveal$" }, no_anim = true })
+
 -- SDDM's "Hyprland (Anserin)" session (the New theme's star chip) starts the shell at login.
 -- Hyprland's own background stays black until the startup fade covers it, so it never flashes.
 if os.getenv("ANSERIN_SESSION") == "1" then
