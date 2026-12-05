@@ -6,11 +6,11 @@ import "../../../"
 import "../../../ui"
 
 // The left panel's Wallpaper page, laid out as its Launcher page: in place of the search field, Select Wallpaper's
-// colour squares (WallpaperColorRow) with a Pictures / Videos switch before them, and below them the wallpapers one
+// colours as one blended bar (WallpaperColorBar) with a Pictures / Videos switch before it, and below them the wallpapers one
 // to a row, as pictures only (no names): the pictures in Select's colour order, or the videos (their posters). The
 // wallpaper in use is left out.
-//   A colour square scrolls to the first picture of that colour, as in Select; the square of the colour at the top
-//   of the list is lit as it scrolls. With Videos the squares rest (dimmed).
+//   A colour on the bar scrolls to the first picture of that colour, as in Select; a frame marks the colour at the
+//   top of the list as it scrolls. With Videos the bar rests (dimmed).
 //   A click puts it on as Select does (all screens, the transition chosen in Theme, Matugen at once) while its row
 //   goes and the rows below move up into its place. The old wallpaper comes back into the list.
 // The list is the Select index (indexer.py, current_index.json), read each time the page is shown.
@@ -131,7 +131,7 @@ Item {
     // switching shows the other kind from the top, coming in as on opening
     onVideosChanged: { scrollAnim.stop(); anchoring = false; shown.clear(); sync(); list.positionViewAtBeginning(); introRun.restart(); }
 
-    WallpaperColorRow {
+    WallpaperColorBar {
         id: colorRow
         // across the top, after the switch
         x: kindSwitch.x + kindSwitch.width + page.s(12)

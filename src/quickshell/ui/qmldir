@@ -48,6 +48,7 @@ LiquidGlass 1.0 display/LiquidGlass.qml
 GlassFill 1.0 display/GlassFill.qml
 GlassLens 1.0 display/GlassLens.qml
 WallpaperColorRow 1.0 display/WallpaperColorRow.qml
+WallpaperColorBar 1.0 display/WallpaperColorBar.qml
 AttachedSurface 1.0 display/AttachedSurface.qml
 CardSurface 1.0 display/CardSurface.qml
 GlassFillets 1.0 display/GlassFillets.qml
