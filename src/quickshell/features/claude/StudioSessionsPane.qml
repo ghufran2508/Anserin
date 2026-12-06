@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import "StudioTheme.js" as Th
 
 // Recent Claude rooms list with one-click Resume.
 Flickable {
     id: pane
+    property string agent: "claude"         // "claude" | "antigravity": colours and names (StudioTheme.js)
 
     required property var store
     property string activeSessionId: "s1"
@@ -25,7 +27,7 @@ Flickable {
             font.pixelSize: 10
             font.weight: Font.Medium
             font.letterSpacing: 0.6
-            color: "#9E9388"
+            color: Th.c(pane.agent, "#9E9388")
         }
 
         Repeater {
@@ -38,10 +40,10 @@ Flickable {
                 Layout.preferredHeight: 56
                 radius: 10
                 color: current
-                    ? "#20E2774A"
-                    : (sMa.containsMouse ? "#16FFFFFF" : "#0DFFFFFF")
+                    ? Th.c(pane.agent, "#20E2774A")
+                    : (sMa.containsMouse ? Th.c(pane.agent, "#16FFFFFF") : Th.c(pane.agent, "#0DFFFFFF"))
                 border.width: 1
-                border.color: current ? "#68E2774A" : (sMa.containsMouse ? "#28FFFFFF" : "transparent")
+                border.color: current ? Th.c(pane.agent, "#68E2774A") : (sMa.containsMouse ? Th.c(pane.agent, "#28FFFFFF") : "transparent")
 
                 RowLayout {
                     anchors.fill: parent
@@ -58,7 +60,7 @@ Flickable {
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             font.weight: Font.Medium
-                            color: sRow.current ? "#FFF5EB" : "#EAE0D6"
+                            color: sRow.current ? Th.c(pane.agent, "#FFF5EB") : Th.c(pane.agent, "#EAE0D6")
                             elide: Text.ElideRight
                         }
                         Text {
@@ -67,7 +69,7 @@ Flickable {
                             text: [sRow.modelData.time, sRow.modelData.dir, sRow.modelData.model].filter(t => t).join(", ")
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 10
-                            color: "#8E8379"
+                            color: Th.c(pane.agent, "#8E8379")
                             elide: Text.ElideRight
                         }
                     }
@@ -76,7 +78,7 @@ Flickable {
                         Layout.preferredWidth: resLbl.implicitWidth + 14
                         Layout.preferredHeight: 24
                         radius: 8
-                        color: sRow.current ? "#34E2774A" : (sMa.containsMouse ? "#E2774A" : "#1CFFFFFF")
+                        color: sRow.current ? Th.c(pane.agent, "#34E2774A") : (sMa.containsMouse ? Th.c(pane.agent, "#E2774A") : Th.c(pane.agent, "#1CFFFFFF"))
                         Text {
                             id: resLbl
                             anchors.centerIn: parent
@@ -84,7 +86,7 @@ Flickable {
                             font.family: "Google Sans"
                             font.pixelSize: 10
                             font.weight: Font.DemiBold
-                            color: sRow.current ? "#FFAA7A" : (sMa.containsMouse ? "#150D09" : "#E6DCD2")
+                            color: sRow.current ? Th.c(pane.agent, "#FFAA7A") : (sMa.containsMouse ? Th.c(pane.agent, "#150D09") : Th.c(pane.agent, "#E6DCD2"))
                         }
                     }
                 }

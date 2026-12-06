@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import "StudioTheme.js" as Th
 
 // Studio Minimal (VS Code Activity Bar Edition — Design 1/3):
 // - Left Rail (25%): 44px VS Code Activity Bar (Files [3] | Commands | Sessions | Settings) + full-height pane,
@@ -13,6 +14,7 @@ import QtQuick.Layouts
 // - Right Rail (25%): Model & Effort slide-down accordion + Token & single-bar Context + spacious Task Checklist
 Item {
     id: studio
+    property string agent: "claude"         // "claude" | "antigravity": colours and names (StudioTheme.js)
 
     property real stageWidth: 1380
     property real stageHeight: 770
@@ -30,9 +32,15 @@ Item {
     property string activeTabId: "terminal"
     readonly property var terminal: centerEditor.terminal
 
+    // the AGENTS card (right rail): every agent of the panel with its state; picking one asks the panel to switch
+    property var agents: []                  // [{ id, name, running, attention, started }]
+    property bool agentsOpen: false
+
     signal foldRequested()
     signal closeRequested()
     signal toggleRunningRequested()
+    signal agentSwitchRequested(string agentId)
+    signal agentsToggleRequested()
 
     function openFileTab(fileObj) {
         if (!fileObj) return;
@@ -63,10 +71,28 @@ Item {
     function resumeSession(sessionObj) {
         if (!sessionObj || sessionObj.id === store.sessionId || !terminal) return;
         activeTabId = "terminal";
-        store.launchArgs = ["--resume", sessionObj.id];
+        store.launchArgs = store.resumeArgs ? store.resumeArgs(sessionObj.id) : ["--resume", sessionObj.id];
         if (sessionObj.cwd) store.cwd = sessionObj.cwd;
         terminal.restart();
         terminal.focusTerminal();
+    }
+
+    // agents that are followed through the terminal (AgStore): its start and end
+    Connections {
+        target: studio.terminal
+        ignoreUnknownSignals: true
+        function onStartedChanged() { if (studio.terminal.started && studio.store.sessionStarted) studio.store.sessionStarted(); }
+        function onFinished() { if (studio.store.sessionStopped) studio.store.sessionStopped(); }
+    }
+
+    // the Studio's boxes in `target`'s pixels, for the Antigravity intro's wireframe (AgIntro frameRects): 7 boxes
+    function frameBoxes(target) {
+        const box = (it, r) => {
+            const p = it.mapToItem(target, 0, 0);
+            return { x: Math.round(p.x), y: Math.round(p.y), w: Math.round(it.width), h: Math.round(it.height), r: r };
+        };
+        return [box(leftRail, 16), box(goBox, 10), box(centerEditor, 16), box(rightRail, 16)]
+            .concat(rightRail.cardItems().map(it => box(it, 10)));
     }
 
     StudioFolderNav {
@@ -82,11 +108,12 @@ Item {
 
         // LEFT RAIL (25%): 44px VS Code Vertical Activity Bar + Dedicated Active Pane
         Rectangle {
+            id: leftRail
             Layout.preferredWidth: Math.round(studio.stageWidth * 0.25)
             Layout.fillHeight: true
             radius: 16
-            color: "#151210"
-            border.color: "#24FFFFFF"
+            color: Th.c(studio.agent, "#151210")
+            border.color: Th.c(studio.agent, "#24FFFFFF")
             border.width: 1
             clip: true
 
@@ -98,14 +125,14 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: 44
                     Layout.fillHeight: true
-                    color: "#100D0B"
+                    color: Th.c(studio.agent, "#100D0B")
 
                     Rectangle {
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         anchors.right: parent.right
                         width: 1
-                        color: "#1DFFFFFF"
+                        color: Th.c(studio.agent, "#1DFFFFFF")
                     }
 
                     ColumnLayout {
@@ -136,7 +163,7 @@ Item {
                                     width: 3
                                     height: 24
                                     radius: 1.5
-                                    color: "#E2774A"
+                                    color: Th.c(studio.agent, "#E2774A")
                                 }
 
                                 Rectangle {
@@ -144,13 +171,13 @@ Item {
                                     width: 32
                                     height: 32
                                     radius: 9
-                                    color: actBtn.active ? "#26E2774A" : (actMa.containsMouse ? "#15FFFFFF" : "transparent")
+                                    color: actBtn.active ? Th.c(studio.agent, "#26E2774A") : (actMa.containsMouse ? Th.c(studio.agent, "#15FFFFFF") : "transparent")
                                     Text {
                                         anchors.centerIn: parent
                                         text: actBtn.modelData.glyph
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 15
-                                        color: actBtn.active ? "#FFA778" : (actMa.containsMouse ? "#EFE6DC" : "#8D8278")
+                                        color: actBtn.active ? Th.c(studio.agent, "#FFA778") : (actMa.containsMouse ? Th.c(studio.agent, "#EFE6DC") : Th.c(studio.agent, "#8D8278"))
                                     }
                                 }
 
@@ -164,14 +191,14 @@ Item {
                                     width: 14
                                     height: 14
                                     radius: 7
-                                    color: "#E2774A"
+                                    color: Th.c(studio.agent, "#E2774A")
                                     Text {
                                         anchors.centerIn: parent
                                         text: studio.store.editedFiles.length
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 9
                                         font.weight: Font.Bold
-                                        color: "#150D09"
+                                        color: Th.c(studio.agent, "#150D09")
                                     }
                                 }
 
@@ -201,17 +228,26 @@ Item {
                         Row {
                             spacing: 8
                             ClaudeLogo {
+                                visible: studio.agent !== "antigravity"
                                 size: 16
-                                color: "#E2774A"
+                                color: Th.c(studio.agent, "#E2774A")
                                 glowOpacity: 0.35
                                 anchors.verticalCenter: parent.verticalCenter
                             }
+                            Image {
+                                visible: studio.agent === "antigravity"
+                                source: "../antigravity/assets/antigravity-mark.png"
+                                sourceSize: Qt.size(36, 36)
+                                width: 18; height: 18
+                                smooth: true; mipmap: true
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
                             Text {
-                                text: "Claude Code"
+                                text: Th.cliName(studio.agent)
                                 font.family: "Google Sans"
                                 font.pixelSize: 14
                                 font.weight: Font.Bold
-                                color: "#F8F2EA"
+                                color: Th.c(studio.agent, "#F8F2EA")
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -221,14 +257,14 @@ Item {
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 9
                             font.letterSpacing: 0.6
-                            color: "#8E8379"
+                            color: Th.c(studio.agent, "#8E8379")
                         }
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 1
-                        color: "#1BFFFFFF"
+                        color: Th.c(studio.agent, "#1BFFFFFF")
                     }
 
                     Item {
@@ -236,6 +272,7 @@ Item {
                         Layout.fillHeight: true
 
                         StudioFilesPane {
+                            agent: studio.agent
                             anchors.fill: parent
                             visible: studio.activeSection === "files"
                             store: studio.store
@@ -244,6 +281,7 @@ Item {
                         }
 
                         StudioCommandsPane {
+                            agent: studio.agent
                             anchors.fill: parent
                             visible: studio.activeSection === "commands"
                             store: studio.store
@@ -251,6 +289,7 @@ Item {
                         }
 
                         StudioSessionsPane {
+                            agent: studio.agent
                             anchors.fill: parent
                             visible: studio.activeSection === "sessions"
                             store: studio.store
@@ -259,6 +298,7 @@ Item {
                         }
 
                         StudioFunctionsPane {
+                            agent: studio.agent
                             anchors.fill: parent
                             visible: studio.activeSection === "settings"
                             store: studio.store
@@ -267,6 +307,8 @@ Item {
 
                     // go to a folder: a new session there (StudioFolderNav)
                     StudioGoToFolder {
+                        id: goBox
+                        agent: studio.agent
                         Layout.fillWidth: true
                         Layout.preferredHeight: implicitHeight
                         nav: folderNav
@@ -278,6 +320,7 @@ Item {
 
         // CENTER (50%): Clean Clawd + v2.1.326 + ~ + VS Code Tabbed Terminal / File Diff Viewer
         StudioCenterEditor {
+            agent: studio.agent
             id: centerEditor
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -301,6 +344,8 @@ Item {
 
         // RIGHT RAIL (25%): Model/Effort slide-down + Token & single-bar Context + spacious Task Checklist
         StudioRightRail {
+            id: rightRail
+            agent: studio.agent
             Layout.preferredWidth: Math.round(studio.stageWidth * 0.25)
             Layout.fillHeight: true
             agentRunning: studio.agentRunning
@@ -321,8 +366,20 @@ Item {
             contextSummaryText: studio.store.contextSummaryText
             contextFreeText: studio.store.contextFreeText
             checklist: studio.store.checklist
-            onModelPicked: function(idx) { studio.typeIntoTerminal("/model " + studio.store.modelOptions[idx].slug, true) }
-            onEffortPicked: function(idx) { studio.typeIntoTerminal("/effort " + studio.store.effortOptions[idx].slug, true) }
+            showContext: studio.agent === "claude"
+            usageRows: studio.store.usageRows || null
+            usageKnown: studio.store.usageKnown === true
+            agents: studio.agents
+            agentsOpen: studio.agentsOpen
+            onAgentsOpenToggled: studio.agentsToggleRequested()
+            onAgentPicked: function(id) { studio.agentSwitchRequested(id) }
+            // the panel types the CLI's own commands, as the user would (a store may say how its CLI spells them)
+            onModelPicked: function(idx) {
+                studio.typeIntoTerminal(studio.store.modelCommand ? studio.store.modelCommand(idx) : "/model " + studio.store.modelOptions[idx].slug, true);
+            }
+            onEffortPicked: function(idx) {
+                studio.typeIntoTerminal(studio.store.effortCommand ? studio.store.effortCommand(idx) : "/effort " + studio.store.effortOptions[idx].slug, true);
+            }
         }
     }
 }

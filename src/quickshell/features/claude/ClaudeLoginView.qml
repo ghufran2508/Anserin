@@ -1,15 +1,18 @@
 import QtQuick
 import QtQuick.Layouts
+import "StudioTheme.js" as Th
 
 // Unauthenticated Claude Auth Gate view (chosen Design 2/3):
 // Centered dark glass card with pixel-glasses Clawd peering over the top edge.
 Item {
     id: view
+    property string agent: "claude"         // "claude" | "antigravity": colours and names (StudioTheme.js)
 
     property bool active: true
     property string loginUrl: ""
     property bool waiting: false         // the sign-in runs; Claude Code is waiting for the browser
     property bool showCloseButton: false
+    signal terminalSignInRequested()     // agy signs in inside its own terminal
     signal closeRequested()
     signal openLoginRequested(string url)
     signal sfxRequested(string file, real volume)
@@ -53,9 +56,9 @@ Item {
             width: parent.width
             height: cardCol.implicitHeight + 60
             radius: 22
-            color: "#15110F"
+            color: Th.c(view.agent, "#15110F")
             border.width: 1
-            border.color: linkBar.hovered ? "#7AE2774A" : "#4CE2774A"
+            border.color: linkBar.hovered ? Th.c(view.agent, "#7AE2774A") : Th.c(view.agent, "#4CE2774A")
             Behavior on border.color { ColorAnimation { duration: 200 } }
 
             ColumnLayout {
@@ -72,17 +75,26 @@ Item {
                     Row {
                         spacing: 8
                         ClaudeLogo {
+                            visible: view.agent !== "antigravity"
                             anchors.verticalCenter: parent.verticalCenter
                             size: 20
-                            color: "#E2774A"
+                            color: Th.c(view.agent, "#E2774A")
+                        }
+                        Image {
+                            visible: view.agent === "antigravity"
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: "../antigravity/assets/antigravity-mark.png"
+                            sourceSize: Qt.size(40, 40)
+                            width: 20; height: 20
+                            smooth: true; mipmap: true
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Claude Code"
+                            text: Th.cliName(view.agent)
                             font.family: "Noto Serif"
                             font.pixelSize: 16
                             font.weight: Font.Medium
-                            color: "#F3EAE0"
+                            color: Th.c(view.agent, "#F3EAE0")
                         }
                     }
 
@@ -92,9 +104,9 @@ Item {
                         Layout.preferredWidth: reqLbl.implicitWidth + 20
                         Layout.preferredHeight: 24
                         radius: 12
-                        color: "#22E2774A"
+                        color: Th.c(view.agent, "#22E2774A")
                         border.width: 1
-                        border.color: "#4CE2774A"
+                        border.color: Th.c(view.agent, "#4CE2774A")
                         Text {
                             id: reqLbl
                             anchors.centerIn: parent
@@ -102,7 +114,7 @@ Item {
                             font.family: "Google Sans"
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: "#EE946A"
+                            color: Th.c(view.agent, "#EE946A")
                         }
                     }
                 }
@@ -117,20 +129,49 @@ Item {
                         font.family: "Noto Serif"
                         font.pixelSize: 40
                         font.weight: Font.Medium
-                        color: "#FAF4EC"
+                        color: Th.c(view.agent, "#FAF4EC")
                     }
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Sign in to unlock Claude Code."
+                        text: "Sign in to unlock " + Th.cliName(view.agent) + "."
                         font.family: "Google Sans"
                         font.pixelSize: 14
-                        color: "#B2A599"
+                        color: Th.c(view.agent, "#B2A599")
                         wrapMode: Text.WordWrap
                     }
                 }
 
+                // agy has no sign-in link to show here: started signed out, agy itself asks how to sign in
+                Rectangle {
+                    visible: view.agent === "antigravity"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 54
+                    Layout.topMargin: 6
+                    radius: 14
+                    color: agSignMa.containsMouse ? Th.c(view.agent, "#33E2774A") : Th.c(view.agent, "#22E2774A")
+                    border.width: 1
+                    border.color: Th.c(view.agent, "#68E2774A")
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Sign in with agy  ›"
+                        font.family: "Google Sans"
+                        font.pixelSize: 15
+                        font.weight: Font.Medium
+                        color: Th.c(view.agent, "#FAF4EC")
+                    }
+                    MouseArea {
+                        id: agSignMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: view.terminalSignInRequested()
+                    }
+                }
+
                 LoginLinkBar {
+                    agent: view.agent
+                    visible: view.agent !== "antigravity"
                     id: linkBar
                     Layout.fillWidth: true
                     Layout.preferredHeight: 54
@@ -145,15 +186,16 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
                     Layout.topMargin: 4
-                    color: "#1BFFFFFF"
+                    color: Th.c(view.agent, "#1BFFFFFF")
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    text: view.waiting && view.loginUrl !== "" ? "●  Waiting for you to sign in in the browser…" : "○  Not signed in"
+                    text: view.agent === "antigravity" ? "○  Not signed in · agy opens and asks how to sign in"
+                        : (view.waiting && view.loginUrl !== "" ? "●  Waiting for you to sign in in the browser…" : "○  Not signed in")
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
-                    color: linkBar.openState ? "#EC9E78" : "#9C9084"
+                    color: linkBar.openState ? Th.c(view.agent, "#EC9E78") : Th.c(view.agent, "#9C9084")
                 }
             }
         }
@@ -169,10 +211,10 @@ Item {
         width: 26
         height: 26
         radius: 13
-        color: closeMa.containsMouse ? "#40E07A68" : "#18FFFFFF"
+        color: closeMa.containsMouse ? Th.c(view.agent, "#40E07A68") : Th.c(view.agent, "#18FFFFFF")
         border.width: 1
-        border.color: closeMa.containsMouse ? "#80E07A68" : "#22FFFFFF"
-        Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: "#F5ECE3" }
+        border.color: closeMa.containsMouse ? Th.c(view.agent, "#80E07A68") : Th.c(view.agent, "#22FFFFFF")
+        Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: Th.c(view.agent, "#F5ECE3") }
         MouseArea {
             id: closeMa
             anchors.fill: parent

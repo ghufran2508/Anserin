@@ -1,9 +1,11 @@
 import QtQuick
+import "StudioTheme.js" as Th
 
 // Holds the panel's terminal. ClaudeTerminalView.qml imports qmltermwidget; when that module is missing the Loader
 // fails alone and this shows how to install it, so the rest of the panel still works.
 Item {
     id: root
+    property string agent: "claude"         // "claude" | "antigravity": colours and names (StudioTheme.js)
 
     property string program: "bash"
     property var args: []
@@ -40,6 +42,8 @@ Item {
             item.args = Qt.binding(() => root.args);
             item.workDir = Qt.binding(() => root.workDir);
             item.colorScheme = Qt.binding(() => root.colorScheme);
+            item.bgColor = Qt.binding(() => Th.c(root.agent, "#0C0A09"));
+            item.fgColor = Qt.binding(() => Th.c(root.agent, "#EFE6DC"));
             item.finished.connect(() => { root.ended = true; root.finished(); });
             if (root.autoStart) Qt.callLater(root.start);
         }
@@ -52,29 +56,29 @@ Item {
         width: endCol.implicitWidth + 40
         height: endCol.implicitHeight + 28
         radius: 14
-        color: "#EE161210"
+        color: Th.c(root.agent, "#EE161210")
         border.width: 1
-        border.color: "#4CE2774A"
+        border.color: Th.c(root.agent, "#4CE2774A")
         Column {
             id: endCol
             anchors.centerIn: parent
             spacing: 10
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "The Claude session ended"
+                text: "The " + Th.name(root.agent) + " session ended"
                 font.family: "Google Sans"
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
-                color: "#FAF4EC"
+                color: Th.c(root.agent, "#FAF4EC")
             }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: newLbl.implicitWidth + 28
                 height: 32
                 radius: 9
-                color: newMa.containsMouse ? "#3AE2774A" : "#22E2774A"
+                color: newMa.containsMouse ? Th.c(root.agent, "#3AE2774A") : Th.c(root.agent, "#22E2774A")
                 border.width: 1
-                border.color: "#80E2774A"
+                border.color: Th.c(root.agent, "#80E2774A")
                 Text {
                     id: newLbl
                     anchors.centerIn: parent
@@ -82,7 +86,7 @@ Item {
                     font.family: "Google Sans"
                     font.pixelSize: 12
                     font.weight: Font.Medium
-                    color: "#FFD7BE"
+                    color: Th.c(root.agent, "#FFD7BE")
                 }
                 MouseArea {
                     id: newMa
@@ -106,30 +110,30 @@ Item {
             font.family: "Google Sans"
             font.pixelSize: 15
             font.weight: Font.DemiBold
-            color: "#FAF4EC"
+            color: Th.c(root.agent, "#FAF4EC")
             horizontalAlignment: Text.AlignHCenter
         }
         Text {
             width: parent.width
-            text: "Install it, then reopen Claude:"
+            text: "Install it, then reopen " + Th.name(root.agent) + ":"
             font.family: "Google Sans"
             font.pixelSize: 12
-            color: "#A99E93"
+            color: Th.c(root.agent, "#A99E93")
             horizontalAlignment: Text.AlignHCenter
         }
         Rectangle {
             width: parent.width
             height: 34
             radius: 9
-            color: "#161210"
+            color: Th.c(root.agent, "#161210")
             border.width: 1
-            border.color: "#4CE2774A"
+            border.color: Th.c(root.agent, "#4CE2774A")
             Text {
                 anchors.centerIn: parent
                 text: "sudo pacman -S qmltermwidget"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 12
-                color: "#F2A87C"
+                color: Th.c(root.agent, "#F2A87C")
             }
         }
     }

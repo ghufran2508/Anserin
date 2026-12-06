@@ -13,6 +13,9 @@ Item {
     property string fontFamily: "JetBrainsMono Nerd Font"
     property real fontPointSize: 10
     property bool started: false
+    property color bgColor: "#0C0A09"         // the panel's own background and text (ClaudeTerminal passes the agent's)
+    property color fgColor: "#EFE6DC"
+    onBgColorChanged: Qt.callLater(tint)
 
     signal finished()
 
@@ -36,8 +39,8 @@ Item {
     // the panel's own background and text over a bundled scheme (only when its own scheme is not available)
     function tint() {
         if (term.colorScheme === "AnserinClaude") return;
-        term.setBackgroundColor("#0C0A09");
-        term.setForegroundColor("#EFE6DC");
+        term.setBackgroundColor(root.bgColor);
+        term.setForegroundColor(root.fgColor);
     }
     Component.onCompleted: Qt.callLater(tint)
 

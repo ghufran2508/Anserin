@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import "StudioTheme.js" as Th
 
 // Settings pane allowing the user to enable/disable Claude Studio sections & UI options.
 Flickable {
     id: pane
+    property string agent: "claude"         // "claude" | "antigravity": colours and names (StudioTheme.js)
 
     required property var store
 
@@ -23,12 +25,12 @@ Flickable {
             font.pixelSize: 10
             font.weight: Font.Medium
             font.letterSpacing: 0.6
-            color: "#9E9388"
+            color: Th.c(pane.agent, "#9E9388")
         }
 
         Repeater {
             model: [
-                { key: "edited", label: "Edited by Claude files", checked: pane.store.showEditedFiles },
+                { key: "edited", label: "Edited by " + Th.name(pane.agent) + " files", checked: pane.store.showEditedFiles },
                 { key: "ws", label: "Workspace project files", checked: pane.store.showWorkspaceFiles },
                 { key: "search", label: "Command search filter", checked: pane.store.showCommandSearch },
                 { key: "desc", label: "Command descriptions", checked: pane.store.showCommandDesc },
@@ -40,9 +42,9 @@ Flickable {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
                 radius: 9
-                color: tMa.containsMouse ? "#16FFFFFF" : "#0DFFFFFF"
+                color: tMa.containsMouse ? Th.c(pane.agent, "#16FFFFFF") : Th.c(pane.agent, "#0DFFFFFF")
                 border.width: 1
-                border.color: tRow.modelData.checked ? "#38E2774A" : "transparent"
+                border.color: tRow.modelData.checked ? Th.c(pane.agent, "#38E2774A") : "transparent"
 
                 RowLayout {
                     anchors.fill: parent
@@ -54,16 +56,16 @@ Flickable {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         radius: 4
-                        color: tRow.modelData.checked ? "#E2774A" : "#18FFFFFF"
+                        color: tRow.modelData.checked ? Th.c(pane.agent, "#E2774A") : Th.c(pane.agent, "#18FFFFFF")
                         border.width: 1
-                        border.color: tRow.modelData.checked ? "#FFAA7A" : "#34FFFFFF"
+                        border.color: tRow.modelData.checked ? Th.c(pane.agent, "#FFAA7A") : Th.c(pane.agent, "#34FFFFFF")
                         Text {
                             visible: tRow.modelData.checked
                             anchors.centerIn: parent
                             text: "✓"
                             font.pixelSize: 10
                             font.weight: Font.Bold
-                            color: "#150D09"
+                            color: Th.c(pane.agent, "#150D09")
                         }
                     }
 
@@ -72,7 +74,7 @@ Flickable {
                         text: tRow.modelData.label
                         font.family: "Google Sans"
                         font.pixelSize: 12
-                        color: tRow.modelData.checked ? "#F4EDE5" : "#9E9388"
+                        color: tRow.modelData.checked ? Th.c(pane.agent, "#F4EDE5") : Th.c(pane.agent, "#9E9388")
                         elide: Text.ElideRight
                     }
                 }
