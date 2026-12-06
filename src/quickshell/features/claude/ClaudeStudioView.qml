@@ -274,12 +274,19 @@ Item {
                             onFileActivated: function(f) { studio.openFileTab(f) }
                         }
 
-                        StudioCommandsPane {
-                            agent: studio.agent
+                        // made the first time it shows: the biggest pane
+                        Loader {
                             anchors.fill: parent
                             visible: studio.activeSection === "commands"
-                            store: studio.store
-                            onCommandTriggered: function(c) { studio.runCommand(c) }
+                            active: false
+                            onVisibleChanged: if (visible) active = true
+                            sourceComponent: Component {
+                                StudioCommandsPane {
+                                    agent: studio.agent
+                                    store: studio.store
+                                    onCommandTriggered: function(c) { studio.runCommand(c) }
+                                }
+                            }
                         }
 
                         StudioSessionsPane {

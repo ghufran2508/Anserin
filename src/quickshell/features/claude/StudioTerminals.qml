@@ -11,8 +11,9 @@ Item {
     property var nav: null                  // StudioFolderNav
     property bool autoStart: false
     // the current tab's ClaudeTerminal
+    property int made: 0                    // the terminals may be made after their tabs (the panel opens piece by piece)
     readonly property var current: {
-        const s = store.session;
+        const s = made >= 0 ? store.session : null;
         for (let i = 0; s && i < rep.count; i++) {
             const it = rep.itemAt(i);
             if (it && it.key === s.key) return it;
@@ -23,6 +24,7 @@ Item {
     Repeater {
         id: rep
         model: terms.store.tabs.model
+        onItemAdded: terms.made++
         delegate: ClaudeTerminal {
             id: term
             required property int key
