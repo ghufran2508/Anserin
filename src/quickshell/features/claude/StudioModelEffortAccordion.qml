@@ -2,7 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-// Slide-down Model & Effort controls at the top of the Left Rail.
+// Slide-down Model & Effort controls inside the right rail's "Model" card (Antigravity-style rows: model name, then
+// "effort · <level>"; plain until hovered or open).
 // Clicking either header expands its inline list downward, smoothly pushing content below it.
 ColumnLayout {
     id: root
@@ -25,43 +26,29 @@ ColumnLayout {
     Behavior on modelOpenP { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
     Behavior on effortOpenP { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
 
-    spacing: 6
+    spacing: 2
 
     // MODEL HEADER
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 38
-        radius: 10
-        color: root.modelExpanded
-            ? "#24E2774A"
-            : (modelHdrMa.containsMouse ? "#1D1815" : "#120F0D")
+        Layout.preferredHeight: 30
+        radius: 8
+        color: root.modelExpanded ? "#1CE2774A" : (modelHdrMa.containsMouse ? "#12FFFFFF" : "transparent")
         border.width: 1
-        border.color: root.modelExpanded
-            ? "#78E2774A"
-            : (modelHdrMa.containsMouse ? "#4AE2774A" : "#22FFFFFF")
+        border.color: root.modelExpanded ? "#55E2774A" : "transparent"
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 11
-            anchors.rightMargin: 10
+            anchors.leftMargin: 6
+            anchors.rightMargin: 8
             spacing: 7
-
-            Text {
-                text: "MODEL"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 10
-                font.weight: Font.Medium
-                font.letterSpacing: 0.5
-                color: "#9E9388"
-            }
 
             Text {
                 Layout.fillWidth: true
                 text: root.modelIndex >= 0 && root.modelIndex < root.modelOptions.length ? root.modelOptions[root.modelIndex].name : (root.modelLabel || "—")
                 font.family: "Google Sans"
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
-                color: "#FAF4EC"
+                font.pixelSize: 13
+                color: "#E8DFD5"
                 elide: Text.ElideRight
             }
 
@@ -165,29 +152,23 @@ ColumnLayout {
     // EFFORT HEADER
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 38
-        radius: 10
-        color: root.effortExpanded
-            ? "#24E2774A"
-            : (effortHdrMa.containsMouse ? "#1D1815" : "#120F0D")
+        Layout.preferredHeight: 30
+        radius: 8
+        color: root.effortExpanded ? "#1CE2774A" : (effortHdrMa.containsMouse ? "#12FFFFFF" : "transparent")
         border.width: 1
-        border.color: root.effortExpanded
-            ? "#78E2774A"
-            : (effortHdrMa.containsMouse ? "#4AE2774A" : "#22FFFFFF")
+        border.color: root.effortExpanded ? "#55E2774A" : "transparent"
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 11
-            anchors.rightMargin: 10
+            anchors.leftMargin: 6
+            anchors.rightMargin: 8
             spacing: 7
 
             Text {
-                text: "EFFORT"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 10
-                font.weight: Font.Medium
-                font.letterSpacing: 0.5
-                color: "#9E9388"
+                text: "effort ·"
+                font.family: "Google Sans"
+                font.pixelSize: 12
+                color: "#8E8379"
             }
 
             Text {
@@ -195,7 +176,6 @@ ColumnLayout {
                 text: root.effortIndex >= 0 && root.effortIndex < root.effortOptions.length ? root.effortOptions[root.effortIndex].name : (root.effortLabel || "—")
                 font.family: "Google Sans"
                 font.pixelSize: 12
-                font.weight: Font.DemiBold
                 color: "#FFAA7A"
                 elide: Text.ElideRight
             }
