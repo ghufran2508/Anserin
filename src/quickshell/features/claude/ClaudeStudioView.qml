@@ -60,7 +60,7 @@ Item {
     function typeIntoTerminal(text, run) {
         activeTabId = "terminal";
         if (!terminal) return;
-        terminal.sendText(text + (run ? "\r" : ""));
+        terminal.sendText((store.typed ? store.typed(text) : text) + (run ? "\r" : ""));
         terminal.focusTerminal();
     }
     function runCommand(cmdName) {

@@ -259,6 +259,9 @@ Item {
     readonly property string userName: Quickshell.env("USER") || "there"
 
     // ---------- commands (agy's own slash commands) ----------
+    // agy takes typed text letter by letter and draws its / menu and lists on the way, which flash by; a paste goes in
+    // whole, so a button's command shows its result at once
+    function typed(text) { return "\x1b[200~" + text + "\x1b[201~"; }
     readonly property var builtinCommands: [
         { cmd: "/clear", cat: "Session", desc: "Start a fresh conversation" },
         { cmd: "/diff", cat: "Session", desc: "Uncommitted changes in the workspace" },
