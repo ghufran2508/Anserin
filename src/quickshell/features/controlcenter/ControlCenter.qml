@@ -51,7 +51,13 @@ Item {
     readonly property real sysVolume: Audio.defaultSink && Audio.defaultSink.audio ? Math.round(Audio.defaultSink.audio.volume * 100) : 0
     readonly property bool sysMuted: Audio.defaultSink && Audio.defaultSink.audio ? Audio.defaultSink.audio.muted : false
 
-    property real sysBrightness: 0
+    property real sysBrightness: OsdController.brightnessInitialized ? OsdController.sysBrightness : 0
+    Connections {
+        target: OsdController
+        function onSysBrightnessChanged() {
+            if (!root.usesDdcBrightness) root.sysBrightness = OsdController.sysBrightness;
+        }
+    }
 
     property bool wifiRadioEnabled: Networking.wifiEnabled
     property bool btRadioEnabled: Boolean(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
@@ -255,8 +261,13 @@ Item {
 
     onLevelsActiveChanged: {
         if (levelsActive) {
-            briPollerTimer.interval = 150;
-            briPollerTimer.restart();
+            if (!usesDdcBrightness && OsdController.brightnessInitialized) {
+                root.sysBrightness = OsdController.sysBrightness;
+                briPollerTimer.stop();
+            } else {
+                briPollerTimer.interval = 150;
+                briPollerTimer.restart();
+            }
         } else {
             briPollerTimer.stop();
             briPoller.running = false;
@@ -393,7 +404,13 @@ Item {
         command: ["bash", Caching.qsDir + "/../scripts/brightness.sh", "backend"]
         running: root.levelsActive
         stdout: StdioCollector {
-            onStreamFinished: root.usesDdcBrightness = this.text.trim() === "ddc"
+            onStreamFinished: {
+                root.usesDdcBrightness = this.text.trim() === "ddc";
+                if (root.levelsActive && root.usesDdcBrightness && !briPollerTimer.running && !briPoller.running) {
+                    briPollerTimer.interval = 150;
+                    briPollerTimer.restart();
+                }
+            }
         }
     }
 
@@ -407,7 +424,7 @@ Item {
                 if (out !== "" && !root.isDraggingBri) {
                     root.sysBrightness = parseInt(out) || 0;
                 }
-                if (root.levelsActive) briPollerTimer.start();
+                if (root.levelsActive && (root.usesDdcBrightness || !OsdController.brightnessInitialized)) briPollerTimer.start();
             }
         }
     }

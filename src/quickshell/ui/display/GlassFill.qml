@@ -89,8 +89,21 @@ Item {
         return null;
     }
 
+    property Item scrollHost: null
+    function findScrollHost() {
+        let e = root.parent;
+        let d = 0;
+        while (e && d < 32) {
+            if (e.contentY !== undefined && e.contentX !== undefined) return e;
+            e = e.parent;
+            d++;
+        }
+        return null;
+    }
+
     function resolve() {
         root.backdrop = root.findBackdrop();
+        root.scrollHost = root.findScrollHost();
         root.updateNest();
     }
 
@@ -231,6 +244,13 @@ Item {
         target: root.backdrop
         ignoreUnknownSignals: true
         function onFrameChanged() { root.refresh(); }
+    }
+
+    Connections {
+        target: root.scrollHost
+        ignoreUnknownSignals: true
+        function onContentXChanged() { if (root.active) root.refresh(); }
+        function onContentYChanged() { if (root.active) root.refresh(); }
     }
 
     onWidthChanged: refresh()

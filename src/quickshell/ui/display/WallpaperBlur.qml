@@ -218,7 +218,7 @@ Item {
     readonly property bool _isDesktopLayer: Boolean(root.hostWindow && root.hostWindow.WlrLayershell && root.hostWindow.WlrLayershell.layer === WlrLayer.Bottom)
 
     FrameAnimation {
-        running: root.active && (root.transitioning || root.videoMoving || root._settling || root.consumers > 0 || !root._isDesktopLayer)
+        running: root.active && (root.transitioning || root.videoMoving || root._settling)
         onTriggered: {
             const moved = root.refreshGeometry();
             if (moved && root._settling) settleTimer.restart();
@@ -235,6 +235,7 @@ Item {
         function onHeightChanged() { root.triggerSettle(); }
         function onScaleChanged() { root.triggerSettle(); }
         function onRotationChanged() { root.triggerSettle(); }
+        function onOpacityChanged() { root.triggerSettle(); }
     }
 
     Connections {

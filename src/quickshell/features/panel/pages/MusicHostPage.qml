@@ -17,6 +17,6 @@ Item {
         height: host.s(565) * factor
         sizeFactor: factor
         playIntro: false
-        visible: true
+        visible: host.active
     }
 }

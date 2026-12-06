@@ -33,16 +33,16 @@ ClippingRectangle {
         source: frame.path
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        sourceSize.width: 700
+        sourceSize.width: 360
         visible: false
     }
     MultiEffect {
         anchors.fill: wp
         source: wp
-        visible: wp.status === Image.Ready
+        visible: frame.visible && wp.status === Image.Ready
         blurEnabled: true
-        blur: 0.55
-        blurMax: 48
+        blur: 0.6
+        blurMax: 32
         saturation: -0.1
         brightness: -0.08
         transform: Translate { x: -frame.px * 14; y: -frame.py * 10 }
