@@ -206,9 +206,23 @@ Item {
     readonly property string contextSummaryText: ""
     readonly property string contextFreeText: ""
 
-    // ---------- plan limits (agy usage --json: "<group>\t<Weekly|Five Hour> Limit Remaining\t<n>%\t<reset>") ----------
-    property var usageRows: []                // [{ name, pct (used 0..1), reset }]
-    property bool usageKnown: false
+    // ---------- plan limits (agy usage --json: groups of buckets with remaining_fraction and reset_time) ----------
+    // counted down, as agy's own /usage does: what is left, and how long until it is full again
+    property var limits: []                   // [{ name, left (0..1), resetAt (ms, 0 = none) }]
+    property real now: Date.now()
+    readonly property var usageRows: limits.map(l => ({
+        name: l.name, pct: l.left, low: l.left <= 0.15, value: (l.left * 100).toFixed(2) + "% left", reset: resetLabel(l)
+    }))
+    readonly property bool usageKnown: limits.length > 0
+    Timer {
+        interval: 30000; repeat: true
+        running: store.active && store.usageKnown
+        onTriggered: {
+            const before = store.now;
+            store.now = Date.now();
+            if (store.limits.some(l => l.resetAt > before && l.resetAt <= store.now)) usageProc.refresh();
+        }
+    }
     Process {
         id: usageProc
         function refresh() { if (store.active && !running) running = true; }
@@ -219,30 +233,32 @@ Item {
             onStreamFinished: {
                 // signed out, agy answers "Error: Please sign in to view account usage…" (no JSON)
                 if (/please sign in|not logged in/i.test(text)) { store.loggedIn = false; store.authChecked = true; return; }
-                let resp = "";
-                try { resp = JSON.parse(text).response || ""; } catch (e) { store.authChecked = true; return; }
+                let data;
+                try { data = JSON.parse(text).command; } catch (e) { store.authChecked = true; return; }
+                const groups = (data && data.data && data.data.groups) || [];
                 store.loggedIn = true;
                 store.authChecked = true;
                 const rows = [];
-                for (const line of resp.split("\n")) {
-                    const c = line.split("\t");
-                    if (c.length < 4) continue;
-                    const left = parseFloat(c[2]);
-                    if (isNaN(left)) continue;
-                    const kind = c[1].indexOf("Weekly") >= 0 ? "Week" : "5 hours";
-                    const t = new Date(c[3]);
-                    rows.push({ name: c[0].replace(" models", "") + " · " + kind, pct: Math.max(0, Math.min(1, 1 - left / 100)),
-                                reset: t.getFullYear() > 2000 ? store.resetLabel(t) : "" });
+                for (const g of groups) for (const b of g.buckets || []) {
+                    if (typeof b.remaining_fraction !== "number") continue;
+                    const t = new Date(b.reset_time || 0).getTime();
+                    rows.push({
+                        name: String(g.name || "").replace(/ models$/i, "") + " · " + (b.window === "weekly" ? "Week" : "5 hours"),
+                        left: Math.max(0, Math.min(1, b.remaining_fraction)), resetAt: t > 0 ? t : 0
+                    });
                 }
-                store.usageRows = rows;
-                store.usageKnown = rows.length > 0;
+                store.now = Date.now();
+                store.limits = rows;
             }
         }
     }
     Timer { interval: 300000; repeat: true; running: store.active; onTriggered: usageProc.refresh() }
-    function resetLabel(d) {
-        const sameDay = d.toDateString() === new Date().toDateString();
-        return "Resets " + (sameDay ? Qt.formatTime(d, "h:mmap") : Qt.formatDateTime(d, "MMM d, h:mmap"));
+    function resetLabel(l) {
+        if (l.resetAt === 0 || l.left >= 1) return "Quota available";
+        const m = Math.floor((l.resetAt - now) / 60000);
+        if (m < 1) return "Refreshes in less than a minute";
+        const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+        return "Refreshes in " + (d ? d + "d " : "") + (d || h ? h + "h " : "") + m % 60 + "m";
     }
 
     // ---------- sign-in: agy keeps it in the system keyring; signed out, agy itself asks how to sign in ----------
