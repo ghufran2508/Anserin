@@ -70,27 +70,93 @@ PanelWindow {
         }
     }
 
+    signal leftEdgeApproached(string screenName)
+    signal leftEdgeTriggered(string screenName)
+    signal rightEdgeApproached(string screenName)
+    signal rightEdgeTriggered(string screenName)
+
     MainIpc { host: masterWindow }
 
     WlrLayershell.namespace: "qs-master"
     WlrLayershell.layer: WlrLayer.Overlay
 
     exclusionMode: ExclusionMode.Ignore
-    focusable: true
+    focusable: masterWindow.isVisible
 
     implicitWidth: masterWindow.screen ? masterWindow.screen.width : 0
     implicitHeight: masterWindow.screen ? masterWindow.screen.height : 0
 
-    visible: isVisible
+    // Keep the layer surface mapped while idle on desktop (not locked/fullscreen) so opening and closing
+    // panels never triggers an 80-100 ms Wayland swapchain map/unmap hitch. While hidden, focusable is false
+    // and mask contains only the 2 px edge triggers (or empty). After idle cooldown releases hidden widgets,
+    // surfacePurging briefly unmaps for ~120 ms so Qt/Mesa release all panel FBOs, textures and glyph atlases.
+    property bool surfacePurging: false
+    visible: masterWindow.isVisible || (!masterWindow.surfacePurging && !Config.sessionLocked && !masterWindow.isFullscreenActive)
 
     readonly property Item popupOverlay: contentItem ? contentItem.Overlay.overlay : null
     property int openModalCount: 0
     property bool shortcutListening: false
     readonly property bool needsPopupInput: lockPicker.active || openModalCount > 0
 
-    mask: Region {
-        item: masterWindow.needsPopupInput ? masterWindow.contentItem : (masterWindow.isCurrentDraggable ? animContainer : topBarHole)
-        intersection: masterWindow.needsPopupInput || masterWindow.isCurrentDraggable ? Intersection.Combine : Intersection.Xor
+    readonly property bool hostEdgeTriggers: !masterWindow.isVisible && !ScreenEdges.modern && !Config.sessionLocked
+        && !masterWindow.isFullscreenActive && !LauncherController.isVisible && !ClipboardController.isVisible && !ClaudePanel.shown
+    readonly property bool hostLeftEdge: hostEdgeTriggers && PanelLayout.capsuleScreen === ""
+
+    Region {
+        id: idleMask
+        Region { item: masterWindow.hostLeftEdge ? leftEdgeStrip : null }
+        Region { item: masterWindow.hostEdgeTriggers ? rightEdgeStrip : null }
+    }
+
+    Region {
+        id: activeMask
+        item: masterWindow.needsPopupInput
+            ? masterWindow.contentItem
+            : (masterWindow.isCurrentDraggable ? animContainer : topBarHole)
+        intersection: (masterWindow.needsPopupInput || masterWindow.isCurrentDraggable)
+            ? Intersection.Combine
+            : Intersection.Xor
+    }
+
+    mask: masterWindow.isVisible ? activeMask : idleMask
+
+    // Left & right 2 px edge hover triggers hosted on this already-mapped surface (zero extra GL contexts)
+    Item {
+        id: leftEdgeStrip
+        visible: masterWindow.hostLeftEdge
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 2
+        height: Math.max(160, Math.round(masterWindow.height * 0.3))
+        HoverHandler {
+            id: leftEdgeHover
+            blocking: false
+            onHoveredChanged: if (hovered && masterWindow.screen) masterWindow.leftEdgeApproached(masterWindow.screen.name)
+        }
+        Timer {
+            interval: 150
+            running: leftEdgeStrip.visible && leftEdgeHover.hovered
+            onTriggered: if (masterWindow.screen) masterWindow.leftEdgeTriggered(masterWindow.screen.name)
+        }
+    }
+
+    Item {
+        id: rightEdgeStrip
+        visible: masterWindow.hostEdgeTriggers
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: 2
+        height: Math.max(160, Math.round(masterWindow.height * 0.3))
+        HoverHandler {
+            id: rightEdgeHover
+            blocking: false
+            onHoveredChanged: if (hovered && masterWindow.screen) masterWindow.rightEdgeApproached(masterWindow.screen.name)
+        }
+        Timer {
+            interval: 150
+            running: rightEdgeStrip.visible && rightEdgeHover.hovered
+            onTriggered: if (masterWindow.screen) masterWindow.rightEdgeTriggered(masterWindow.screen.name)
+        }
     }
 
     property var rawBarSettings: (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar) ? Config.rawSettings.bar : ({})
@@ -203,8 +269,12 @@ PanelWindow {
     property int builtWidgets: 0
     // widget name -> Date.now() when its warm hold ends
     property var warmUntil: ({})
-    property int warmHoldMs: 60000     // reopening within this is a plain show; after it the widget is released
+    property int warmHoldMs: 60000     // left/right panels stay warm 60 s for instant 60 FPS reopen
+    property int popupHoldMs: 2000     // heavy one-off popups (wallpaper picker, etc.) release in 2 s
     property int prewarmHoldMs: 10000  // a prewarmed panel that is never opened goes after this
+    function warmHoldFor(name) {
+        return (name === "blankpanel" || name === "controlcenter") ? warmHoldMs : popupHoldMs;
+    }
 
     // Built early while still hidden: the left edge hover starts this 150 ms before the panel opens
     // (Shell.qml <- ScreenBorder.qml), so the open only has to show an already-built panel.
@@ -213,6 +283,10 @@ PanelWindow {
         if (masterWindow.currentActive !== "hidden" || masterWindow.targetActive !== "hidden") return;
         if (widgetCache[name]) return;                       // already built (warm hold or in flight)
         if (!opens(name)) return;
+        purgeStartTimer.stop();
+        purgeTrimTimer.stop();
+        purgeRestoreTimer.stop();
+        masterWindow.surfacePurging = false;
         let t = getLayout(name);
         if (!t) return;
         let ensured = ensureWidgetItem(name, t);
@@ -233,24 +307,60 @@ PanelWindow {
             let it = widgetCache[name];
             if (it && it === widgetStack.currentItem) {
                 widgetStack.clear(StackView.Immediate);
-            } else if (it) {
+            }
+            if (it) {
+                it.visible = false;
                 it.destroy();
             }
             delete widgetCache[name];
+            delete componentCache[name];
             delete warmUntil[name];
             released = true;
         }
         if (!released) return;
         builtWidgets = Object.keys(widgetCache).length;
-        Qt.callLater(function() {
+        // Wait for deferred QObject::deleteLater() to finish freeing widget trees before purging GPU resources and trimming heap.
+        purgeStartTimer.restart();
+    }
+
+    Timer {
+        id: purgeStartTimer
+        interval: 350
+        repeat: false
+        onTriggered: {
+            if (masterWindow.isVisible || masterWindow.isClosing || masterWindow.currentActive !== "hidden") return;
+            masterWindow.surfacePurging = true;
+            purgeTrimTimer.restart();
+        }
+    }
+
+    Timer {
+        id: purgeTrimTimer
+        interval: 60
+        repeat: false
+        onTriggered: {
+            if (masterWindow.isVisible || masterWindow.isClosing || masterWindow.currentActive !== "hidden") {
+                masterWindow.surfacePurging = false;
+                return;
+            }
             gc();
             if (typeof Sounds !== "undefined") Sounds.trimMemory();
-        });
+            purgeRestoreTimer.restart();
+        }
+    }
+
+    Timer {
+        id: purgeRestoreTimer
+        interval: 100
+        repeat: false
+        onTriggered: {
+            masterWindow.surfacePurging = false;
+        }
     }
 
     Timer {
         id: warmSweep
-        interval: 5000
+        interval: 2000
         repeat: true
         running: masterWindow.currentActive === "hidden" && masterWindow.targetActive === "hidden" && !masterWindow.isVisible
             && !masterWindow.isClosing
@@ -401,6 +511,7 @@ PanelWindow {
 
     Item {
         id: animContainer
+        visible: masterWindow.isVisible || contentStage.opacity > 0
         x: masterWindow._animX
         y: masterWindow._animY
         width: masterWindow._animW
@@ -559,6 +670,10 @@ PanelWindow {
         }
         if (newWidget === "hidden" && masterWindow.isClosing) return;
         if (newWidget !== "hidden") {
+            purgeStartTimer.stop();
+            purgeTrimTimer.stop();
+            purgeRestoreTimer.stop();
+            masterWindow.surfacePurging = false;
             masterWindow.popupScreenName = masterWindow.barRequestScreen;
             masterWindow.popupBarScreen = (newWidget === "controlcenter" || newWidget === "blankpanel") ? "" : masterWindow.barRequestScreen;
         }
@@ -586,8 +701,8 @@ PanelWindow {
                     masterWindow.morphDuration = masterWindow.exitDuration;
                     masterWindow.disableMorph = true;
                     masterWindow.isVisible = false;
-                    // keep this one built for its warm hold so reopening it soon is a plain show
-                    if (widgetCache[closingName]) warmUntil[closingName] = Date.now() + warmHoldMs;
+                    // keep panels warm for 60 s; release heavy one-off popups in 2 s
+                    if (widgetCache[closingName]) warmUntil[closingName] = Date.now() + warmHoldFor(closingName);
 
                     for (let k in widgetCache) {
                         let it = widgetCache[k];
@@ -722,8 +837,8 @@ PanelWindow {
                 masterWindow.morphDuration = masterWindow.exitDuration;
                 masterWindow.disableMorph = true;
                 masterWindow.isVisible = false;
-                // the close animation did not finish: still give the panel its warm hold
-                if (scheduledWidget !== "" && widgetCache[scheduledWidget]) warmUntil[scheduledWidget] = Date.now() + warmHoldMs;
+                // the close animation did not finish: still apply its hold policy
+                if (scheduledWidget !== "" && widgetCache[scheduledWidget]) warmUntil[scheduledWidget] = Date.now() + warmHoldFor(scheduledWidget);
                 scheduledWidget = "";
                 for (let k in widgetCache) {
                     let it = widgetCache[k];

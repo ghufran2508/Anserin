@@ -103,16 +103,27 @@ ShellRoot {
         }
     }
 
-    Main { id: mainWindow }
+    Main {
+        id: mainWindow
+        onLeftEdgeApproached: function(screenName) { mainWindow.prewarmWidget("blankpanel", screenName); }
+        onLeftEdgeTriggered: function(screenName) { openLeftEdge(screenName); }
+        onRightEdgeApproached: function(screenName) { mainWindow.prewarmWidget("controlcenter", screenName); }
+        onRightEdgeTriggered: function(screenName) { mainWindow.openFromEdge("controlcenter", screenName); }
+    }
     function openLeftEdge(screenName) {
         if (mainWindow.currentActive === "blankpanel") return;
         if (PanelLayout.workspaceOnly) PanelLayout.showCapsule(screenName);
         else mainWindow.openFromEdge("blankpanel", screenName);
     }
-    EdgeBatteryTrigger { onTriggered: function(screenName) { mainWindow.openFromEdge("controlcenter", screenName); } }
-    // Fallback left-edge trigger for screens with no ScreenBorder
+    // Fallback triggers ONLY for additional monitors when borderless (primary monitor is hosted in Main.qml)
+    EdgeBatteryTrigger {
+        skipScreen: mainWindow.screen
+        onApproached: function(screenName) { mainWindow.prewarmWidget("controlcenter", screenName); }
+        onTriggered: function(screenName) { mainWindow.openFromEdge("controlcenter", screenName); }
+    }
     EdgeBatteryTrigger {
         edge: "left"
+        skipScreen: mainWindow.screen
         onApproached: function(screenName) { mainWindow.prewarmWidget("blankpanel", screenName); }
         onTriggered: function(screenName) { openLeftEdge(screenName); }
     }

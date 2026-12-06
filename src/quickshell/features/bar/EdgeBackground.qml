@@ -39,12 +39,12 @@ Item {
 
         GlassFillets {
             card: edgeBody
-            filletRadius: oriented.radius
+            filletRadius: ScreenEdges.modern ? oriented.radius : 0
             filletDir: Qt.vector2d(0, -1)
         }
 
         Repeater {
-            model: 2
+            model: ScreenEdges.modern ? 2 : 0
             ShaderEffect {
                 visible: !edgeGlass.active
                 objectName: index === 0 ? "edge-start-join" : "edge-end-join"

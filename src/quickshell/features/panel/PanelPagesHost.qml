@@ -42,7 +42,11 @@ Item {
                 height: parent.height
                 y: (index - pagesHost.panelHost.pagePos) * parent.height
                 asynchronous: true
-                active: pagesHost.panelHost.built && (Math.abs(index - pagesHost.panelHost.pagePos) < 1 || !!pagesHost.panelHost.visitedPages[modelData])
+                active: pagesHost.panelHost.built && (
+                    index === pagesHost.panelHost.page
+                    || (pagesHost.panelHost.pageSliding && index === pagesHost.panelHost.prevPage)
+                    || !!pagesHost.panelHost.visitedPages[modelData]
+                )
                 visible: Math.abs(index - pagesHost.panelHost.pagePos) < 1
 
                 function loadNow() {

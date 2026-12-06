@@ -1838,6 +1838,28 @@ Item {
         }
     }
 
+    Component.onDestruction: {
+        resetPreviewPlayer();
+        exitAnim.stop();
+        focusTimer.stop();
+        anchorScrollTimer.stop();
+        applyUnlockTimer.stop();
+        favoriteRemoveTimer.stop();
+        searchActiveDebounce.stop();
+        allowAddAnimationTimer.stop();
+        scrollThrottle.stop();
+        filterAnimationTimer.stop();
+        itemAnimationTimer.stop();
+        indexerDebounceTimer.stop();
+        monitorDetector.running = false;
+        wallpaperMonitorTracker.running = false;
+        indexProcess.running = false;
+        displayModel.clear();
+        localProxyModel.clear();
+        videoProxyModel.clear();
+        searchProxyModel.clear();
+    }
+
     Loader {
         id: gridLoader
         anchors.fill: parent

@@ -29,7 +29,7 @@ PanelWindow {
     readonly property bool hasAlbum: player !== null && String(player.trackAlbum || "").trim() !== ""
     readonly property real maxCapsuleWidth: Math.min(Scaler.s(500), (win.screen ? win.screen.width * 0.46 : Scaler.s(500)))
     readonly property real miniWidth: Math.min(Scaler.s(540), (win.screen ? win.screen.width * 0.5 : Scaler.s(540)))
-    readonly property real edgeGap: 2
+    readonly property real edgeGap: ScreenEdges.modern ? 2 : 6
     readonly property real edge: ScreenEdges.thickness
     readonly property bool autoHide: Config.getSetting("panel.musicBar.autoHide", false) === true
 

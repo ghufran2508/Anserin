@@ -8,10 +8,12 @@ import "../../"
 Variants {
     id: root
     property string edge: "right"
+    // Skip the screen whose edge triggers are already hosted by Main.qml (avoids extra GL contexts)
+    property var skipScreen: null
     signal triggered(string screenName)
     // the pointer touched the strip: fires 150 ms before triggered, used to prewarm the panel
     signal approached(string screenName)
-    model: ScreenEdges.modern ? [] : Quickshell.screens
+    model: ScreenEdges.modern ? [] : Quickshell.screens.filter(s => s !== root.skipScreen)
 
     PanelWindow {
         required property var modelData

@@ -12,9 +12,14 @@ Item {
     required property var filteredModel
     property alias searchInput: pickerSearchInput
 
+    // made only while the dock is being edited (Dock.qml loads it); "shown" turns on one tick after creation so it
+    // still fades and pops in
+    property bool shown: false
+    Component.onCompleted: Qt.callLater(() => { appPicker.shown = true; })
+
     visible: hostWin.editMode || opacity > 0.001
-    opacity: hostWin.editMode ? 1.0 : 0.0
-    scale: hostWin.editMode ? 1.0 : 0.94
+    opacity: hostWin.editMode && shown ? 1.0 : 0.0
+    scale: hostWin.editMode && shown ? 1.0 : 0.94
     z: 100
 
     Behavior on opacity {
@@ -233,6 +238,8 @@ Item {
                                     asynchronous: false
                                     smooth: true
                                     mipmap: true
+                                    // decode at twice the drawn size, not the icon file's own (often 256-512 px)
+                                    sourceSize: Qt.size(hostWin.s(44), hostWin.s(44))
                                     property bool failedLoad: false
 
                                     visible: source !== "" && status === Image.Ready && !failedLoad

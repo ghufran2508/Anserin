@@ -646,10 +646,11 @@ Variants {
                 }
 
                 function grabPickerFocus() {
-                    if (appPicker && appPicker.searchInput) {
-                        appPicker.searchInput.forceActiveFocus();
-                        if (typeof appPicker.searchInput.forceInputFocus === "function") {
-                            appPicker.searchInput.forceInputFocus();
+                    const picker = appPickerLoader.item;
+                    if (picker && picker.searchInput) {
+                        picker.searchInput.forceActiveFocus();
+                        if (typeof picker.searchInput.forceInputFocus === "function") {
+                            picker.searchInput.forceInputFocus();
                         }
                     }
                 }
@@ -697,7 +698,8 @@ Variants {
                         return (a.name || "").localeCompare(b.name || "");
                     });
                     dockWindow.allDesktopApps = list;
-                    let currentQuery = (appPicker && appPicker.searchInput && appPicker.searchInput.text !== undefined) ? appPicker.searchInput.text : "";
+                    const picker = appPickerLoader.item;
+                    let currentQuery = (picker && picker.searchInput && picker.searchInput.text !== undefined) ? picker.searchInput.text : "";
                     filterPickerApps(currentQuery);
                 }
 
@@ -721,19 +723,50 @@ Variants {
                 onEditModeChanged: {
                     dockContainer.hoveredItemIndex = -1;
                     if (editMode) {
+                        pickerUnloadTimer.stop();
+                        pickerKeepAlive = true;
                         loadAllDesktopApps();
                         pickerFocusTimer.restart();
                         pickerFocusRetryTimer.restart();
                         pickerFocusFinalTimer.restart();
                     } else {
-                        if (appPicker && appPicker.searchInput && typeof appPicker.searchInput.clear === "function") {
-                            appPicker.searchInput.clear();
-                        } else if (appPicker && appPicker.searchInput && appPicker.searchInput.text !== undefined) {
-                            appPicker.searchInput.text = "";
+                        const picker = appPickerLoader.item;
+                        if (picker && picker.searchInput && typeof picker.searchInput.clear === "function") {
+                            picker.searchInput.clear();
+                        } else if (picker && picker.searchInput && picker.searchInput.text !== undefined) {
+                            picker.searchInput.text = "";
                         }
                         pickerFocusTimer.stop();
                         pickerFocusRetryTimer.stop();
                         pickerFocusFinalTimer.stop();
+                        // the picker fades out, then it and the app list are dropped and the memory given back
+                        pickerUnloadTimer.restart();
+                    }
+                }
+
+                // The Edit dock app picker (and the list of every app behind it) exists only while editing
+                property bool pickerKeepAlive: false
+                Timer {
+                    id: pickerUnloadTimer
+                    interval: 400
+                    repeat: false
+                    onTriggered: {
+                        if (dockWindow.editMode) return;
+                        dockWindow.pickerKeepAlive = false;
+                        dockWindow.allDesktopApps = [];
+                        pickerFilteredModel.clear();
+                        pickerTrimTimer.restart();
+                    }
+                }
+                // after the picker is really destroyed (deleteLater), so its compiled code is unused and can be trimmed
+                Timer {
+                    id: pickerTrimTimer
+                    interval: 300
+                    repeat: false
+                    onTriggered: {
+                        if (dockWindow.pickerKeepAlive) return;
+                        gc();
+                        if (typeof Sounds !== "undefined") Sounds.trimMemory();
                     }
                 }
 
@@ -758,7 +791,10 @@ Variants {
                         swayPoller.running = true;
                     }
                     loadApps();
-                    loadAllDesktopApps();
+                    if (editMode) {
+                        pickerKeepAlive = true;
+                        loadAllDesktopApps();
+                    }
                     initTimer.start();
                 }
 
@@ -774,7 +810,7 @@ Variants {
                 Connections {
                     target: (typeof DesktopEntries !== "undefined" && DesktopEntries.applications) ? DesktopEntries.applications : null
                     function onValuesChanged() {
-                        dockWindow.loadAllDesktopApps();
+                        if (dockWindow.pickerKeepAlive) dockWindow.loadAllDesktopApps();
                     }
                 }
 
@@ -789,7 +825,7 @@ Variants {
                         item: edgeTrigger
                     }
                     Region {
-                        item: dockWindow.editMode ? appPicker : null
+                        item: dockWindow.editMode ? appPickerLoader.item : null
                     }
                 }
 
@@ -1154,11 +1190,24 @@ Variants {
                     }
                 }
 
-                DockAppPicker {
-                    id: appPicker
-                    hostWin: dockWindow
-                    hostContainer: dockContainer
-                    filteredModel: pickerFilteredModel
+                // loaded by file name (not as a type) so that after closing, its compiled code can be dropped too
+                Loader {
+                    id: appPickerLoader
+                    z: 100
+                    readonly property bool wanted: dockWindow.editMode || dockWindow.pickerKeepAlive
+                    onWantedChanged: sync()
+                    Component.onCompleted: sync()
+                    function sync() {
+                        if (wanted && !item && status !== Loader.Loading) {
+                            setSource(Qt.resolvedUrl("DockAppPicker.qml"), {
+                                hostWin: dockWindow,
+                                hostContainer: dockContainer,
+                                filteredModel: pickerFilteredModel
+                            });
+                        } else if (!wanted) {
+                            source = "";
+                        }
+                    }
                 }
             }
         }
