@@ -7,7 +7,9 @@ RUN="${ANSERIN_AGY_RUN:-${XDG_RUNTIME_DIR:-/run/user/$UID}/anserin/antigravity}"
 mkdir -p "$RUN"
 chmod 700 "$RUN"
 : > "$RUN/events.jsonl"
-echo $$ > "$RUN/agy.pid"
+echo $$ > "$RUN/agy.pid"                   # terminal.py's, which passes a stop on to agy
 export ANSERIN_AGY_RUN="$RUN"
 AGY="$(command -v agy || echo "$HOME/.local/bin/agy")"
+# through terminal.py, which leaves out the codes the panel's terminal would print as text
+command -v python3 >/dev/null && exec python3 -I -S "$(dirname "$(realpath "$0")")/terminal.py" "$AGY" "$@"
 exec "$AGY" "$@"
