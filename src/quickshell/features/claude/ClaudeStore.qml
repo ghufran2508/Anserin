@@ -13,7 +13,11 @@ Item {
     visible: false
 
     // the folder the session starts in: $ANSERIN_CLAUDE_CWD, else home (Claude asks there to trust it each time)
-    property string cwd: Quickshell.env("ANSERIN_CLAUDE_CWD") || Quickshell.env("HOME") || "/"
+    readonly property string defaultCwd: Quickshell.env("ANSERIN_CLAUDE_CWD") || Quickshell.env("HOME") || "/"
+    property string cwd: defaultCwd
+    // "Go to folder" (StudioFolderNav): with Auto cd on, new sessions (and the next panel) start in savedCwd
+    property bool autoCd: false
+    property string savedCwd: ""
     // extra claude arguments for the next start of the terminal (Resume sets --resume <id>; cleared once it started)
     property var launchArgs: []
     property bool active: true              // read files / run lists only while the panel exists
@@ -48,12 +52,15 @@ Item {
     onShowCommandDescChanged: savePrefs()
     onShowSessionsChanged: savePrefs()
     onPinnedCommandsChanged: savePrefs()
+    onAutoCdChanged: savePrefs()
+    onSavedCwdChanged: savePrefs()
 
     function savePrefs() {
         if (!prefsLoaded) return;
         prefsFile.setText(JSON.stringify({
             pinnedCommands: pinnedCommands, showEditedFiles: showEditedFiles, showWorkspaceFiles: showWorkspaceFiles,
-            showCommandSearch: showCommandSearch, showCommandDesc: showCommandDesc, showSessions: showSessions
+            showCommandSearch: showCommandSearch, showCommandDesc: showCommandDesc, showSessions: showSessions,
+            autoCd: autoCd, savedCwd: savedCwd
         }, null, 2) + "\n");
     }
 
@@ -68,6 +75,10 @@ Item {
                 if (Array.isArray(d.pinnedCommands)) store.pinnedCommands = d.pinnedCommands.filter(c => typeof c === "string");
                 for (const k of ["showEditedFiles", "showWorkspaceFiles", "showCommandSearch", "showCommandDesc", "showSessions"])
                     if (typeof d[k] === "boolean") store[k] = d[k];
+                if (typeof d.autoCd === "boolean") store.autoCd = d.autoCd;
+                if (typeof d.savedCwd === "string") store.savedCwd = d.savedCwd;
+                // a folder that is gone falls back to the default (StudioFolderNav checks it before the session starts)
+                if (store.autoCd && store.savedCwd !== "") store.cwd = store.savedCwd;
             } catch (e) {}
             store.prefsLoaded = true;
         }

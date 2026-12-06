@@ -3,7 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 
 // Studio Minimal (VS Code Activity Bar Edition — Design 1/3):
-// - Left Rail (25%): 44px VS Code Activity Bar (Files [3] | Commands | Sessions | Settings) + full-height pane
+// - Left Rail (25%): 44px VS Code Activity Bar (Files [3] | Commands | Sessions | Settings) + full-height pane,
+//     "Go to folder" box at its bottom (StudioGoToFolder + StudioFolderNav: cd = a new session in that folder)
 //     * Files: EDITED BY CLAUDE w/ paths + WORKSPACE FILES
 //     * Commands: Filter + Starred top group (230ms hold-drag reorder) + Unstarred below (no duplicate pinned bar)
 //     * Sessions: Recent conversations w/ Resume button (hides from Activity Bar if turned off in Settings)
@@ -66,6 +67,12 @@ Item {
         if (sessionObj.cwd) store.cwd = sessionObj.cwd;
         terminal.restart();
         terminal.focusTerminal();
+    }
+
+    StudioFolderNav {
+        id: folderNav
+        store: studio.store
+        terminal: studio.terminal
     }
 
     RowLayout {
@@ -257,6 +264,14 @@ Item {
                             store: studio.store
                         }
                     }
+
+                    // go to a folder: a new session there (StudioFolderNav)
+                    StudioGoToFolder {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: implicitHeight
+                        nav: folderNav
+                        store: studio.store
+                    }
                 }
             }
         }
@@ -274,7 +289,7 @@ Item {
             launchScript: studio.store.launchScript
             launchArgs: studio.store.launchArgs
             workDir: studio.store.cwd
-            terminalAutoStart: studio.terminalAutoStart
+            terminalAutoStart: studio.terminalAutoStart && folderNav.cwdChecked
             needsAttention: studio.store.needsAttention
             attentionText: studio.store.attentionText
             openTabs: studio.openTabs
