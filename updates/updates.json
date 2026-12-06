@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "0.4.1",
+      "date": "2026-12-06",
+      "posts": [
+        {
+          "id": "bluetooth-keeps-searching",
+          "tag": "fixbug",
+          "title": "Fix Bluetooth search stopping while the page is open",
+          "details": "The Network page now keeps looking for new Bluetooth devices the whole time its Bluetooth tab is open, in all three styles: Classic, Radar and Gargantua.",
+          "report": {
+            "where": "Network page, Bluetooth tab (NetworkPopup.qml, NetworkStore.qml)",
+            "wrong": "If another program was already searching when the page opened, the page stopped searching when that program did, so new devices did not appear.",
+            "changed": "The page starts the search again whenever it stops, and ends it when you close the page."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.4.0",
       "date": "2026-12-05",
       "posts": [
