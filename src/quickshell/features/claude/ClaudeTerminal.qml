@@ -31,7 +31,7 @@ Item {
     function historyText() { return available ? loader.item.historyText() : ""; }
     function pressKey(key, modifiers) { if (available) loader.item.pressKey(key, modifiers); }
 
-    onAutoStartChanged: if (autoStart && available) start()
+    onAutoStartChanged: if (autoStart && available) Qt.callLater(root.start)
 
     Loader {
         id: loader

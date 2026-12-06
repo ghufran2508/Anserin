@@ -45,10 +45,10 @@ Item {
     readonly property var curStore: isAg ? agStore : claudeStore
     readonly property var curView: isAg ? agStudio.item : studioView
     readonly property var agentList: [
-        { id: "claude", name: "Claude", running: claudeStore.agentRunning, attention: claudeStore.needsAttention,
-          started: !!(studioView.terminal && studioView.terminal.started) },
-        { id: "antigravity", name: "Antigravity", running: agStore.agentRunning, attention: false,
-          started: !!(agStudio.item && agStudio.item.terminal && agStudio.item.terminal.started) }
+        { id: "claude", name: "Claude", running: claudeStore.tabs.anyRunning,
+          attention: claudeStore.tabs.anyAttention, started: claudeStore.tabs.anyStarted },
+        { id: "antigravity", name: "Antigravity", running: agStore.tabs.anyRunning,
+          attention: agStore.tabs.anyAttention, started: agStore.tabs.anyStarted }
     ]
 
     // the live session: sign-in, running/idle and everything the Studio shows come from the store
@@ -56,7 +56,7 @@ Item {
     // agy signs in inside its own terminal: "Sign in" on its login card shows that terminal
     property bool agLoginInTerminal: false
     property bool loggedIn: curStore.loggedIn || (isAg && agLoginInTerminal)
-    property bool agentRunning: curStore.agentRunning
+    property bool agentRunning: curStore.tabs.anyRunning
     property string greetingMode: "auto"
     // the terminal takes the keyboard only while the open Studio is on screen
     readonly property bool wantsKeyboard: boxP > 0.99 && inStudio && !folded && exitP < 0.5 && !switching && !agPlayer.visible

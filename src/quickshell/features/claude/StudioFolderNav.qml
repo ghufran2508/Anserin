@@ -11,14 +11,14 @@ Item {
     visible: false
 
     required property var store
-    property var terminal: null              // ClaudeTerminal
+    property var terminal: null              // the current tab's ClaudeTerminal
     property string query: ""
-    property string pendingCwd: ""           // chosen while Claude was working: the next session starts there
+    readonly property string pendingCwd: store.session ? store.session.pendingCwd : ""
     property bool notFound: false            // the typed path is not a folder
     property bool cwdChecked: false          // the start folder exists (a remembered one may be gone): start the session
     property var dirs: []                    // folders under home, relative to it (bridge.py dirs)
     property bool dirsLoaded: false
-    property bool restarting: false          // our own restart: not a session that ended by itself
+    property var restarting: null            // the session we are restarting: it did not end by itself
 
     readonly property var suggestions: {
         let q = query.trim().toLowerCase();
@@ -50,18 +50,19 @@ Item {
 
     // go to an absolute path that is known to be a folder
     function go(path) {
+        const s = store.session;
         query = "";
         if (store.autoCd) store.savedCwd = path;
-        if (store.agentRunning) {
-            pendingCwd = path === store.cwd ? "" : path;
+        if (s.agentRunning) {
+            s.pendingCwd = path === s.cwd ? "" : path;
             return;
         }
-        pendingCwd = "";
-        if (path === store.cwd) { if (terminal) terminal.focusTerminal(); return; }
-        store.launchArgs = [];
-        store.cwd = path;
+        s.pendingCwd = "";
+        if (path === s.cwd) { if (terminal) terminal.focusTerminal(); return; }
+        s.launchArgs = [];
+        s.cwd = path;
         if (terminal) {
-            restarting = true;
+            restarting = s;
             restartGuard.restart();
             terminal.restart();
             terminal.focusTerminal();
@@ -78,11 +79,11 @@ Item {
         store.autoCd = on;
         store.savedCwd = on ? (pendingCwd || store.cwd) : "";
     }
-    // the session ended by itself (/exit, a crash): pick the folder the next one starts in
-    function sessionEnded() {
-        if (restarting) return;
-        if (pendingCwd !== "") { store.cwd = pendingCwd; pendingCwd = ""; }
-        else if (!store.autoCd) store.cwd = store.defaultCwd;
+    // a session ended by itself (/exit, a crash): pick the folder the next one starts in
+    function sessionEnded(s) {
+        if (restarting === s) return;
+        if (s.pendingCwd !== "") { s.cwd = s.pendingCwd; s.pendingCwd = ""; }
+        else if (!store.autoCd) s.cwd = store.defaultCwd;
     }
 
     // a remembered folder may be gone since: fall back to the default before the first session starts
@@ -97,12 +98,7 @@ Item {
         target: nav.store
         function onPrefsLoadedChanged() { nav.checkStart(); }
     }
-    Connections {
-        target: nav.terminal
-        ignoreUnknownSignals: true
-        function onFinished() { nav.sessionEnded(); }
-    }
-    Timer { id: restartGuard; interval: 1500; onTriggered: nav.restarting = false }
+    Timer { id: restartGuard; interval: 1500; onTriggered: nav.restarting = null }
 
     Process {
         id: dirsProc
@@ -126,7 +122,7 @@ Item {
         id: startProc
         stdout: StdioCollector {
             onStreamFinished: {
-                if (text.trim() === "") { nav.store.cwd = nav.store.defaultCwd; nav.store.savedCwd = ""; }
+                if (text.trim() === "") { nav.store.savedCwd = ""; nav.store.session.cwd = nav.store.defaultCwd; }
                 nav.cwdChecked = true;
             }
         }

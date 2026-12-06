@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../claude"
 
 // The Agents panel's live data for Antigravity (the agy CLI), in the same shape as ClaudeStore, so the shared Studio
 // panes (features/claude/Studio*.qml) draw it unchanged. Like Claude's, the session reports itself through hooks:
@@ -18,10 +19,10 @@ Item {
     visible: false
 
     readonly property string defaultCwd: Quickshell.env("ANSERIN_AGY_CWD") || Quickshell.env("HOME") || "/"
-    property string cwd: defaultCwd
+    readonly property string cwd: session ? session.cwd : startCwd
     property bool autoCd: false
     property string savedCwd: ""
-    property var launchArgs: []               // extra agy arguments for the next start (Resume)
+    readonly property string startCwd: autoCd && savedCwd !== "" ? savedCwd : defaultCwd
     property bool active: true
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string runDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anserin/antigravity"
@@ -78,7 +79,7 @@ Item {
                     if (typeof d[k] === "boolean") store[k] = d[k];
                 if (typeof d.autoCd === "boolean") store.autoCd = d.autoCd;
                 if (typeof d.savedCwd === "string") store.savedCwd = d.savedCwd;
-                if (store.autoCd && store.savedCwd !== "") store.cwd = store.savedCwd;
+                if (store.session && !store.session.started) store.session.cwd = store.startCwd;
                 // the last sign-in answer: agy usage takes seconds, so the panel opens with it and checks behind
                 if (typeof d.signedIn === "boolean") { store.loggedIn = d.signedIn; store.authChecked = true; }
             } catch (e) {}
@@ -86,51 +87,21 @@ Item {
         }
         onLoadFailed: store.prefsLoaded = true
     }
-    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", home + "/.local/state/anserin"])
+    Component.onCompleted: {
+        Quickshell.execDetached(["mkdir", "-p", home + "/.local/state/anserin"]);
+        tabs.add(startCwd);
+    }
 
-    // ---------- the session (hooks → events.jsonl → bridge.py watch) ----------
-    property bool agentRunning: false
-    property bool needsAttention: false       // agy has no hook for its permission prompts: never set
-    property string attentionText: ""
-    property string sessionId: ""             // the conversation id once agy has made it
-    property string sessionTitle: ""
-    property var editedFiles: []
-    property var checklist: []
-    property string watchId: ""               // a resumed conversation: shown (its history) before agy's first event
-    readonly property bool sessionLive: watchProc.running
-
-    // the terminal started agy: follow its events (a resumed conversation by its id); launchArgs are used up
-    function sessionStarted() {
-        watchId = launchArgs.length > 1 && launchArgs[0] === "--conversation" ? launchArgs[1] : "";
-        launchArgs = [];
-        sessionId = ""; sessionTitle = ""; editedFiles = []; checklist = []; agentRunning = false;
-        watchProc.running = false;
-        Qt.callLater(() => { if (store.active) watchProc.running = true; });
-    }
-    function sessionStopped() {
-        watchProc.running = false;
-        agentRunning = false;
-    }
-    function applyWatch(line) {
-        let d;
-        try { d = JSON.parse(line); } catch (e) { return; }
-        sessionId = d.id || "";
-        sessionTitle = d.title || "";
-        agentRunning = d.running === true;
-        editedFiles = (d.edits || []).map(e => ({
-            id: e.path, name: baseName(e.path), path: shortPath(e.path), badge: e.created ? "A" : "M",
-            adds: e.adds, dels: e.dels, lines: e.lines || [],
-            summary: "+" + e.adds + " / -" + e.dels
-        }));
-        checklist = (d.steps || []).map((s, i) => ({ id: "step-" + i, text: s.text, status: s.status }));
-    }
-    Process {
-        id: watchProc
-        command: ["python3", "-I", store.agBridge, "watch", store.runDir].concat(store.watchId ? [store.watchId] : [])
-        stdout: SplitParser { onRead: data => store.applyWatch(data) }
-    }
-    onActiveChanged: if (!active) watchProc.running = false
-    onAgentRunningChanged: if (!agentRunning) { refreshLists(); usageProc.refresh(); }
+    // ---------- the current tab's session (AgentTabs + AgSession) ----------
+    readonly property alias tabs: agentTabs
+    readonly property var session: agentTabs.current
+    AgentTabs { id: agentTabs; owner: store; session: Component { AgSession {} } }
+    readonly property bool agentRunning: session !== null && session.agentRunning
+    readonly property bool needsAttention: session !== null && session.needsAttention
+    readonly property string attentionText: session ? session.attentionText : ""
+    readonly property string sessionId: session ? session.sessionId : ""
+    readonly property var editedFiles: session ? session.editedFiles : []
+    readonly property var checklist: session ? session.checklist : []
 
     // ---------- model / effort (agy models: "<id>\t<Name> (<Effort>)") ----------
     property var models: [
@@ -352,13 +323,8 @@ Item {
     // the panel's hook in agy's user hooks.json (kept up to date each time; other hooks are left as they are)
     Process { id: hooksProc; command: ["python3", "-I", store.agBridge, "install-hooks", store.scriptDir + "/hook.sh"] }
 
-    // ---------- the session process: launch.sh writes agy's PID; stop it by that PID, checked first ----------
-    function stopSession() {
-        watchProc.running = false;
-        Quickshell.execDetached(["bash", "-c",
-            'f="$1/agy.pid"; [ -f "$f" ] || exit 0; p=$(cat "$f"); case "$p" in ""|*[!0-9]*) exit 0;; esac; '
-            + 'tr "\\0" " " < "/proc/$p/cmdline" 2>/dev/null | grep -q "agy" && kill -TERM "$p"; rm -f "$f"', "_", runDir]);
-    }
+    function stopSession() { tabs.stopAll(); }
+    function refreshUsage() { usageProc.refresh(); }
 
     // ---------- helpers + the API the panes use (same as ClaudeStore) ----------
     function shortPath(p) {
