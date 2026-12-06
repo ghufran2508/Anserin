@@ -51,6 +51,12 @@ Item {
                 if (session.closing) Qt.callLater(terms.store.tabs.remove, key);
                 else if (terms.nav) terms.nav.sessionEnded(session);
             }
+
+            // Claude never remembers that the home folder is trusted and asks each time: say yes there
+            ClaudeTrust {
+                terminal: term
+                wanted: terms.agent === "claude" && term.workDir === terms.store.home
+            }
         }
     }
 

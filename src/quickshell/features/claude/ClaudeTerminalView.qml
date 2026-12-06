@@ -28,7 +28,13 @@ Item {
     function focusTerminal() { term.forceActiveFocus(); }
     function copySelection() { term.copyClipboard(); }
     function paste() { term.pasteClipboard(); }
-    function historyText() { return session.history; }
+    // whether the terminal's text has this (a regular expression)
+    property bool found: false
+    function shows(pattern) {
+        found = false;
+        session.search(pattern, 0, 0, true);      // answers with onMatchFound before it returns
+        return found;
+    }
     // a real key press (arrows, Escape, Tab…), which typed text cannot carry
     function pressKey(key, modifiers) {
         term.simulateKeyPress(key, modifiers || 0, true, 0, "");
@@ -62,6 +68,7 @@ Item {
             shellProgram: root.program
             shellProgramArgs: root.args
             onFinished: { root.started = false; root.finished(); }
+            onMatchFound: root.found = true
         }
 
         // Ctrl+Shift+C / Ctrl+Shift+V copy and paste, as in other Linux terminals

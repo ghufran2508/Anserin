@@ -28,7 +28,7 @@ Item {
     }
     function sendText(text) { if (available) loader.item.sendText(text); }
     function focusTerminal() { if (available) loader.item.focusTerminal(); }
-    function historyText() { return available ? loader.item.historyText() : ""; }
+    function shows(pattern) { return available && loader.item.shows(pattern); }
     function pressKey(key, modifiers) { if (available) loader.item.pressKey(key, modifiers); }
 
     onAutoStartChanged: if (autoStart && available) Qt.callLater(root.start)
