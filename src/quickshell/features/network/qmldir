@@ -5,3 +5,4 @@ NetworkCoreNode 1.0 NetworkCoreNode.qml
 NetworkOrbitCard 1.0 NetworkOrbitCard.qml
 NetworkModeBar 1.0 NetworkModeBar.qml
 NetworkPowerButton 1.0 NetworkPowerButton.qml
+singleton BluetoothSession 1.0 BluetoothSession.qml

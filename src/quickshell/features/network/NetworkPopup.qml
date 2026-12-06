@@ -177,7 +177,6 @@ Item {
             ipFetcher.running = false;
             freqFetcher.running = false;
             btConnectSimTimer.stop();
-            btScanHold.stop();
             busyTimeout.stop();
             failClearTimer.stop();
             btRebuildDebounce.stop();
@@ -187,7 +186,6 @@ Item {
             mainPollerTimer.stop();
             window.pendingWifiId = "";
             window.pendingWifiSsid = "";
-            window.pendingPairThenConnect = "";
             window.btOpsInFlight = ({});
             window.hoveredCardCount = 0;
             window.disconnectHoverCount = 0;
@@ -196,7 +194,7 @@ Item {
     }
 
     Component.onDestruction: {
-        if (window.btScanWanted) window.stopBtScan();
+        BluetoothSession.use(window, 0);
         window.stopWifiScan();
     }
 
@@ -210,6 +208,7 @@ Item {
         interval: 5000
         onTriggered: {
             if (window.activeConnectId !== attemptId) return;
+            if (BluetoothSession.connecting) { restart(); return; }
             let bt = window.busyTasks;
             if (bt[targetId]) {
                 delete bt[targetId];
@@ -263,25 +262,8 @@ Item {
                     function onBatteryChanged() { window.requestBtRebuild(); }
                     function onBatteryAvailableChanged() { window.requestBtRebuild(); }
                     function onStateChanged() { window.requestBtRebuild(); }
-                    function onPairedChanged() {
-                        window.requestBtRebuild();
-                        if (device && device.paired && window.pendingPairThenConnect === device.address) {
-                            window.pendingPairThenConnect = "";
-                            let mac = device.address;
-                            window.withBtOpLock(mac, function() {
-                                let devList = window.getBtDevicesList();
-                                let d = null;
-                                for (let i = 0; i < devList.length; i++) {
-                                    if (devList[i] && devList[i].address === mac) { d = devList[i]; break; }
-                                }
-                                if (!d) return;
-                                d.connect();
-                                btConnectSimTimer.targetId = window.connectingId;
-                                btConnectSimTimer.attemptId = window.activeConnectId;
-                                btConnectSimTimer.restart();
-                            });
-                        }
-                    }
+                    function onPairedChanged() { window.requestBtRebuild(); }
+                    function onPairingChanged() { window.requestBtRebuild(); }
                     function onTrustedChanged() { window.requestBtRebuild(); }
                     function onNameChanged() { window.requestBtRebuild(); }
                     function onDeviceNameChanged() { window.requestBtRebuild(); }
@@ -436,30 +418,8 @@ Item {
         }
     }
 
-    // Scan while the page is shown with the radio on, pausing while a device is being connected.
-    readonly property bool btScanWanted: window.visible && !!Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled && !btScanHold.running
-    onBtScanWantedChanged: if (btScanWanted) startBtScan(); else stopBtScan()
-    onConnectingIdChanged: if (connectingId === "") btScanHold.stop()
-
-    Timer { id: btScanHold; interval: 15000 }
-
-    // `discovering` is also true while only another program scans, and then our start is skipped: start again
-    // when that scan ends, or when a start failed.
-    Timer {
-        interval: 2000
-        repeat: true
-        running: window.btScanWanted && !Bluetooth.defaultAdapter?.discovering
-        onTriggered: window.startBtScan()
-    }
-
-    function startBtScan() {
-        if (window.btScanWanted) Bluetooth.defaultAdapter.discovering = true;
-    }
-
-    function stopBtScan() {
-        const a = Bluetooth.defaultAdapter;
-        if (a && a.enabled) a.discovering = false;
-    }
+    readonly property int btUse: !window.visible ? 0 : window.activeMode === "bt" ? 2 : 1
+    onBtUseChanged: BluetoothSession.use(window, btUse)
 
     function startWifiScan() {
         if (window.wifiDevice && window.visible && window.activeMode === "wifi" && window.wifiPower === "on") {
@@ -649,7 +609,6 @@ Item {
     property string failedId: ""
 
     property var btOpsInFlight: ({})
-    property string pendingPairThenConnect: ""
 
     function isBtOpBusy(mac) {
         return !!window.btOpsInFlight[mac];
@@ -676,7 +635,7 @@ Item {
         return true;
     }
 
-    Timer { id: busyTimeout; interval: 15000; onTriggered: { window.busyTasks = ({}); window.disconnectingDevices = ({}); window.connectingId = ""; } }
+    Timer { id: busyTimeout; interval: 15000; onTriggered: { if (BluetoothSession.connecting) { restart(); return; } window.busyTasks = ({}); window.disconnectingDevices = ({}); window.connectingId = ""; } }
     Timer { id: failClearTimer; interval: 4000; onTriggered: window.failedId = "" }
 
     Timer { id: ethPendingReset; interval: 8000; onTriggered: { window.ethPowerPending = false; window.expectedEthPower = ""; } }
@@ -727,7 +686,6 @@ Item {
         } else {
             let mac = macOrSsid;
             if (window.isBtOpBusy(mac)) return;
-            btScanHold.restart();
 
             window.withBtOpLock(mac, function() {
                 let devList = window.getBtDevicesList();
@@ -743,15 +701,11 @@ Item {
                     return;
                 }
                 d.trusted = true;
-                if (!d.paired && !d.bonded) {
-                    window.pendingPairThenConnect = mac;
-                    d.pair();
-                } else {
-                    d.connect();
-                    btConnectSimTimer.targetId = id || "";
-                    btConnectSimTimer.attemptId = window.activeConnectId;
-                    btConnectSimTimer.restart();
-                }
+                if (!d.paired && !d.bonded) BluetoothSession.pair(d);
+                else d.connect();
+                btConnectSimTimer.targetId = id || "";
+                btConnectSimTimer.attemptId = window.activeConnectId;
+                btConnectSimTimer.restart();
             });
         }
     }
@@ -1305,7 +1259,7 @@ Item {
 
             let name = hasName ? deviceName : (alias !== "" ? alias : mac);
 
-            let connected = d.connected;
+            let connected = d.connected && !d.pairing;
             let battery = d.batteryAvailable ? Math.round(d.battery * 100) : 0;
             let iconType = d.icon || "";
 
