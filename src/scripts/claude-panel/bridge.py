@@ -8,6 +8,8 @@ The panel calls it for lists it shows:
   bridge.py sessions         recent sessions of every folder (from ~/.claude/projects), JSON on stdout
   bridge.py commands <cwd>   user/project slash commands and skills, JSON on stdout
   bridge.py files <cwd> <names...>   the folder's instruction files that exist, with their lines
+  bridge.py dirs             folders under home (4 levels, no hidden ones or node_modules), for "Go to folder"
+  bridge.py isdir <path>     prints the absolute path if it is a folder (exit 1 if not)
 Files live in $ANSERIN_CLAUDE_RUN (default $XDG_RUNTIME_DIR/anserin/claude).
 """
 import json
@@ -275,6 +277,46 @@ def cmd_files(cwd, names):
     json.dump(out, sys.stdout)
 
 
+SKIP_DIRS = {"node_modules", "__pycache__", "venv", "site-packages", "target", "build", "dist"}
+
+
+def cmd_dirs(depth=4, limit=20000):
+    """Folders under home, relative to it, breadth first (so shallow ones come first), JSON on stdout."""
+    home = os.path.expanduser("~")
+    out, level = [], [""]
+    for _ in range(depth):
+        nxt = []
+        for rel in level:
+            try:
+                with os.scandir(os.path.join(home, rel)) as it:
+                    for e in it:
+                        if e.name.startswith(".") or e.name in SKIP_DIRS:
+                            continue
+                        try:
+                            if not e.is_dir(follow_symlinks=False):
+                                continue
+                        except OSError:
+                            continue
+                        r = os.path.join(rel, e.name) if rel else e.name
+                        out.append(r)
+                        nxt.append(r)
+                        if len(out) >= limit:
+                            json.dump(out, sys.stdout)
+                            return
+            except OSError:
+                pass
+        level = nxt
+    json.dump(out, sys.stdout)
+
+
+def cmd_isdir(path):
+    p = os.path.abspath(os.path.expanduser(path))
+    if not os.path.isdir(p):
+        return 1
+    print(p)
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
@@ -288,6 +330,10 @@ def main():
             cmd_commands(sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~"))
         elif cmd == "files":
             cmd_files(sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~"), sys.argv[3:])
+        elif cmd == "dirs":
+            cmd_dirs()
+        elif cmd == "isdir":
+            return cmd_isdir(sys.argv[2] if len(sys.argv) > 2 else "")
         else:
             print(__doc__, file=sys.stderr)
             return 2

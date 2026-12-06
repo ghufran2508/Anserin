@@ -1,11 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import "StudioTheme.js" as Th
 
-// Slide-down Model & Effort controls at the top of the Left Rail.
+// Slide-down Model & Effort controls inside the right rail's "Model" card (Antigravity-style rows: model name, then
+// "effort · <level>"; plain until hovered or open).
 // Clicking either header expands its inline list downward, smoothly pushing content below it.
 ColumnLayout {
     id: root
+    property string agent: "claude"         // "claude" | "antigravity": colours and names (StudioTheme.js)
 
     property var modelOptions: []
     property var effortOptions: []
@@ -25,50 +28,36 @@ ColumnLayout {
     Behavior on modelOpenP { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
     Behavior on effortOpenP { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
 
-    spacing: 6
+    spacing: 2
 
     // MODEL HEADER
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 38
-        radius: 10
-        color: root.modelExpanded
-            ? "#24E2774A"
-            : (modelHdrMa.containsMouse ? "#1D1815" : "#120F0D")
+        Layout.preferredHeight: 30
+        radius: 8
+        color: root.modelExpanded ? Th.c(root.agent, "#1CE2774A") : (modelHdrMa.containsMouse ? Th.c(root.agent, "#12FFFFFF") : "transparent")
         border.width: 1
-        border.color: root.modelExpanded
-            ? "#78E2774A"
-            : (modelHdrMa.containsMouse ? "#4AE2774A" : "#22FFFFFF")
+        border.color: root.modelExpanded ? Th.c(root.agent, "#55E2774A") : "transparent"
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 11
-            anchors.rightMargin: 10
+            anchors.leftMargin: 6
+            anchors.rightMargin: 8
             spacing: 7
-
-            Text {
-                text: "MODEL"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 10
-                font.weight: Font.Medium
-                font.letterSpacing: 0.5
-                color: "#9E9388"
-            }
 
             Text {
                 Layout.fillWidth: true
                 text: root.modelIndex >= 0 && root.modelIndex < root.modelOptions.length ? root.modelOptions[root.modelIndex].name : (root.modelLabel || "—")
                 font.family: "Google Sans"
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
-                color: "#FAF4EC"
+                font.pixelSize: 13
+                color: Th.c(root.agent, "#E8DFD5")
                 elide: Text.ElideRight
             }
 
             Text {
                 text: "▾"
                 font.pixelSize: 12
-                color: "#E2774A"
+                color: Th.c(root.agent, "#E2774A")
                 rotation: root.modelOpenP * 180
             }
         }
@@ -110,10 +99,10 @@ ColumnLayout {
                     Layout.preferredHeight: 34
                     radius: 8
                     color: selected
-                        ? "#2CE2774A"
-                        : (mOptMa.containsMouse ? "#18FFFFFF" : "#0DFFFFFF")
+                        ? Th.c(root.agent, "#2CE2774A")
+                        : (mOptMa.containsMouse ? Th.c(root.agent, "#18FFFFFF") : Th.c(root.agent, "#0DFFFFFF"))
                     border.width: 1
-                    border.color: selected ? "#70E2774A" : "transparent"
+                    border.color: selected ? Th.c(root.agent, "#70E2774A") : "transparent"
 
                     RowLayout {
                         anchors.fill: parent
@@ -125,7 +114,7 @@ ColumnLayout {
                             Layout.preferredWidth: 6
                             Layout.preferredHeight: 6
                             radius: 3
-                            color: mOpt.selected ? "#E2774A" : "#44FFFFFF"
+                            color: mOpt.selected ? Th.c(root.agent, "#E2774A") : Th.c(root.agent, "#44FFFFFF")
                         }
 
                         Text {
@@ -133,7 +122,7 @@ ColumnLayout {
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             font.weight: mOpt.selected ? Font.DemiBold : Font.Medium
-                            color: mOpt.selected ? "#FAF4EC" : "#D6CDC3"
+                            color: mOpt.selected ? Th.c(root.agent, "#FAF4EC") : Th.c(root.agent, "#D6CDC3")
                         }
 
                         Text {
@@ -141,7 +130,7 @@ ColumnLayout {
                             text: mOpt.modelData.note
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 10
-                            color: "#8E8379"
+                            color: Th.c(root.agent, "#8E8379")
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignRight
                         }
@@ -165,29 +154,23 @@ ColumnLayout {
     // EFFORT HEADER
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 38
-        radius: 10
-        color: root.effortExpanded
-            ? "#24E2774A"
-            : (effortHdrMa.containsMouse ? "#1D1815" : "#120F0D")
+        Layout.preferredHeight: 30
+        radius: 8
+        color: root.effortExpanded ? Th.c(root.agent, "#1CE2774A") : (effortHdrMa.containsMouse ? Th.c(root.agent, "#12FFFFFF") : "transparent")
         border.width: 1
-        border.color: root.effortExpanded
-            ? "#78E2774A"
-            : (effortHdrMa.containsMouse ? "#4AE2774A" : "#22FFFFFF")
+        border.color: root.effortExpanded ? Th.c(root.agent, "#55E2774A") : "transparent"
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 11
-            anchors.rightMargin: 10
+            anchors.leftMargin: 6
+            anchors.rightMargin: 8
             spacing: 7
 
             Text {
-                text: "EFFORT"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 10
-                font.weight: Font.Medium
-                font.letterSpacing: 0.5
-                color: "#9E9388"
+                text: "effort ·"
+                font.family: "Google Sans"
+                font.pixelSize: 12
+                color: Th.c(root.agent, "#8E8379")
             }
 
             Text {
@@ -195,8 +178,7 @@ ColumnLayout {
                 text: root.effortIndex >= 0 && root.effortIndex < root.effortOptions.length ? root.effortOptions[root.effortIndex].name : (root.effortLabel || "—")
                 font.family: "Google Sans"
                 font.pixelSize: 12
-                font.weight: Font.DemiBold
-                color: "#FFAA7A"
+                color: Th.c(root.agent, "#FFAA7A")
                 elide: Text.ElideRight
             }
 
@@ -210,7 +192,7 @@ ColumnLayout {
                         height: 4 + index * 2
                         radius: 1
                         anchors.bottom: parent.bottom
-                        color: index <= root.effortIndex ? "#E2774A" : "#352E2A"
+                        color: index <= root.effortIndex ? Th.c(root.agent, "#E2774A") : Th.c(root.agent, "#352E2A")
                     }
                 }
             }
@@ -218,7 +200,7 @@ ColumnLayout {
             Text {
                 text: "▾"
                 font.pixelSize: 12
-                color: "#E2774A"
+                color: Th.c(root.agent, "#E2774A")
                 rotation: root.effortOpenP * 180
             }
         }
@@ -260,10 +242,10 @@ ColumnLayout {
                     Layout.preferredHeight: 32
                     radius: 8
                     color: selected
-                        ? "#2CE2774A"
-                        : (eOptMa.containsMouse ? "#18FFFFFF" : "#0DFFFFFF")
+                        ? Th.c(root.agent, "#2CE2774A")
+                        : (eOptMa.containsMouse ? Th.c(root.agent, "#18FFFFFF") : Th.c(root.agent, "#0DFFFFFF"))
                     border.width: 1
-                    border.color: selected ? "#70E2774A" : "transparent"
+                    border.color: selected ? Th.c(root.agent, "#70E2774A") : "transparent"
 
                     RowLayout {
                         anchors.fill: parent
@@ -280,8 +262,8 @@ ColumnLayout {
                                     width: 4
                                     height: 5 + index * 2
                                     radius: 1
-                                    anchors.bottom: parent.bottom
-                                    color: index <= eOpt.index ? "#E2774A" : "#332C28"
+                                    anchors.bottom: parent ? parent.bottom : undefined
+                                    color: index <= eOpt.index ? Th.c(root.agent, "#E2774A") : Th.c(root.agent, "#332C28")
                                 }
                             }
                         }
@@ -291,7 +273,7 @@ ColumnLayout {
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             font.weight: eOpt.selected ? Font.DemiBold : Font.Medium
-                            color: eOpt.selected ? "#FAF4EC" : "#D6CDC3"
+                            color: eOpt.selected ? Th.c(root.agent, "#FAF4EC") : Th.c(root.agent, "#D6CDC3")
                         }
 
                         Text {
@@ -299,7 +281,7 @@ ColumnLayout {
                             text: eOpt.modelData.note
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 10
-                            color: "#8E8379"
+                            color: Th.c(root.agent, "#8E8379")
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignRight
                         }

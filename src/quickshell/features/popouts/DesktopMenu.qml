@@ -8,7 +8,8 @@ import "../../services/controllers"
 import "../../"
 import "."
 
-// The desktop's own menu (right-click on empty desktop): Edit widget, Claude Code, Restart desktop, Lock screen.
+// The desktop's own menu (right-click on empty desktop): Edit widget, the AI panel, Restart desktop, Lock screen.
+// The AI panel's item is named and drawn as the agent it opens with (the last one used: Claude Code or Antigravity).
 // A radial menu: a round hub in the accent colour at the pointer, glass bubbles springing out around it one
 // after another. Hovering a bubble shows its name in the hub; a picked bubble flies into the hub, then runs.
 PanelWindow {
@@ -83,7 +84,7 @@ PanelWindow {
 
     readonly property var items: [
         { act: "redactor", icon: "󰕰", label: desktopMenuWindow.redactorLabel },
-        { act: "claude",   icon: "",          label: "Claude Code" },
+        { act: "claude",   icon: "",          label: ClaudePanel.menuLabel },
         { act: "reload",   icon: "󰑐", label: "Restart desktop" },
         { act: "lock",     icon: "󰌾", label: "Lock screen" }
     ]
@@ -275,7 +276,7 @@ PanelWindow {
                     openSerial: desktopMenuWindow.openSerial
                     glass: menuContainer.glassOn
                     icon: modelData.icon
-                    iconPath: modelData.act === "claude" ? ClaudePanel.iconPath : ""
+                    iconPath: modelData.act === "claude" ? ClaudePanel.menuIconPath : ""
                     interactive: desktopMenuWindow.isVisible && desktopMenuWindow.pickedIndex < 0
                     onHoveredChanged: {
                         if (hovered) desktopMenuWindow.hoverIndex = index;
@@ -298,7 +299,7 @@ PanelWindow {
                 picked: pickedItem !== null
                 pending: desktopMenuWindow.pickedIndex >= 0 && !desktopMenuWindow.landed
                 pickedIcon: pickedItem ? pickedItem.icon : ""
-                pickedIconPath: pickedItem && pickedItem.act === "claude" ? ClaudePanel.iconPath : ""
+                pickedIconPath: pickedItem && pickedItem.act === "claude" ? ClaudePanel.menuIconPath : ""
                 onCloseRequested: DesktopMenuController.hide()
             }
         }

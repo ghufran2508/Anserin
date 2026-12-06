@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
+import "../antigravity"
+import "StudioTheme.js" as Th
 
 // Shared Claude Welcome + Login (Auth Gate) + Studio Type C experience:
 // - Open: orange-gold energy streak from bottom-left -> layered bottom-left -> top-right liquid wave ->
@@ -15,21 +17,55 @@ Item {
     property real startY: height - frameInset - 109
     property real startHoleR: 25
     property string shaderUrl: ""
+    property string agShaderUrl: ""          // Antigravity's card wipe (blue)
+    property string agRevealUrl: ""          // Antigravity's intro reveal
+    property string requestedAgent: ""       // open with this agent ("claude" | "antigravity"), else the last one used
     property bool showCloseButton: true
     property bool autoStart: true
     // for photographs of a window that is not on screen (it gets no frames, so nothing animates): open still
     property bool still: false
+    // ---- agents: Claude and Antigravity share the card. One shows; the other keeps working behind it. An agent's
+    // session starts the first time it is shown (claudeUsed / agUsed). The last one shown opens next time.
+    // (state and switching: PanelAgents.qml)
+    PanelAgents { id: agents; stage: stage }
+    property alias agent: agents.agent
+    property alias claudeUsed: agents.claudeUsed
+    property alias agUsed: agents.agUsed
+    property alias agentsOpen: agents.agentsOpen
+    property alias switching: agents.switching
+    property alias switchP: agents.switchP
+    function switchTo(id) { agents.switchTo(id); }
+    function startAgent() { agents.startAgent(); }
+    function saveAgent() { agents.saveAgent(); }
+    function skipAgIntro() { if (agPlayer.playing) agPlayer.skip(); }
+    // the flows a switch waits for
+    readonly property bool unfolding: unfoldFlow.running
+    readonly property bool busy: foldFlow.running || unfoldFlow.running || introFlow.running || exitFlow.running
+    readonly property bool isAg: agent === "antigravity"
+    readonly property var curStore: isAg ? agStore : claudeStore
+    readonly property var curView: isAg ? agStudio.item : studioView
+    readonly property var agentList: [
+        { id: "claude", name: "Claude", running: claudeStore.agentRunning, attention: claudeStore.needsAttention,
+          started: !!(studioView.terminal && studioView.terminal.started) },
+        { id: "antigravity", name: "Antigravity", running: agStore.agentRunning, attention: false,
+          started: !!(agStudio.item && agStudio.item.terminal && agStudio.item.terminal.started) }
+    ]
+
     // the live session: sign-in, running/idle and everything the Studio shows come from the store
     readonly property alias store: claudeStore
-    property bool loggedIn: claudeStore.loggedIn
-    property bool agentRunning: claudeStore.agentRunning
+    // agy signs in inside its own terminal: "Sign in" on its login card shows that terminal
+    property bool agLoginInTerminal: false
+    property bool loggedIn: curStore.loggedIn || (isAg && agLoginInTerminal)
+    property bool agentRunning: curStore.agentRunning
     property string greetingMode: "auto"
     // the terminal takes the keyboard only while the open Studio is on screen
-    readonly property bool wantsKeyboard: boxP > 0.99 && inStudio && !folded && exitP < 0.5
+    readonly property bool wantsKeyboard: boxP > 0.99 && inStudio && !folded && exitP < 0.5 && !switching && !agPlayer.visible
 
     ClaudeStore { id: claudeStore }
-    readonly property var terminal: studioView.terminal
-    onWantsKeyboardChanged: if (wantsKeyboard && studioView.terminal) Qt.callLater(() => studioView.terminal.focusTerminal())
+    AgStore { id: agStore; active: stage.agUsed }
+    readonly property var terminal: curView ? curView.terminal : null
+    onWantsKeyboardChanged: if (wantsKeyboard && terminal) Qt.callLater(() => { if (stage.terminal) stage.terminal.focusTerminal(); })
+
 
     signal finished()
     signal loginLinkOpened(string url)
@@ -45,8 +81,8 @@ Item {
     // the folded dome stays small so it never gets in the way (half of the first design)
     readonly property real domeBaseW: 38
     readonly property real domeBaseH: 33
-    property real domeW: domeHover.hovered ? domeBaseW + 4 : domeBaseW
-    property real domeH: domeHover.hovered ? domeBaseH + 3 : domeBaseH
+    property real domeW: corner.hovered ? domeBaseW + 4 : domeBaseW
+    property real domeH: corner.hovered ? domeBaseH + 3 : domeBaseH
     Behavior on domeW { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     Behavior on domeH { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
@@ -57,10 +93,10 @@ Item {
 
     // Exposed for PanelWindow pointer mask
     readonly property bool capturePointer: boxP > 0.01 || domeP > 0.01
-    readonly property real maskX: boxP > 0.01 ? shellBox.x : cornerDome.x
-    readonly property real maskY: boxP > 0.01 ? shellBox.y : cornerDome.y
-    readonly property real maskW: boxP > 0.01 ? shellBox.width : cornerDome.width
-    readonly property real maskH: boxP > 0.01 ? shellBox.height : cornerDome.height
+    readonly property real maskX: boxP > 0.01 ? shellBox.x : corner.domeItem.x
+    readonly property real maskY: boxP > 0.01 ? shellBox.y : corner.domeItem.y
+    readonly property real maskW: boxP > 0.01 ? shellBox.width : corner.domeItem.width
+    readonly property real maskH: boxP > 0.01 ? shellBox.height : corner.domeItem.height
 
     property real bulletP: 0
     property real burstP: 0
@@ -88,7 +124,7 @@ Item {
     // closing like any window (SUPER + X over the panel): the exit fade, then the session ends
     function close() {
         if (exitFlow.running) return;
-        foldFlow.stop(); unfoldFlow.stop(); introFlow.stop();
+        foldFlow.stop(); unfoldFlow.stop(); introFlow.stop(); agents.stop();
         if (folded) boxP = 0;
         exitFlow.start();
     }
@@ -102,7 +138,7 @@ Item {
             foldFlow.stop();
             unfoldFlow.stop();
             cornerGreetDone = false;
-            cornerClawd.resetPose();
+            corner.clawd.resetPose();
             folded = false;
             bulletFromDome = false;
             domeP = 0;
@@ -115,11 +151,12 @@ Item {
     }
 
     function startFold() {
-        if (!loggedIn || folded || foldFlow.running || unfoldFlow.running) return;
+        if (!loggedIn || folded || foldFlow.running || unfoldFlow.running || switching) return;
+        if (agPlayer.playing) agPlayer.skip();
         folded = true;
         bulletFromDome = true;
         cornerGreetDone = false;
-        cornerClawd.resetPose();
+        corner.clawd.resetPose();
         bulletP = 0;
         burstP = 0;
         foldBulletP = 0;
@@ -139,7 +176,7 @@ Item {
         unfoldFlow.stop();
         introFlow.stop();
         hero.reset();
-        cornerClawd.resetPose();
+        corner.clawd.resetPose();
         folded = false;
         bulletFromDome = false;
         cornerGreetDone = false;
@@ -162,7 +199,7 @@ Item {
         unfoldFlow.stop();
         introFlow.stop();
         hero.reset();
-        cornerClawd.resetPose();
+        corner.clawd.resetPose();
         folded = false;
         bulletFromDome = false;
         cornerGreetDone = false;
@@ -198,6 +235,7 @@ Item {
     }
 
     Component.onCompleted: {
+        startAgent();
         if (still) { bulletP = 1; burstP = 1; boxP = 1; ambient = 1; inStudio = true; }
         else if (autoStart) introFlow.start();
     }
@@ -217,9 +255,10 @@ Item {
             }
             SequentialAnimation {
                 PauseAnimation { duration: 420 }
-                ScriptAction { script: hero.play() }
+                ScriptAction { script: if (!stage.isAg) hero.play() }
             }
         }
+        ScriptAction { script: if (stage.isAg) { stage.inStudio = true; agPlayer.play(); } }
     }
 
     // Fold flow: reverse liquid wipe (top-right -> bottom-left) + orange streak to corner ->
@@ -242,7 +281,7 @@ Item {
         ParallelAnimation {
             NumberAnimation { target: stage; property: "foldBurstP"; from: 0; to: 1; duration: 340; easing.type: Easing.OutCubic }
             NumberAnimation { target: stage; property: "domeP"; from: 0; to: 1; duration: 280; easing.type: Easing.OutBack; easing.overshoot: 1.25 }
-            ScriptAction { script: cornerClawd.waveTwice() }
+            ScriptAction { script: corner.clawd.waveTwice() }
         }
     }
 
@@ -252,7 +291,7 @@ Item {
         ScriptAction {
             script: {
                 stage.cornerGreetDone = false;
-                cornerClawd.resetPose();
+                corner.clawd.resetPose();
                 stage.studioFoldOut = 0;
                 stage.bulletFromDome = true;
                 stage.bulletP = 0;
@@ -284,12 +323,13 @@ Item {
                 ScriptAction { script: stage.sfxRequested("claude/wave.wav", 0.36) }
             }
         }
+        ScriptAction { script: agents.unfolded() }
     }
 
     SequentialAnimation {
         id: exitFlow
         NumberAnimation { target: stage; property: "exitP"; from: 0; to: 1; duration: 300; easing.type: Easing.InOutSine }
-        ScriptAction { script: { claudeStore.stopSession(); stage.finished(); } }
+        ScriptAction { script: { claudeStore.stopSession(); agStore.stopSession(); stage.finished(); } }
     }
 
     // Launch / Unfold energy streak (from CornerRevolver on initial open, or from corner dome on unfold -> card center)
@@ -302,6 +342,14 @@ Item {
         toY: stage.cardCenterY
         progress: stage.bulletP
         burst: stage.burstP
+        coreColor: stage.isAg ? "#F2F7FF" : "#FFF5EA"
+        accentColor: stage.isAg ? "#5B8DEF" : "#E47849"
+        glowColor: stage.isAg ? "#7FA8FF" : "#FF965E"
+        filamentColor: stage.isAg ? "#6F9BF5" : "#F08A55"
+        tipColor: stage.isAg ? "#EEF4FF" : "#FFF4E8"
+        tipCoreColor: stage.isAg ? "#FAFCFF" : "#FFFAF2"
+        ringColor: stage.isAg ? "#8AB4FF" : "#FF9C66"
+        glowSource: stage.isAg ? "../antigravity/assets/glow-orb-blue.svg" : "assets/glow-orb.svg"
     }
 
     // Fold energy streak (card center -> bottom-left corner dome)
@@ -314,6 +362,14 @@ Item {
         toY: stage.domeCenterY
         progress: stage.foldBulletP
         burst: stage.foldBurstP
+        coreColor: stage.isAg ? "#F2F7FF" : "#FFF5EA"
+        accentColor: stage.isAg ? "#5B8DEF" : "#E47849"
+        glowColor: stage.isAg ? "#7FA8FF" : "#FF965E"
+        filamentColor: stage.isAg ? "#6F9BF5" : "#F08A55"
+        tipColor: stage.isAg ? "#EEF4FF" : "#FFF4E8"
+        tipCoreColor: stage.isAg ? "#FAFCFF" : "#FFFAF2"
+        ringColor: stage.isAg ? "#8AB4FF" : "#FF9C66"
+        glowSource: stage.isAg ? "../antigravity/assets/glow-orb-blue.svg" : "assets/glow-orb.svg"
     }
 
     // Main Card Container: 1380x770 Welcome -> 1380x770 Studio Type C
@@ -341,12 +397,13 @@ Item {
                     id: cardFill
                     anchors.fill: parent
                     radius: 22
-                    color: "#0A0807"
+                    color: Th.c(stage.agent, "#0A0807")
                     border.width: 1
-                    border.color: "#4CE2774A"
+                    border.color: Th.c(stage.agent, "#4CE2774A")
                 }
 
                 WelcomeBackdrop {
+                    visible: !stage.isAg
                     ambient: stage.ambient * (1 - stage.studioFoldOut * 0.5)
                     flare: hero.backdropFlare * (1 - stage.studioP)
                     horizonGlow: stage.studioP > 0 && stage.studioP < 1 ? Math.sin(stage.studioP * Math.PI) : 0
@@ -358,7 +415,7 @@ Item {
                 Item {
                     width: stage.cardW
                     height: stage.cardH
-                    visible: stage.boxP > 0.001 && stage.studioP < 0.72 && !stage.folded
+                    visible: stage.boxP > 0.001 && stage.studioP < 0.72 && !stage.folded && !stage.isAg
                     opacity: 1 - stage.studioFoldOut
 
                     WelcomeHero {
@@ -395,39 +452,95 @@ Item {
                     ClaudeStudioView {
                         id: studioView
                         anchors.fill: parent
-                        visible: stage.loggedIn
+                        visible: !stage.isAg && claudeStore.loggedIn
                         store: claudeStore
-                        // the session boots during the welcome, once sign-in is known
-                        terminalAutoStart: claudeStore.authChecked && stage.loggedIn
+                        // the session boots during the welcome, once sign-in is known (the first time Claude shows)
+                        terminalAutoStart: claudeStore.authChecked && claudeStore.loggedIn && stage.claudeUsed
+                        agents: stage.agentList
+                        agentsOpen: stage.agentsOpen
+                        onAgentsToggleRequested: stage.agentsOpen = !stage.agentsOpen
+                        onAgentSwitchRequested: function(id) { stage.switchTo(id) }
                         stageWidth: stage.cardW
                         stageHeight: stage.cardH
                         showCloseButton: stage.showCloseButton
-                        agentRunning: stage.agentRunning
-                        cursorActive: stage.loggedIn && stage.inStudio && !stage.folded && stage.exitP < 0.5
+                        agentRunning: claudeStore.agentRunning
+                        cursorActive: !stage.isAg && stage.loggedIn && stage.inStudio && !stage.folded && stage.exitP < 0.5
                         onFoldRequested: stage.startFold()
                         onCloseRequested: exitFlow.start()
                     }
 
+                    // Antigravity's Studio: made the first time it shows, then kept (agy keeps working behind Claude)
+                    Loader {
+                        id: agStudio
+                        anchors.fill: parent
+                        active: stage.agUsed
+                        visible: stage.isAg && stage.loggedIn
+                        // under the intro until it reveals the Studio
+                        opacity: agPlayer.visible && !agPlayer.revealing ? 0 : 1
+                        sourceComponent: Component {
+                            ClaudeStudioView {
+                                agent: "antigravity"
+                                store: agStore
+                                terminalAutoStart: agStore.authChecked && (agStore.loggedIn || stage.agLoginInTerminal)
+                                stageWidth: stage.cardW
+                                stageHeight: stage.cardH
+                                showCloseButton: stage.showCloseButton
+                                agentRunning: agStore.agentRunning
+                                cursorActive: stage.isAg && stage.loggedIn && stage.inStudio && !stage.folded && stage.exitP < 0.5
+                                agents: stage.agentList
+                                agentsOpen: stage.agentsOpen
+                                onAgentsToggleRequested: stage.agentsOpen = !stage.agentsOpen
+                                onAgentSwitchRequested: function(id) { stage.switchTo(id) }
+                                onFoldRequested: stage.startFold()
+                                onCloseRequested: exitFlow.start()
+                            }
+                        }
+                    }
+
                     ClaudeLoginView {
                         anchors.fill: parent
-                        visible: !stage.loggedIn
-                        active: !stage.loggedIn && stage.inStudio && !stage.folded && stage.exitP < 0.5
-                        loginUrl: claudeStore.loginUrl
-                        waiting: claudeStore.loginRunning
-                        onActiveChanged: if (active) claudeStore.startLogin()
+                        agent: stage.agent
+                        visible: !stage.loggedIn && (!stage.isAg || agStore.authChecked)
+                        active: visible && stage.inStudio && !stage.folded && stage.exitP < 0.5
+                        loginUrl: stage.curStore.loginUrl
+                        waiting: stage.curStore.loginRunning
+                        onActiveChanged: if (active) stage.curStore.startLogin()
+                        onTerminalSignInRequested: stage.agLoginInTerminal = true
                         showCloseButton: stage.showCloseButton
                         onCloseRequested: exitFlow.start()
                         onOpenLoginRequested: function(url) { claudeStore.openUrl(url); stage.loginLinkOpened(url) }
                         onSfxRequested: function(file, vol) { stage.sfxRequested(file, vol) }
                     }
                 }
+
+                // Antigravity's intro: draws over its Studio, then opens it from where its lines hit
+                AgIntroPlayer {
+                    id: agPlayer
+                    anchors.fill: parent
+                    cardRadius: 22
+                    revealShader: stage.agRevealUrl
+                    studio: agStudio.item
+                    userName: claudeStore.userName
+                    onSfxRequested: function(file, vol) { stage.sfxRequested(file, vol) }
+                }
+            }
+
+            // a still of the card as it was, under the new agent's wave while switching
+            ShaderEffectSource {
+                id: switchSnap
+                anchors.fill: parent
+                z: 49
+                sourceItem: stage.switching ? cardContent : null
+                live: false
+                visible: stage.switching
+                onSourceItemChanged: if (sourceItem) scheduleUpdate()
             }
 
             ShaderEffectSource {
                 id: cardTexture
                 sourceItem: cardContent
-                hideSource: stage.boxP > 0.001 && stage.boxP < 0.999
-                live: stage.boxP > 0.001 && stage.boxP < 0.999
+                hideSource: (stage.boxP > 0.001 && stage.boxP < 0.999) || stage.switching
+                live: (stage.boxP > 0.001 && stage.boxP < 0.999) || stage.switching
                 visible: false
             }
 
@@ -435,119 +548,22 @@ Item {
             ShaderEffect {
                 anchors.fill: parent
                 z: 50
-                visible: stage.boxP > 0.001 && stage.boxP < 0.999
+                visible: (stage.boxP > 0.001 && stage.boxP < 0.999) || stage.switching
                 property variant source: cardTexture
                 property vector2d itemSize: Qt.vector2d(width, height)
-                property real reveal: stage.boxP
+                property real reveal: stage.switching ? stage.switchP : stage.boxP
                 property real amp: 24
                 property real radius: 22
-                property color crest: "#E47849"
-                fragmentShader: stage.shaderUrl
+                property color crest: stage.isAg ? "#5B8DEF" : "#E47849"
+                fragmentShader: stage.isAg && stage.agShaderUrl !== "" ? stage.agShaderUrl : stage.shaderUrl
             }
         }
     }
 
-    // Concave fillet joins around the bottom-left folded dome
-    Shape {
-        id: frameJoins
+    // STAGE 3: the folded corner dome (CornerDome.qml): the open agent's mascot, its state, a click unfolds
+    CornerDome {
+        id: corner
         anchors.fill: parent
-        visible: stage.domeP > 0.35
-        opacity: Math.max(0, Math.min(1, (stage.domeP - 0.35) / 0.55)) * (1 - stage.exitP)
-        preferredRendererType: Shape.CurveRenderer
-
-        readonly property real joinR: 8
-        readonly property real bx: cornerDome.x
-        readonly property real by: cornerDome.y
-        readonly property real bw: cornerDome.width
-        readonly property real bh: cornerDome.height
-
-        ShapePath {
-            strokeColor: "transparent"
-            fillColor: "#141110"
-            startX: frameJoins.bx; startY: frameJoins.by - frameJoins.joinR
-            PathLine { x: frameJoins.bx; y: frameJoins.by + 1 }
-            PathLine { x: frameJoins.bx + frameJoins.joinR; y: frameJoins.by + 1 }
-            PathArc {
-                x: frameJoins.bx; y: frameJoins.by - frameJoins.joinR
-                radiusX: frameJoins.joinR; radiusY: frameJoins.joinR
-                direction: PathArc.Clockwise
-            }
-        }
-        ShapePath {
-            strokeColor: "transparent"
-            fillColor: "#141110"
-            startX: frameJoins.bx + frameJoins.bw + frameJoins.joinR; startY: frameJoins.by + frameJoins.bh
-            PathLine { x: frameJoins.bx + frameJoins.bw - 1; y: frameJoins.by + frameJoins.bh }
-            PathLine { x: frameJoins.bx + frameJoins.bw - 1; y: frameJoins.by + frameJoins.bh - frameJoins.joinR }
-            PathArc {
-                x: frameJoins.bx + frameJoins.bw + frameJoins.joinR; y: frameJoins.by + frameJoins.bh
-                radiusX: frameJoins.joinR; radiusY: frameJoins.joinR
-                direction: PathArc.Counterclockwise
-            }
-        }
-    }
-
-    // STAGE 3: FOLDED CORNER DOME (pops out when fold streak lands, shows Clawd waving -> Idle / Typing)
-    Item {
-        id: cornerDome
-        visible: stage.domeP > 0.01
-        opacity: Math.min(1, stage.domeP * 1.35) * (1 - stage.exitP)
-        x: stage.domeTargetX
-        y: stage.domeTargetY
-        width: stage.domeW
-        height: stage.domeH
-        transform: Scale {
-            origin.x: 0
-            origin.y: cornerDome.height
-            xScale: Math.max(0.05, stage.domeP)
-            yScale: Math.max(0.05, stage.domeP)
-        }
-
-        HoverHandler { id: domeHover }
-
-        Rectangle {
-            anchors.fill: parent
-            topRightRadius: Math.min(width, height) * 0.72
-            topLeftRadius: 0
-            bottomLeftRadius: 0
-            bottomRightRadius: 0
-            color: "#141110"
-            border.width: 1
-            border.color: domeHover.hovered ? "#BAE2774A" : (stage.agentRunning ? "#7AE2774A" : "#4CE2774A")
-        }
-
-        // Subtle orange status glow behind Clawd while actively running
-        Image {
-            visible: stage.agentRunning && stage.cornerGreetDone
-            anchors.centerIn: cornerClawd
-            source: "assets/glow-orb.svg"
-            sourceSize: Qt.size(32, 32)
-            smooth: true
-            width: 29
-            height: 29
-            opacity: 0.45
-        }
-
-        ClawdMascot {
-            id: cornerClawd
-            anchors.centerIn: parent
-            anchors.horizontalCenterOffset: (stage.folded && stage.cornerGreetDone && stage.agentRunning) ? 0 : -1
-            anchors.verticalCenterOffset: 1
-            unit: 1.25
-            initialDelay: 60
-            bodyColor: "#E2774A"
-            autoWave: false
-            typing: stage.folded && stage.cornerGreetDone && stage.agentRunning && stage.domeP > 0.85
-            scale: domeHover.hovered ? 1.07 : 1.0
-            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-            onWaveFinished: stage.cornerGreetDone = true
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            enabled: stage.folded && stage.domeP > 0.8
-            cursorShape: Qt.PointingHandCursor
-            onClicked: stage.startUnfold()
-        }
+        stage: stage
     }
 }

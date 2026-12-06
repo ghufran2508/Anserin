@@ -76,6 +76,12 @@ The PowerShell login screen uses the same teal peaks photo (`config/sddm/themes/
 The Codex and Claude icons come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT). They are
 trademarks of OpenAI and Anthropic, used here only to show which tools helped build Anserin.
 
+### Agents panel
+
+The Antigravity logo (`src/quickshell/features/antigravity/assets/antigravity-mark.png` and the menu outline) comes
+from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT). Antigravity is a trademark of Google, used here only
+to show which agent the panel runs. The Antigravity intro sounds are made by our own script.
+
 ### Duck space lock screen
 
 - Earth imagery used to render the space backdrop: NASA Visible Earth [Blue Marble: Land Surface, Ocean Color, Sea Ice and Clouds](https://commons.wikimedia.org/wiki/File:Land_ocean_ice_cloud_hires.jpg) (Reto Stöckli, NASA Goddard) and NASA Earth Observatory / NOAA NGDC [Earth at Night](https://commons.wikimedia.org/wiki/File:The_earth_at_night.jpg), public domain.

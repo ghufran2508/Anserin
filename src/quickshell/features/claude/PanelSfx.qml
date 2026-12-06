@@ -16,6 +16,8 @@ Item {
         return clean.replace(/\/src\/quickshell(\/features\/claude|\/claude)?\/?$/, "");
     }
     readonly property string shaderUrl: "file://" + repoRoot + "/src/assets/shaders/effects/claude_box_wipe.frag.qsb"
+    readonly property string agShaderUrl: "file://" + repoRoot + "/src/assets/shaders/effects/ag_box_wipe.frag.qsb"
+    readonly property string agRevealUrl: "file://" + repoRoot + "/src/assets/shaders/transitions/ag_hits_reveal.frag.qsb"
     readonly property string soundsRoot: repoRoot + "/src/assets/sounds/"
     readonly property string homeDir: Quickshell.env("HOME") || ""
 

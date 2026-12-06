@@ -58,6 +58,9 @@ PanelWindow {
         startY: win.startY
         startHoleR: win.startHoleR
         shaderUrl: sfx.shaderUrl
+        agShaderUrl: sfx.agShaderUrl
+        agRevealUrl: sfx.agRevealUrl
+        requestedAgent: win.controller ? win.controller.requestedAgent : ""
         showCloseButton: true
         onSfxRequested: function(file, vol) { sfx.play(file, vol) }
         onFinished: win.finished()

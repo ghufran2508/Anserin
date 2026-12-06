@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import "StudioTheme.js" as Th
 
 // Center Workspace shared across VS Code Studio concepts:
 // - VS Code Tab bar: [ >_ Terminal ] | [ OpenedFile.qml × ]
@@ -8,6 +9,7 @@ import QtQuick.Layouts
 //   OR line-numbered VS Code File/Diff Preview showing exact path & what Claude wrote.
 Rectangle {
     id: center
+    property string agent: "claude"         // "claude" | "antigravity": colours and names (StudioTheme.js)
 
     property bool agentRunning: false
     property bool cursorActive: true
@@ -38,8 +40,8 @@ Rectangle {
     }
 
     radius: 16
-    color: "#0C0A09"
-    border.color: "#44E2774A"
+    color: Th.c(center.agent, "#0C0A09")
+    border.color: Th.c(center.agent, "#44E2774A")
     border.width: 1
     clip: true
 
@@ -50,8 +52,8 @@ Rectangle {
         anchors.top: parent.top
         height: 96
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#1CE2774A" }
-            GradientStop { position: 1.0; color: "#00E2774A" }
+            GradientStop { position: 0.0; color: Th.c(center.agent, "#1CE2774A") }
+            GradientStop { position: 1.0; color: Th.c(center.agent, "#00E2774A") }
         }
     }
 
@@ -63,14 +65,14 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
-            color: "#110E0C"
+            color: Th.c(center.agent, "#110E0C")
 
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
                 height: 1
-                color: "#1AFFFFFF"
+                color: Th.c(center.agent, "#1AFFFFFF")
             }
 
             Rectangle {
@@ -78,7 +80,7 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: 1
-                color: "#22FFFFFF"
+                color: Th.c(center.agent, "#22FFFFFF")
             }
 
             RowLayout {
@@ -93,7 +95,7 @@ Rectangle {
                     readonly property bool selected: center.activeTabId === "terminal"
                     Layout.preferredWidth: termRow.implicitWidth + 24
                     Layout.fillHeight: true
-                    color: selected ? "#0C0A09" : (termTabMa.containsMouse ? "#15FFFFFF" : "transparent")
+                    color: selected ? Th.c(center.agent, "#0C0A09") : (termTabMa.containsMouse ? Th.c(center.agent, "#15FFFFFF") : "transparent")
 
                     Rectangle {
                         visible: termTab.selected
@@ -101,7 +103,7 @@ Rectangle {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: 2
-                        color: "#E2774A"
+                        color: Th.c(center.agent, "#E2774A")
                     }
 
                     Row {
@@ -113,7 +115,7 @@ Rectangle {
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
                             font.weight: Font.Bold
-                            color: termTab.selected ? "#E2774A" : "#8E8379"
+                            color: termTab.selected ? Th.c(center.agent, "#E2774A") : Th.c(center.agent, "#8E8379")
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
@@ -121,7 +123,7 @@ Rectangle {
                             font.family: "Google Sans"
                             font.pixelSize: 12
                             font.weight: termTab.selected ? Font.DemiBold : Font.Medium
-                            color: termTab.selected ? "#FAF4EC" : "#B5ABA0"
+                            color: termTab.selected ? Th.c(center.agent, "#FAF4EC") : Th.c(center.agent, "#B5ABA0")
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -144,7 +146,7 @@ Rectangle {
                         readonly property bool selected: center.activeTabId === fTab.modelData.id
                         Layout.preferredWidth: Math.min(200, fTabRow.implicitWidth + 20)
                         Layout.fillHeight: true
-                        color: selected ? "#0C0A09" : (fTabMa.containsMouse ? "#15FFFFFF" : "transparent")
+                        color: selected ? Th.c(center.agent, "#0C0A09") : (fTabMa.containsMouse ? Th.c(center.agent, "#15FFFFFF") : "transparent")
 
                         Rectangle {
                             visible: fTab.selected
@@ -152,7 +154,7 @@ Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             height: 2
-                            color: "#E2774A"
+                            color: Th.c(center.agent, "#E2774A")
                         }
 
                         MouseArea {
@@ -173,7 +175,7 @@ Rectangle {
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 10
                                 font.weight: Font.Bold
-                                color: fTab.modelData.badge === "A" ? "#7DD18A" : (fTab.modelData.badge === "M" ? "#F0A472" : "#8E8379")
+                                color: fTab.modelData.badge === "A" ? Th.c(center.agent, "#7DD18A") : (fTab.modelData.badge === "M" ? Th.c(center.agent, "#F0A472") : Th.c(center.agent, "#8E8379"))
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -182,7 +184,7 @@ Rectangle {
                                 font.family: "Google Sans"
                                 font.pixelSize: 12
                                 font.weight: fTab.selected ? Font.DemiBold : Font.Medium
-                                color: fTab.selected ? "#FAF4EC" : "#BEB4AA"
+                                color: fTab.selected ? Th.c(center.agent, "#FAF4EC") : Th.c(center.agent, "#BEB4AA")
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -190,13 +192,13 @@ Rectangle {
                                 width: 16
                                 height: 16
                                 radius: 8
-                                color: fCloseMa.containsMouse ? "#32FFFFFF" : "transparent"
+                                color: fCloseMa.containsMouse ? Th.c(center.agent, "#32FFFFFF") : "transparent"
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text {
                                     anchors.centerIn: parent
                                     text: "✕"
                                     font.pixelSize: 9
-                                    color: fCloseMa.containsMouse ? "#FAF4EC" : "#8E8379"
+                                    color: fCloseMa.containsMouse ? Th.c(center.agent, "#FAF4EC") : Th.c(center.agent, "#8E8379")
                                 }
                                 MouseArea {
                                     id: fCloseMa
@@ -219,9 +221,9 @@ Rectangle {
                     Layout.preferredHeight: 26
                     Layout.alignment: Qt.AlignVCenter
                     radius: 8
-                    color: foldMa.containsMouse ? "#28E2774A" : "#14FFFFFF"
+                    color: foldMa.containsMouse ? Th.c(center.agent, "#28E2774A") : Th.c(center.agent, "#14FFFFFF")
                     border.width: 1
-                    border.color: foldMa.containsMouse ? "#68E2774A" : "#22FFFFFF"
+                    border.color: foldMa.containsMouse ? Th.c(center.agent, "#68E2774A") : Th.c(center.agent, "#22FFFFFF")
                     Behavior on color { ColorAnimation { duration: 140 } }
                     Row {
                         id: foldRow
@@ -232,7 +234,7 @@ Rectangle {
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             font.weight: Font.Bold
-                            color: foldMa.containsMouse ? "#FFAA7A" : "#E2774A"
+                            color: foldMa.containsMouse ? Th.c(center.agent, "#FFAA7A") : Th.c(center.agent, "#E2774A")
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
@@ -240,7 +242,7 @@ Rectangle {
                             font.family: "Google Sans"
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: foldMa.containsMouse ? "#FAF4EC" : "#C9BEB3"
+                            color: foldMa.containsMouse ? Th.c(center.agent, "#FAF4EC") : Th.c(center.agent, "#C9BEB3")
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -266,6 +268,7 @@ Rectangle {
                 visible: center.activeFile === null
 
                 ClaudeTerminal {
+                    agent: center.agent
                     id: claudeTerm
                     anchors.fill: parent
                     anchors.leftMargin: 14
@@ -288,9 +291,9 @@ Rectangle {
                     anchors.margins: 12
                     height: 38
                     radius: 10
-                    color: "#161210"
+                    color: Th.c(center.agent, "#161210")
                     border.width: 1
-                    border.color: "#8CE2774A"
+                    border.color: Th.c(center.agent, "#8CE2774A")
 
                     RowLayout {
                         anchors.fill: parent
@@ -301,14 +304,14 @@ Rectangle {
                             text: "●"
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
-                            color: "#FFAA7A"
+                            color: Th.c(center.agent, "#FFAA7A")
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: center.attentionText !== "" ? center.attentionText : "Claude is waiting for you in the terminal"
+                            text: center.attentionText !== "" ? center.attentionText : Th.name(center.agent) + " is waiting for you in the terminal"
                             font.family: "Google Sans"
                             font.pixelSize: 12
-                            color: "#EFE6DC"
+                            color: Th.c(center.agent, "#EFE6DC")
                             elide: Text.ElideRight
                         }
                     }
@@ -332,9 +335,9 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 46
                     radius: 10
-                    color: "#13100E"
+                    color: Th.c(center.agent, "#13100E")
                     border.width: 1
-                    border.color: "#22FFFFFF"
+                    border.color: Th.c(center.agent, "#22FFFFFF")
 
                     RowLayout {
                         anchors.fill: parent
@@ -350,7 +353,7 @@ Rectangle {
                                 text: center.activeFile ? center.activeFile.path : ""
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
-                                color: "#F2A87C"
+                                color: Th.c(center.agent, "#F2A87C")
                                 elide: Text.ElideMiddle
                             }
                             Text {
@@ -358,7 +361,7 @@ Rectangle {
                                 text: center.activeFile ? center.activeFile.summary : ""
                                 font.family: "Google Sans"
                                 font.pixelSize: 11
-                                color: "#9C9084"
+                                color: Th.c(center.agent, "#9C9084")
                                 elide: Text.ElideRight
                             }
                         }
@@ -367,9 +370,9 @@ Rectangle {
                             Layout.preferredWidth: backTermLbl.implicitWidth + 18
                             Layout.preferredHeight: 26
                             radius: 8
-                            color: backTermMa.containsMouse ? "#28E2774A" : "#14FFFFFF"
+                            color: backTermMa.containsMouse ? Th.c(center.agent, "#28E2774A") : Th.c(center.agent, "#14FFFFFF")
                             border.width: 1
-                            border.color: backTermMa.containsMouse ? "#68E2774A" : "#22FFFFFF"
+                            border.color: backTermMa.containsMouse ? Th.c(center.agent, "#68E2774A") : Th.c(center.agent, "#22FFFFFF")
                             Text {
                                 id: backTermLbl
                                 anchors.centerIn: parent
@@ -377,7 +380,7 @@ Rectangle {
                                 font.family: "Google Sans"
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
-                                color: "#EFE6DC"
+                                color: Th.c(center.agent, "#EFE6DC")
                             }
                             MouseArea {
                                 id: backTermMa
@@ -395,9 +398,9 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 12
-                    color: "#090706"
+                    color: Th.c(center.agent, "#090706")
                     border.width: 1
-                    border.color: "#1BFFFFFF"
+                    border.color: Th.c(center.agent, "#1BFFFFFF")
                     clip: true
 
                     Flickable {
@@ -420,8 +423,8 @@ Rectangle {
                                     height: 24
                                     radius: 4
                                     color: {
-                                        if (modelData.kind === "add") return "#227DD18A";
-                                        if (modelData.kind === "del") return "#24E06C62";
+                                        if (modelData.kind === "add") return Th.c(center.agent, "#227DD18A");
+                                        if (modelData.kind === "del") return Th.c(center.agent, "#24E06C62");
                                         return "transparent";
                                     }
 
@@ -436,7 +439,7 @@ Rectangle {
                                             text: lineRow.modelData.num
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 11
-                                            color: "#6A6058"
+                                            color: Th.c(center.agent, "#6A6058")
                                             horizontalAlignment: Text.AlignRight
                                         }
 
@@ -446,9 +449,9 @@ Rectangle {
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 12
                                             color: {
-                                                if (lineRow.modelData.kind === "add") return "#A8F0B4";
-                                                if (lineRow.modelData.kind === "del") return "#F4A49B";
-                                                return "#D8CEC4";
+                                                if (lineRow.modelData.kind === "add") return Th.c(center.agent, "#A8F0B4");
+                                                if (lineRow.modelData.kind === "del") return Th.c(center.agent, "#F4A49B");
+                                                return Th.c(center.agent, "#D8CEC4");
                                             }
                                             elide: Text.ElideRight
                                         }

@@ -14,6 +14,13 @@ Item {
     property real burst: 0
     property color coreColor: "#FFF5EA"
     property color accentColor: "#E47849"
+    // the beam's warmer middle tones and the landing ring (the Antigravity panel passes its own blues)
+    property color glowColor: "#FF965E"
+    property color filamentColor: "#F08A55"
+    property color tipColor: "#FFF4E8"
+    property color tipCoreColor: "#FFFAF2"
+    property color ringColor: "#FF9C66"
+    property url glowSource: "assets/glow-orb.svg"
 
     readonly property real dx: toX - fromX
     readonly property real dy: toY - fromY
@@ -65,10 +72,10 @@ Item {
             radius: height * 0.5
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#00E47849" }
-                GradientStop { position: 0.45; color: "#55E47849" }
-                GradientStop { position: 0.88; color: "#CCFF965E" }
-                GradientStop { position: 1.0; color: "#EEFFF4E8" }
+                GradientStop { position: 0.0; color: Qt.alpha(bullet.accentColor, 0) }
+                GradientStop { position: 0.45; color: Qt.alpha(bullet.accentColor, 0x55 / 255) }
+                GradientStop { position: 0.88; color: Qt.alpha(bullet.glowColor, 0xCC / 255) }
+                GradientStop { position: 1.0; color: Qt.alpha(bullet.tipColor, 0xEE / 255) }
             }
         }
 
@@ -81,9 +88,9 @@ Item {
             radius: height * 0.5
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#00FF965E" }
-                GradientStop { position: 0.55; color: "#DDF08A55" }
-                GradientStop { position: 1.0; color: "#FFFFFAF2" }
+                GradientStop { position: 0.0; color: Qt.alpha(bullet.glowColor, 0) }
+                GradientStop { position: 0.55; color: Qt.alpha(bullet.filamentColor, 0xDD / 255) }
+                GradientStop { position: 1.0; color: bullet.tipCoreColor }
             }
         }
 
@@ -100,7 +107,7 @@ Item {
 
     // Moving head aura
     Image {
-        source: "assets/glow-orb.svg"
+        source: bullet.glowSource
         sourceSize: Qt.size(128, 128)
         smooth: true
         width: bullet.holeR * 4.4
@@ -113,7 +120,7 @@ Item {
 
     // Impact glow at landing point (feeds smoothly into water reveal)
     Image {
-        source: "assets/glow-orb.svg"
+        source: bullet.glowSource
         sourceSize: Qt.size(128, 128)
         smooth: true
         width: bullet.holeR * 3.2 + 240 * bullet.burst
@@ -133,6 +140,6 @@ Item {
         y: bullet.toY - height * 0.5
         color: "transparent"
         border.width: Math.max(0.8, 2.2 * (1 - bullet.burst))
-        border.color: Qt.alpha("#FF9C66", 0.72 * (1 - bullet.burst))
+        border.color: Qt.alpha(bullet.ringColor, 0.72 * (1 - bullet.burst))
     }
 }
