@@ -161,7 +161,6 @@ Item {
             forceActiveFocus();
             focusTimer.restart();
             resetAndPlayIntro();
-            window.startBtScan();
             window.startWifiScan();
             window.findDevices();
             window.rebuildEthData();
@@ -173,12 +172,12 @@ Item {
         } else {
             exitAnim.stop();
             window.exitOpacity = 1.0;
-            window.stopBtScan();
             window.stopWifiScan();
             btProfilePoller.running = false;
             ipFetcher.running = false;
             freqFetcher.running = false;
             btConnectSimTimer.stop();
+            btScanHold.stop();
             busyTimeout.stop();
             failClearTimer.stop();
             btRebuildDebounce.stop();
@@ -197,7 +196,7 @@ Item {
     }
 
     Component.onDestruction: {
-        window.stopBtScan();
+        if (window.btScanWanted) window.stopBtScan();
         window.stopWifiScan();
     }
 
@@ -437,12 +436,29 @@ Item {
         }
     }
 
+    // Scan while the page is shown with the radio on, pausing while a device is being connected.
+    readonly property bool btScanWanted: window.visible && !!Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled && !btScanHold.running
+    onBtScanWantedChanged: if (btScanWanted) startBtScan(); else stopBtScan()
+    onConnectingIdChanged: if (connectingId === "") btScanHold.stop()
+
+    Timer { id: btScanHold; interval: 15000 }
+
+    // `discovering` is also true while only another program scans, and then our start is skipped: start again
+    // when that scan ends, or when a start failed.
+    Timer {
+        interval: 2000
+        repeat: true
+        running: window.btScanWanted && !Bluetooth.defaultAdapter?.discovering
+        onTriggered: window.startBtScan()
+    }
+
     function startBtScan() {
-        if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.discovering = true;
+        if (window.btScanWanted) Bluetooth.defaultAdapter.discovering = true;
     }
 
     function stopBtScan() {
-        if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.discovering = false;
+        const a = Bluetooth.defaultAdapter;
+        if (a && a.enabled) a.discovering = false;
     }
 
     function startWifiScan() {
@@ -614,7 +630,6 @@ Item {
             forceActiveFocus();
             focusTimer.restart();
             resetAndPlayIntro();
-            window.startBtScan();
             window.startWifiScan();
         }
     }
@@ -710,9 +725,9 @@ Item {
                 }
             }
         } else {
-            window.stopBtScan();
             let mac = macOrSsid;
             if (window.isBtOpBusy(mac)) return;
+            btScanHold.restart();
 
             window.withBtOpLock(mac, function() {
                 let devList = window.getBtDevicesList();

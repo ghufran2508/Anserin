@@ -96,7 +96,17 @@ Item {
 
     // scanning runs only while the style is shown, in its own mode, with the radio on
     Binding { target: store.wifiDevice; property: "scannerEnabled"; value: store.activeMode === "wifi" && store.wifiPower; when: !!store.wifiDevice && store.live }
-    Binding { target: store.adapter; property: "discovering"; value: store.activeMode === "bt" && store.btPower; when: !!store.adapter && store.live }
+    // `discovering` is also true while only another program scans, and then our start is skipped: the timer starts
+    // again when that scan ends, or when a start failed.
+    readonly property bool btScanWanted: live && activeMode === "bt" && btPower
+    onBtScanWantedChanged: setBtScan(btScanWanted)
+    function setBtScan(on) { if (adapter && adapter.enabled) adapter.discovering = on; }
+    Timer {
+        interval: 2000
+        repeat: true
+        running: store.btScanWanted && !store.adapter?.discovering
+        onTriggered: store.setBtScan(true)
+    }
 
     // ---------- rebuilding the lists (debounced; every change of a network or device asks for it) ----------
     function requestRebuild() { rebuildTimer.restart(); }
@@ -539,7 +549,7 @@ Item {
     }
     function cancelPsk() { if (pskId !== "") pskDone(false); }
     // closing the style mid-check cancels it (and forgets the half-tried profile), so no unchecked password stays
-    Component.onDestruction: cancelPsk()
+    Component.onDestruction: { cancelPsk(); if (btScanWanted) setBtScan(false); }
 
     function pskDone(ok) {
         if (pskId === "") return;
