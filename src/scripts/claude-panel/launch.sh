@@ -33,5 +33,7 @@ unset CLAUDECODE CLAUDE_PID CLAUDE_EFFORT CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_
 # a new terminal session starts a new panel record (edited files, checklist, state)
 : > "$RUN/events.jsonl"
 rm -f "$RUN/status.json"
-echo $$ > "$RUN/claude.pid"
+echo $$ > "$RUN/claude.pid"                # terminal.py's, which passes a stop on to claude
+# through terminal.py, which leaves out the codes the panel's terminal would print as text (a stray "u")
+command -v python3 >/dev/null && exec python3 -I -S "$HERE/../antigravity-panel/terminal.py" claude --settings "$RUN/settings.json" "$@"
 exec claude --settings "$RUN/settings.json" "$@"

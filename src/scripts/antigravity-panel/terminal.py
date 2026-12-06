@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Runs a program (agy) in a terminal of its own inside the panel's, and passes everything through both ways:
+"""Runs a program (agy or claude) in a terminal of its own inside the panel's, and passes everything through both ways:
   terminal.py <program> [args...]
 Only the codes the panel's terminal (qmltermwidget) does not know are left out of the output: it prints the end of
-them as text ("5;1u"), which pushed agy's logo out of shape after /clear.
+them as text ("5;1u"), which pushed agy's logo out of shape after /clear and left a "u" above Claude's.
 """
 import fcntl
 import os

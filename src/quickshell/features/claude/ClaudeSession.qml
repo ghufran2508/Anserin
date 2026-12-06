@@ -129,7 +129,7 @@ Item {
     function stop() {
         Quickshell.execDetached(["bash", "-c",
             'f="$1/claude.pid"; [ -f "$f" ] || exit 0; p=$(cat "$f"); case "$p" in ""|*[!0-9]*) exit 0;; esac; '
-            + 'tr "\\0" " " < "/proc/$p/cmdline" 2>/dev/null | grep -q "^claude .*--settings $1/settings.json" && kill -TERM "$p"; '
+            + 'tr "\\0" " " < "/proc/$p/cmdline" 2>/dev/null | grep -qE "(^| )claude --settings $1/settings.json" && kill -TERM "$p"; '
             + 'rm -f "$f"', "_", runDir]);
     }
     Timer { interval: 5000; running: session.closing; onTriggered: session.store.tabs.remove(session.key) }
