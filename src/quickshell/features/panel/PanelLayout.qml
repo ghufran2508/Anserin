@@ -191,8 +191,8 @@ Singleton {
     readonly property bool workspaceOnly: Config.getSetting("panel.workspaceOnly", true) !== false
     property string capsuleScreen: ""      // the screen showing the capsule ("" = none)
     // the workspaces' place on the left edge, shared by the capsule and the panel: the dots (18 px pills) sit
-    // 2 px inside the screen frame; the 40 px face is centred on them
-    readonly property real workspaceX: ScreenEdges.thickness + 2 + 9 - 20
+    // inside the left edge (2 px inside the frame when bordered, or 7 px from the edge when borderless); the 40 px face is centred on them
+    readonly property real workspaceX: ScreenEdges.thickness + (ScreenEdges.modern ? 2 : 7) + 9 - 20
     property bool expandFromCapsule: false // the next panel opening takes over from the unfolded capsule
     signal expandRequested(string screenName)
     function showCapsule(screenName) { capsuleScreen = screenName || ""; }

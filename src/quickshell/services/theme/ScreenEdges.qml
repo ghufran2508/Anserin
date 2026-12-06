@@ -6,9 +6,9 @@ import Quickshell.Hyprland
 import "../../"
 
 QtObject {
-    // Anserin always uses the Modern frame at 10 px
-    readonly property bool modern: true
-    readonly property int thickness: 10
+    // Borderless desktop (0 px frame): maximizes usable screen area and avoids an always-on fullscreen GL layer
+    readonly property bool modern: false
+    readonly property int thickness: 0
     readonly property real rounding: ThemeBackend.clampedBorderRadius
     property var docks: ({})
 

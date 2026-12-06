@@ -229,9 +229,11 @@ Item {
         return out;
     }
     property int page: 0
+    property int prevPage: 0
     property real pagePos: 0
+    readonly property bool pageSliding: pageSlide.running
     // Built on demand per page: only the opening page loads on first open (no 9-page simultaneous freeze),
-    // and each extra page loads the first time the user visits it and stays cached afterwards.
+    // and while browsing, an LRU cap of 2 pages keeps back-and-forth instant without piling all 9 pages in RAM.
     property bool built: false
     // Built early while still hidden (Main.prewarmWidget on the edge hover): instantiate the starred page now
     // so the open only has to slide in an already-built panel. Main releases it again if it is never opened.
@@ -239,34 +241,70 @@ Item {
         if (visible || built) return;
         built = true;
         const starred = pageOf(PanelLayout.star);
-        if (starred !== -1) { pageSlide.stop(); page = starred; pagePos = starred; }
+        if (starred !== -1) { pageSlide.stop(); page = starred; prevPage = starred; pagePos = starred; }
         markVisited(order[page]);
     }
     property var visitedPages: ({})
+    property var visitedOrder: []
+    readonly property int maxCachedPages: 2
     function markVisited(id) {
-        if (!id || visitedPages[id]) return;
-        const next = Object.assign({}, visitedPages);
-        next[id] = true;
-        visitedPages = next;
+        if (!id) return;
+        const nextOrder = visitedOrder.filter(x => x !== id);
+        nextOrder.push(id);
+        visitedOrder = nextOrder;
+        if (!visitedPages[id]) {
+            const next = Object.assign({}, visitedPages);
+            next[id] = true;
+            visitedPages = next;
+        }
     }
+    function pruneVisited() {
+        if (pageSlide.running) return;
+        const curId = order[page] || "";
+        const keepOrder = visitedOrder.slice(-maxCachedPages);
+        if (curId && keepOrder.indexOf(curId) === -1) keepOrder.push(curId);
+        const trimmed = keepOrder.slice(-maxCachedPages);
+        const keep = {};
+        for (let i = 0; i < trimmed.length; i++) keep[trimmed[i]] = true;
+        let changed = trimmed.length !== visitedOrder.length;
+        if (!changed) {
+            for (const k in visitedPages) if (!keep[k]) { changed = true; break; }
+        }
+        if (changed) {
+            visitedOrder = trimmed;
+            visitedPages = keep;
+        }
+    }
+    Timer {
+        id: pagePruneTimer
+        interval: 800
+        repeat: false
+        onTriggered: root.pruneVisited()
+    }
+    Component.onDestruction: pagePruneTimer.stop()
     // quiet: wheel clicks and swipes change the page without the switch sound; clicks keep it.
     function setPage(next, quiet) {
         next = Math.max(0, Math.min(pageCount - 1, next));
         if (next === page) return;
+        prevPage = page;
         markVisited(order[next]);
         page = next;
         if (!quiet) Sounds.playSfx("reusables/iconbutton/click.wav");
         cornerShape.change();
         railPulse.snapAndGo(1.0, 0.0);
+        pagePruneTimer.stop();
         pageSlide.stop();
         pageSlide.to = next;
         pageSlide.restart();
     }
 
-    NumberAnimation { id: pageSlide; target: root; property: "pagePos"; duration: 600; easing.type: Easing.OutBack; easing.overshoot: 1.0 }
+    NumberAnimation {
+        id: pageSlide; target: root; property: "pagePos"; duration: 600; easing.type: Easing.OutBack; easing.overshoot: 1.0
+        onRunningChanged: if (!running && root.visible && root.visitedOrder.length > root.maxCachedPages) pagePruneTimer.restart()
+    }
 
     // a changed sidebar keeps the page in range
-    onOrderChanged: { pageSlide.stop(); page = Math.max(0, Math.min(page, pageCount - 1)); pagePos = page; }
+    onOrderChanged: { pageSlide.stop(); page = Math.max(0, Math.min(page, pageCount - 1)); prevPage = page; pagePos = page; }
 
     onVisibleChanged: {
         PanelLayout.panelShown = visible;
@@ -278,7 +316,7 @@ Item {
             // a page asked for when opening (anserin msg open blankpanel network), else the starred module, without a slide
             const asked = typeof masterWindow !== "undefined" ? pageOf(masterWindow.activeArg) : -1;
             const starred = asked !== -1 ? asked : pageOf(PanelLayout.star);
-            if (starred !== -1) { pageSlide.stop(); page = starred; pagePos = starred; }
+            if (starred !== -1) { pageSlide.stop(); page = starred; prevPage = starred; pagePos = starred; }
             markVisited(order[page]);
             built = true;
             hoverSeen = panelHover.hovered;
@@ -314,11 +352,15 @@ Item {
             fromCapsule = false;
             unfoldSafety.stop();
             // Release off-screen visited pages immediately on hide so heavy pages (Wallpaper, System, etc.)
-            // don't stay mounted; keep only the active page warm during Main's 30 s grace window.
+            // don't stay mounted; keep only the active page warm during Main's warm hold window.
+            pagePruneTimer.stop();
             pageSlide.stop();
+            prevPage = page;
             pagePos = page;
             const keep = {};
-            if (order[page]) keep[order[page]] = true;
+            const curId = order[page] || "";
+            if (curId) keep[curId] = true;
+            visitedOrder = curId ? [curId] : [];
             visitedPages = keep;
         }
     }
