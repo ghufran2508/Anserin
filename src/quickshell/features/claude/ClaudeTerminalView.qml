@@ -80,6 +80,12 @@ Item {
         }
     }
 
+    // the terminal takes the press itself, but not the keyboard
+    MouseArea {
+        anchors.fill: term
+        onPressed: mouse => { term.forceActiveFocus(); mouse.accepted = false; }
+    }
+
     QMLTermScrollbar {
         terminal: term
         anchors.right: parent.right
