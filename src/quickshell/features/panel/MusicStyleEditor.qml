@@ -2,7 +2,7 @@ import QtQuick
 import "../../"
 import "../../ui"
 
-// Edit panel's Smart bar for one Music style (Classic, Split, Smart or Minimal), above the big preview, with what
+// Edit module's Smart bar for one Music style (Classic, Split, Smart or Minimal), above the big preview, with what
 // Control's Theme → Music had for it: the cover (Classic, Split), the background (Split; Smart and Minimal: Orbs / Plain), the
 // visualizer (Classic, Split; Minimal: its 20 bars and its light Wave, saved as minimalBars / minimalWave), the
 // Dynamic EQ (shared with the Default interface, as it sets the sound itself), the page it opens on, the lyrics' look

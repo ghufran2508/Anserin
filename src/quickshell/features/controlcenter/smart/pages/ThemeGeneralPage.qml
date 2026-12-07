@@ -97,7 +97,7 @@ Column {
         title: "Theme style"; icon: "󰏘"
         TileGrid {
             SChoice { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰔎"; title: "Color mode"; options: ["Light", "Dark"]; currentIndex: page.app.themeDark ? 1 : 0; enabled: page.colorModeAvailable; opacity: enabled ? 1.0 : 0.45; onPicked: (i) => { if (page.colorModeAvailable) { ThemeReveal.markHere(); Matugen.setColorMode(i === 1 ? "dark" : "light"); } page.app.sfx.playSwitch(); } }
-            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰏘"; title: "Liquid Glass"; geoShape: "hexagon"; checked: page.app.liquidGlass; onToggled: (v) => { Config.setSetting("theme.material", v ? "liquid" : "default"); page.app.sfx.playToggle(v); } }
+            SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰏘"; title: "Liquid Glass"; geoShape: "hexagon"; checked: ThemeBackend.liquidGlass; onToggled: (v) => { Config.setSetting("theme.material", v ? "liquid" : "default"); page.app.sfx.playToggle(v); } }
         }
         SChoice {
             app: page.app

@@ -2,7 +2,7 @@ import QtQuick
 import "../../"
 import "../../ui"
 
-// Edit panel's Smart bar for the Smart System Monitor style (panel.smartSystem.tone: "mirror" | "theme").
+// Edit module's Smart bar for the Smart System Monitor style (panel.smartSystem.tone: "mirror" | "theme").
 SmartBar {
     id: card
     signal finished()

@@ -16,13 +16,13 @@ import "."
 // The flight (ascentT 0 -> 1, 1050 ms): the camera lifts off, the mountains sink away, the sky grows a little taller,
 // the cards under it slide out to the left while the hours and days slide in from the right. No sound.
 // Two soft glows drift slowly behind the whole card (colour of the hour by day, accent at night).
-// The Edit panel drives the same page through testHour, testCondition, testWind, inSpace and groundView.
+// The Edit module drives the same page through testHour, testCondition, testWind, inSpace and groundView.
 Item {
     id: wrap
 
     property bool running: true
     property real cornerRadius: 22
-    // the Edit panel's test values (preview only): the hour (< 0 = live), the weather ("" = real), the wind (< 0 = real)
+    // the Edit module's test values (preview only): the hour (< 0 = live), the weather ("" = real), the wind (< 0 = real)
     property real testHour: -1
     property string testCondition: ""
     property real testWind: -1
@@ -51,7 +51,7 @@ Item {
     function resetPick() { selectedDayIdx = 0; selectedHourIdx = nowSlot; followNow = true; }
     onInSpaceChanged: resetPick()
     onRunningChanged: if (!running) resetPick()
-    // while the pick sits on now, it follows now to the next slot (the clock, or the Edit panel's hour)
+    // while the pick sits on now, it follows now to the next slot (the clock, or the Edit module's hour)
     property bool followNow: true
     onSelectedHourIdxChanged: followNow = selectedDayIdx === 0 && selectedHourIdx === nowSlot
     onSelectedDayIdxChanged: followNow = selectedDayIdx === 0 && selectedHourIdx === nowSlot
@@ -114,7 +114,7 @@ Item {
     readonly property var activeHourItem: hourlyList.length > 0 ? hourlyList[Math.min(selectedHourIdx, hourlyList.length - 1)] : null
     readonly property real forecastHour: SmartWeatherData.parseHourFloat(activeHourItem ? activeHourItem.time : "", skyHour)
     readonly property bool atPresent: selectedDayIdx === 0 && selectedHourIdx === nowSlot
-    // the moment space shows: now (the Edit panel's hour when set), or the picked day at the picked hour
+    // the moment space shows: now (the Edit module's hour when set), or the picked day at the picked hour
     readonly property var forecastWhen: {
         const h = atPresent ? skyHour : forecastHour;
         return new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + selectedDayIdx,

@@ -9,7 +9,7 @@ Item {
     objectName: "widget-picker"
 
     property var leadingSections: []
-    // false: only leadingSections (Edit panel uses this toolbar for its own sections)
+    // false: only leadingSections (Edit module uses this toolbar for its own sections)
     property bool includeWidgets: true
     property var redactor: null
     property real maxWidth: 0
@@ -39,7 +39,7 @@ Item {
     Behavior on drawerHeight { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
     signal leadingItemActivated(string id)
-    // leading items marked `draggable` are picked up instead of clicked (Edit panel's Modules)
+    // leading items marked `draggable` are picked up instead of clicked (Edit module's Modules)
     signal leadingItemPressed(string id, Item area, real x, real y)
     signal leadingItemMoved(string id, Item area, real x, real y)
     signal leadingItemReleased(string id)

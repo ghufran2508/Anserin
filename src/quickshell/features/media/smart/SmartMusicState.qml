@@ -24,7 +24,7 @@ Item {
         Sounds.playSfx("reusables/iconbutton/click.wav");
     }
 
-    // ---------- Palette and background (Edit panel → Music: Smart → Tone, Background) ----------
+    // ---------- Palette and background (Edit module → Music: Smart → Tone, Background) ----------
     readonly property bool showBgOrbs: !(PanelLayout.music && PanelLayout.music.m5Background === "plain")
     readonly property bool isLight: ThemeBackend.isLightTheme
     readonly property bool isGlass: ThemeBackend.liquidGlass

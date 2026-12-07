@@ -1,14 +1,15 @@
 import QtQuick
 import Quickshell.Io
 import "../../../"
+import "../../night" as NightLooks
 import "."
 
-// The left edge panel's User page in the chosen style (panel.styles.user: "hero" or "slide").
+// The left edge panel's User page in the chosen style (panel.styles.user: "hero", "slide" or "horizon").
 Item {
     id: page
     property bool active: false
     property string screenName: ""
-    readonly property string style: Config.getSetting("panel.styles.user", "hero")
+    readonly property string style: PanelLayout.style("user")
 
     PowerActions { id: powerActions }
 
@@ -26,8 +27,9 @@ Item {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: page.style === "slide" ? slide : hero
+        sourceComponent: page.style === "slide" ? slide : page.style === "horizon" ? horizon : hero
     }
     Component { id: hero; UserHero { power: powerActions; uptimeText: page.uptimeText; screenName: page.screenName; visible: page.active } }
+    Component { id: horizon; NightLooks.HorizonModule { module: "user"; active: page.active } }
     Component { id: slide; UserSlide { power: powerActions; uptimeText: page.uptimeText; screenName: page.screenName; visible: page.active } }
 }

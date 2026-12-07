@@ -13,6 +13,7 @@ Item {
     property var faceFor: function(id) { return ""; }
     property var widgetFor: function(id) { return null; }
     property bool active: true
+    property bool night: false             // in a night look (features/night)
     signal picked(string id)
     readonly property int columns: Math.max(1, Math.min(3, styles.length))
     implicitHeight: grid.implicitHeight
@@ -33,12 +34,13 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 implicitHeight: inner.implicitHeight + 16
-                radius: ThemeBackend.borderRadius
+                radius: mc.night ? 18 : ThemeBackend.borderRadius
                 clip: true
-                color: cardMouse.pressed ? Qt.darker(ThemeBackend.surface0, 1.15)
+                color: mc.night ? Qt.rgba(1, 1, 1, isSelected ? 0.10 : cardHover.hovered ? 0.07 : 0.03)
+                     : cardMouse.pressed ? Qt.darker(ThemeBackend.surface0, 1.15)
                      : (isSelected ? (cardHover.hovered ? Qt.lighter(ThemeBackend.surface0, 1.30) : Qt.lighter(ThemeBackend.surface0, 1.24))
                                    : (cardHover.hovered ? Qt.lighter(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0))
-                border.width: 1
+                border.width: mc.night ? 0 : 1
                 border.color: isSelected ? Qt.alpha(ThemeBackend.surface2, 0.75) : (cardHover.hovered ? Qt.alpha(ThemeBackend.surface2, 0.5) : Qt.alpha(ThemeBackend.surface1, 0.4))
                 Behavior on color { ColorAnimation { duration: 180 } }
                 Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -67,8 +69,8 @@ Item {
                         id: box
                         Layout.fillWidth: true
                         implicitHeight: mc.previewHeight
-                        radius: ThemeBackend.borderRadius
-                        color: Qt.darker(ThemeBackend.mantle, 1.1)
+                        radius: mc.night ? 12 : ThemeBackend.borderRadius
+                        color: mc.night ? "transparent" : Qt.darker(ThemeBackend.mantle, 1.1)
                         clip: true
                         Item {
                             anchors.fill: parent
@@ -93,8 +95,9 @@ Item {
                         Layout.fillWidth: true
                         text: card.modelData.name
                         elide: Text.ElideRight
-                        font.family: ThemeBackend.fontFamily; font.pixelSize: 12; font.bold: true
-                        color: card.isSelected ? ThemeBackend.text : ThemeBackend.subtext0
+                        font.family: mc.night ? Night.font : ThemeBackend.fontFamily; font.pixelSize: mc.night ? 14 : 12; font.bold: !mc.night
+                        horizontalAlignment: mc.night ? Text.AlignHCenter : Text.AlignLeft
+                        color: mc.night ? (card.isSelected ? Night.text : Night.sub) : card.isSelected ? ThemeBackend.text : ThemeBackend.subtext0
                     }
                 }
             }

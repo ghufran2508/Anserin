@@ -2,6 +2,7 @@ import QtQuick
 
 SmartCard {
     property var app: null
+    night: app ? app.night : false
     cornerRadius: app ? app.cornerRadius : 18
     darkMode: app ? app.darkMode : true
     liquidGlass: app ? app.liquidGlass : false

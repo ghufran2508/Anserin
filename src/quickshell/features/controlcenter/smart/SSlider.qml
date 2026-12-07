@@ -2,6 +2,7 @@ import QtQuick
 
 SmartSliderTile {
     property var app: null
+    night: app ? app.night : false
     cornerRadius: app ? Math.max(10, app.cornerRadius - 2) : 16
     darkMode: app ? app.darkMode : true
     liquidGlass: app ? app.liquidGlass : false

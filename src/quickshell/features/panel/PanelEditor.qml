@@ -3,8 +3,10 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 import "../../"
 import "pages" as Pages
+import "../launcher" as Launcher
 import "smartweather" as SmartWeather
 import "../network" as Network
 import "../network/orbit" as Orbit
@@ -12,10 +14,11 @@ import "../widgets"
 import "../../ui"
 import "../../ui/expressive"
 import "../media" as Media
+import "../night" as NightLooks
 import "../../ui/warning"
 import "."
 
-// Edit panel: a full-screen editor for the left edge panel. A header at the top (the only Done), the Sidebar card at
+// Edit module: a full-screen editor for what the left edge panel holds (its look is Edit panel: features/night/LookEditor). A header at the top (the only Done), the Sidebar card at
 // the left (PanelEditorRail: every module in the sidebar's order, then the ones put away; move up/down, star the page
 // the panel opens on, show or put away) and, beside it, the picked module's styles: a large live preview of one in
 // front, the ones before and after it half showing above and below, smaller and faint; the wheel or a swipe brings
@@ -138,7 +141,7 @@ PanelWindow {
             z: 20
             shown: win.shown * (1 - win.sceneT)
             icon: "󰀻"
-            title: "Edit panel"
+            title: "Edit module"
             subtitle: PanelLayout.order.length + " modules" + (PanelLayout.star !== "" ? ", opens on " + PanelLayout.modules[PanelLayout.star].name : "")
             onDone: win.done()
         }
@@ -280,30 +283,36 @@ PanelWindow {
                         opacity: preview.chosen ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 220 } }
                     }
-                    Rectangle {
+                    ClippingRectangle {
                         id: frame
                         width: parent.width; height: win.s(previews.design.height) * preview.k
                         radius: ThemeBackend.clampedBorderRadius
                         color: ThemeBackend.base
-                        border.width: preview.chosen ? 2 : (pvMa.containsMouse ? 1 : 0)
-                        border.color: preview.chosen ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.3)
-                        clip: true
                         Loader {
                             width: win.s(previews.design.width); height: win.s(previews.design.height)
                             scale: preview.k
                             transformOrigin: Item.TopLeft
                             enabled: false
                             active: win.styleModule !== ""
-                            readonly property Component style: ({ graphs: graphsPreview, rings: ringsPreview, hero: heroPreview, slide: slidePreview,
-                                               classic: win.styleModule === "network" ? networkClassicPreview : weatherClassicPreview,
+                            readonly property Component style: ({ graphs: graphsPreview, rings: ringsPreview, hero: heroPreview, slide: slidePreview, horizon: horizonPreview,
+                                               classic: win.styleModule === "network" ? networkClassicPreview
+                                                      : win.styleModule === "timer" ? timerClassicPreview
+                                                      : win.styleModule === "launcher" ? launcherClassicPreview
+                                                      : win.styleModule === "wallpaper" ? wallpaperClassicPreview
+                                                      : weatherClassicPreview,
                                                dashboard: weatherDashboardPreview,
                                                smart: win.styleModule === "system" ? systemSmartPreview : weatherSmartPreview,
                                                minimal: win.styleModule === "weather" ? weatherMinimalPreview : win.styleModule === "music" ? musicMinimalPreview : systemMinimalPreview,
                                                radar: networkRadarPreview, gargantua: networkGargantuaPreview,
                                                original: musicOriginalPreview, m3: musicM3Preview, m5: musicM5Preview,
                                                bubble: bubblePreview })[preview.modelData.id]
-                            // every card is the style itself, moving; all of it goes when Edit panel closes
+                            // every card is the style itself, moving; all of it goes when Edit module closes
                             sourceComponent: style
+                        }
+                        Rectangle {
+                            anchors.fill: parent; radius: frame.radius; color: "transparent"
+                            border.width: preview.chosen ? 2 : (pvMa.containsMouse ? 1 : 0)
+                            border.color: preview.chosen ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.3)
                         }
                     }
                     // its name, under it while it is in front
@@ -324,11 +333,11 @@ PanelWindow {
                             win.pickStyle(win.styleModule, preview.modelData.id);
                         } }
                     // the pencil, right of the preview: the chosen Dashboard's opens the scene editor, each Music style's
-                    // its own card
+                    // its own card (except Horizon)
                     IconButton {
                         visible: preview.front && ((["dashboard", "smart", "gargantua"].indexOf(preview.modelData.id) >= 0 && preview.chosen)
                                                    || (win.styleModule === "weather" && preview.modelData.id === "minimal" && preview.chosen)
-                                                   || win.styleModule === "music")
+                                                   || (win.styleModule === "music" && preview.modelData.id !== "horizon"))
                         x: frame.width + win.s(8)
                         y: 0
                         size: win.s(28)
@@ -571,7 +580,11 @@ PanelWindow {
     Component { id: systemSmartPreview; Pages.SystemSmart { feed: previewFeed; preview: true } }
     Component { id: systemMinimalPreview; Pages.SystemMinimal { feed: previewFeed; preview: true } }
     Component { id: bubblePreview; Pages.BubbleMonitor { preview: true } }
+    Component { id: horizonPreview; NightLooks.HorizonModule { module: win.styleModule; active: true; preview: true; radius: 0 } }
     Component { id: heroPreview; Pages.UserHero { power: previewPower; screenName: PanelLayout.editScreen; uptimeText: win.uptimeText } }
+    Component { id: timerClassicPreview; Pages.TimerHostPage { style: "classic" } }
+    Component { id: launcherClassicPreview; Launcher.LauncherContent { active: false; autoFocus: false; night: false } }
+    Component { id: wallpaperClassicPreview; Pages.WallpaperPage { active: true; panel: win } }
     Component { id: weatherClassicPreview; WeatherPage { active: false } }
     Component { id: weatherDashboardPreview; WeatherPage { active: false; dashboard: true } }
     // the Network styles: Classic drawn still with made-up data, filling the card (it runs nothing, so the Gargantua

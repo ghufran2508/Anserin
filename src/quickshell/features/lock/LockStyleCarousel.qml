@@ -8,7 +8,7 @@ import "redactor"
 import "redactor/elements"
 import "duckspace"
 
-// Horizontal Lock screen Style carousel (Dashboard / Simple / Duck space) matching Edit panel's
+// Horizontal Lock screen Style carousel (Dashboard / Simple / Duck space) matching Edit module's
 // peek-and-focus cards and SDDM's PreviewStrip mouse-wheel / drag / click-to-focus interaction.
 // Clicking a side card slides it to the center; clicking the centered card picks/applies that style.
 Item {

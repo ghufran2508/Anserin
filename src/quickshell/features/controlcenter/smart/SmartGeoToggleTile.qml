@@ -1,4 +1,5 @@
 import QtQuick
+import "../../night" as NightLooks
 
 // Smart Home Toggle Tile:
 // - OFF: normal circular icon button on quiet dark/glass Smart Home card.
@@ -6,6 +7,7 @@ import QtQuick
 //        AND a luminous gradient floods diagonally from TOP-LEFT to BOTTOM-RIGHT (like BoardCell's flood!).
 Item {
     id: tile
+    property bool night: false           // in a night look: one plain line (features/night)
     property string icon: "󰌵"
     property string title: "Toggle"
     property string geoShape: "cookie9"    // unique geometric shape per button!
@@ -26,7 +28,7 @@ Item {
 
     signal toggled(bool value)
 
-    implicitHeight: 84
+    implicitHeight: night ? 50 : 84
     height: implicitHeight
     opacity: available ? 1.0 : 0.42
     enabled: available
@@ -37,10 +39,11 @@ Item {
     SpringVal { id: spinSp;  target: tile.checked ? 26.0 : 0.0; stiffness: 310; damping: 0.48; eps: 0.05 }
     SpringVal { id: pressSp; target: ma.pressed ? 0.955 : (hov.hovered ? 1.015 : 1.0); stiffness: 520; damping: 0.46; eps: 0.001 }
 
-    scale: pressSp.value
+    scale: night ? 1 : pressSp.value
 
     // Card surface + top-left -> bottom-right diagonal gradient flood
     Rectangle {
+        visible: !tile.night
         id: cardBg
         anchors.fill: parent
         radius: Math.max(10, Math.min(22, tile.cornerRadius))
@@ -118,6 +121,7 @@ Item {
 
     // Top row: geometric shape button (circle when OFF -> unique geoShape when ON) + ON/OFF indicator dot
     Item {
+        visible: !tile.night
         id: topRow
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
         anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 10
@@ -176,6 +180,7 @@ Item {
 
     // Bottom title (crisp Smart Home label)
     Text {
+        visible: !tile.night
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.leftMargin: 13; anchors.rightMargin: 12; anchors.bottomMargin: 11
         elide: Text.ElideRight
@@ -189,6 +194,7 @@ Item {
     HoverHandler { id: hov }
 
     MouseArea {
+        visible: !tile.night
         id: ma
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
@@ -198,5 +204,12 @@ Item {
             spinSp.kick(tile.checked ? -160 : 180);
             tile.toggled(!tile.checked);
         }
+    }
+
+    Loader {
+        id: nightRow
+        anchors.fill: parent
+        active: tile.night
+        sourceComponent: NightLooks.NightToggleRow { src: tile }
     }
 }

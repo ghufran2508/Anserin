@@ -14,7 +14,7 @@ Item {
     property bool dashboard: false
     // the Dashboard box's scene and swaying cards run while the page is shown, or always in a preview that asks
     property bool animate: active
-    // the Edit panel's test values for the scene ({ hour, dayOffset, condition, wind }), null for live weather
+    // the Edit module's test values for the scene ({ hour, dayOffset, condition, wind }), null for live weather
     property var sceneTest: null
     readonly property Item box: top.item
     function s(v) { return Scaler.s(v); }

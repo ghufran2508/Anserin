@@ -1,8 +1,10 @@
 import QtQuick
+import "../../night" as NightLooks
 
 // Smart Home Slider Tile wrapping SmartWaveSlider with crisp Smart Mirror tabular readout.
 Item {
     id: st
+    property bool night: false           // in a night look: one plain line (features/night)
     property string icon: "󰕾"
     property string title: "Level"
     property real value: 0.65            // 0..1
@@ -26,10 +28,11 @@ Item {
     signal released()
 
     width: parent ? parent.width : 460
-    implicitHeight: 78
+    implicitHeight: night ? 50 : 78
     height: implicitHeight
 
     Rectangle {
+        visible: !st.night
         anchors.fill: parent
         radius: Math.max(10, Math.min(20, st.cornerRadius))
         color: st.liquidGlass
@@ -44,6 +47,7 @@ Item {
 
     // Top metadata row
     Item {
+        visible: !st.night
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
         anchors.leftMargin: 13; anchors.rightMargin: 13; anchors.topMargin: 10
         height: 22
@@ -81,13 +85,14 @@ Item {
     }
 
     SmartWaveSlider {
+        visible: !st.night
         id: slider
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.leftMargin: 6; anchors.rightMargin: 6; anchors.bottomMargin: 6
         height: 36
         value: st.value
         step: st.step
-        active: st.active
+        active: st.active && !st.night
         accent: st.accent
         accent2: st.accent2
         trackColor: st.darkMode ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.12)
@@ -96,5 +101,12 @@ Item {
         onStepped: st.stepped()
         onLockedFull: st.lockedFull()
         onReleased: st.released()
+    }
+
+    Loader {
+        id: nightRow
+        anchors.fill: parent
+        active: st.night
+        sourceComponent: NightLooks.NightSliderRow { src: st }
     }
 }

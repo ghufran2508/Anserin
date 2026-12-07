@@ -5,13 +5,13 @@ import "../../../"
 import "../../../ui/expressive"
 import "."
 
-// System page, style Minimal ("minimal"), drawn at 625 x 537 and scaled into the panel (and Edit panel's preview).
+// System page, style Minimal ("minimal"), drawn at 625 x 537 and scaled into the panel (and Edit module's preview).
 // Top: uptime and the power profile (saver / balanced / performance). Then two columns. Left: the CPU card, a row of
 // pistons, one per core, rising and falling with each core's load over a field that warms with load and heat
 // (SystemMinimalCpu), and under it the busiest processes by CPU or RAM (SystemMinimalProcs). Right: memory, processor
 // and graphics (the handle on the processes card slides this card down to show the top eight: SystemMinimalVault),
 // and under it disk, network and battery (SystemMinimalFooter). Two soft glows drift behind the cards. Everything
-// that moves runs only while the page is shown, and not at all in Edit panel's preview.
+// that moves runs only while the page is shown, and not at all in Edit module's preview.
 Item {
     id: wrap
 

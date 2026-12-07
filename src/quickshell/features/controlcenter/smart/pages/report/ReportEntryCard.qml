@@ -25,8 +25,9 @@ Rectangle {
     width: parent ? parent.width : 400
     height: 44
     radius: 13
-    color: ma.containsMouse ? card.tileHovBg : card.tileBg
-    border.width: 1
+    readonly property bool night: app ? app.night : false
+    color: night ? "transparent" : ma.containsMouse ? card.tileHovBg : card.tileBg
+    border.width: night ? 0 : 1
     border.color: app
         ? Qt.rgba(app.cAccent.r, app.cAccent.g, app.cAccent.b, ma.containsMouse ? 0.45 : (emphasized ? 0.20 : 0.14))
         : Qt.rgba(1, 1, 1, 0.12)
@@ -37,25 +38,25 @@ Rectangle {
 
     Item {
         anchors.fill: parent
-        anchors.leftMargin: 11
-        anchors.rightMargin: 10
+        anchors.leftMargin: card.night ? 0 : 11
+        anchors.rightMargin: card.night ? 0 : 10
 
         Rectangle {
             id: tagPill
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             height: 20
-            width: tagTxt.implicitWidth + 13
+            width: tagTxt.implicitWidth + (card.night ? 0 : 13)
             radius: 10
-            color: card.tInfo.color
+            color: card.night ? "transparent" : card.tInfo.color
             Text {
                 id: tagTxt
                 anchors.centerIn: parent
                 text: card.tInfo.name
                 font.family: card.app ? card.app.uiFont : "Noto Sans"
-                font.pixelSize: 9
-                font.bold: true
-                color: "#0b0e14"
+                font.pixelSize: card.app ? card.app.fz(9) : 9
+                font.bold: !card.night
+                color: card.night ? card.app.cAccent : "#0b0e14"
             }
         }
 
@@ -68,7 +69,7 @@ Rectangle {
             elide: Text.ElideRight
             text: card.entryData ? (card.entryData.title || "") : ""
             font.family: card.app ? card.app.uiFont : "Noto Sans"
-            font.pixelSize: 12
+            font.pixelSize: card.app ? card.app.fz(12) : 12
             font.weight: card.emphasized ? Font.DemiBold : Font.Medium
             color: card.app ? card.app.cText : "#e8ecf2"
         }
@@ -82,18 +83,18 @@ Rectangle {
             Rectangle {
                 visible: card.hasScore
                 height: 19
-                width: scTxt.implicitWidth + 12
+                width: scTxt.implicitWidth + (card.night ? 0 : 12)
                 radius: 9.5
                 anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(card.scoreCol.r, card.scoreCol.g, card.scoreCol.b, card.app && !card.app.darkMode ? 0.20 : 0.16)
-                border.width: 1
+                color: card.night ? "transparent" : Qt.rgba(card.scoreCol.r, card.scoreCol.g, card.scoreCol.b, card.app && !card.app.darkMode ? 0.20 : 0.16)
+                border.width: card.night ? 0 : 1
                 border.color: Qt.rgba(card.scoreCol.r, card.scoreCol.g, card.scoreCol.b, 0.50)
                 Text {
                     id: scTxt
                     anchors.centerIn: parent
                     text: "★ " + RH.formatScoreShort(card.scoreVal)
                     font.family: card.app ? card.app.uiFont : "Noto Sans"
-                    font.pixelSize: 9
+                    font.pixelSize: card.app ? card.app.fz(9) : 9
                     font.bold: true
                     color: card.app && !card.app.darkMode ? Qt.darker(card.scoreCol, 1.45) : card.scoreCol
                 }

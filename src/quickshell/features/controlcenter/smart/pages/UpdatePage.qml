@@ -116,15 +116,15 @@ Column {
             Rectangle {
                 width: parent.width
                 height: page.updating ? 86 : (page.downloadDone ? 74 : 64)
-                radius: 14; color: page.app.cTile
-                border.width: 1
+                radius: 14; color: page.app.night ? "transparent" : page.app.cTile
+                border.width: page.app.night ? 0 : 1
                 border.color: page.downloadDone
                     ? Qt.rgba(0.29, 0.87, 0.50, 0.55)
                     : (page.hasUpdate ? Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.42) : Qt.rgba(1, 1, 1, 0.07))
 
                 Item {
                     anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-                    anchors.leftMargin: 13; anchors.rightMargin: 12; anchors.topMargin: 12; height: 48
+                    anchors.leftMargin: page.app.night ? 0 : 13; anchors.rightMargin: page.app.night ? 0 : 12; anchors.topMargin: page.app.night ? 4 : 12; height: 48
 
                     Row {
                         anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; spacing: 10
@@ -141,14 +141,14 @@ Column {
                                 text: page.downloadDone && !page.updating
                                     ? "Download complete"
                                     : (page.hasUpdate ? ("Update available: v" + page.latestVer) : ("Up to date (Anserin v" + page.installedVer + ")"))
-                                font.family: page.app.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold
+                                font.family: page.app.uiFont; font.pixelSize: page.app.fz(13); font.weight: Font.DemiBold
                                 color: (page.downloadDone && !page.updating) ? "#4ade80" : page.app.cText
                             }
                             Text {
                                 text: page.downloadDone && !page.updating
                                     ? ("Anserin v" + page.installedVer + " is ready")
                                     : ("Installed: v" + page.installedVer + (page.hasUpdate ? (", latest: v" + page.latestVer) : ", ready"))
-                                font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub
+                                font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); color: page.app.cSub
                             }
                         }
                     }
@@ -158,7 +158,7 @@ Column {
                         Rectangle {
                             visible: !page.hasUpdate && !page.updating
                             height: 30; width: 64; radius: 15; color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.16)
-                            Text { anchors.centerIn: parent; text: Updates.checking ? "…" : "Check"; font.family: page.app.uiFont; font.pixelSize: 10; font.bold: true; color: page.app.cAccent }
+                            Text { anchors.centerIn: parent; text: Updates.checking ? "…" : "Check"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); font.bold: true; color: page.app.cAccent }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Updates.check(); page.app.sfx.playClick(); } }
                         }
                         Rectangle {
@@ -166,7 +166,7 @@ Column {
                             height: 32; width: 84; radius: 16
                             opacity: page.updating ? 0.65 : 1.0
                             gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: page.app.cAccent } GradientStop { position: 1.0; color: page.app.cAccent2 } }
-                            Text { anchors.centerIn: parent; text: page.updating ? "Updating…" : "Update"; font.family: page.app.uiFont; font.pixelSize: 11; font.bold: true; color: page.app.cOnAccent }
+                            Text { anchors.centerIn: parent; text: page.updating ? "Updating…" : "Update"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.bold: true; color: page.app.cOnAccent }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !page.updating; onClicked: page.startUpdate() }
                         }
                     }
@@ -197,19 +197,19 @@ Column {
                     id: lrRow; required property var modelData
                     readonly property var tInfo: page.tagInfo(modelData.tag)
                     width: parent.width; height: lrCol.implicitHeight + 20; radius: 13
-                    color: lrMa.containsMouse ? page.app.cTileHov : page.app.cTile
-                    border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, lrMa.containsMouse ? 0.45 : 0.22)
+                    color: page.app.night ? "transparent" : lrMa.containsMouse ? page.app.cTileHov : page.app.cTile
+                    border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, lrMa.containsMouse ? 0.45 : 0.22)
                     Behavior on color { ColorAnimation { duration: 140 } }
                     Column {
-                        id: lrCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10; spacing: 5
+                        id: lrCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: page.app.night ? 0 : 10; anchors.topMargin: 10; spacing: page.app.night ? 2 : 5
                         Row {
                             spacing: 7
-                            Rectangle { height: 18; width: lrTag.implicitWidth + 12; radius: 9; color: lrRow.tInfo.color
-                                Text { id: lrTag; anchors.centerIn: parent; text: lrRow.tInfo.name; font.family: page.app.uiFont; font.pixelSize: 9; font.bold: true; color: "#0b0e14" } }
+                            Rectangle { height: 18; width: lrTag.implicitWidth + (page.app.night ? 0 : 12); radius: 9; color: page.app.night ? "transparent" : lrRow.tInfo.color
+                                Text { id: lrTag; anchors.centerIn: parent; text: lrRow.tInfo.name; font.family: page.app.uiFont; font.pixelSize: page.app.fz(9); font.bold: !page.app.night; color: page.app.night ? page.app.cAccent : "#0b0e14" } }
                             Text { visible: page.hasAnyImage(lrRow.modelData); text: "󰋩"; font.family: page.app.iconFont; font.pixelSize: 11; color: page.app.cSub; anchors.verticalCenter: parent.verticalCenter }
                         }
-                        Text { width: parent.width; wrapMode: Text.WordWrap; text: lrRow.modelData.title || ""; font.family: page.app.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: page.app.cText }
-                        Text { visible: !!(lrRow.modelData.resources && lrRow.modelData.resources.ram); text: lrRow.modelData.resources ? ("RAM " + (lrRow.modelData.resources.ram || "") + ", Disk " + (lrRow.modelData.resources.disk || "")) : ""; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub }
+                        Text { width: parent.width; wrapMode: Text.WordWrap; text: lrRow.modelData.title || ""; font.family: page.app.uiFont; font.pixelSize: page.app.night ? 17 : 12; font.weight: page.app.night ? Font.Medium : Font.DemiBold; color: page.app.night && lrMa.containsMouse ? page.app.cAccent : page.app.cText }
+                        Text { visible: !!(lrRow.modelData.resources && lrRow.modelData.resources.ram); text: lrRow.modelData.resources ? ("RAM " + (lrRow.modelData.resources.ram || "") + ", Disk " + (lrRow.modelData.resources.disk || "")) : ""; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); color: page.app.cSub }
                     }
                     MouseArea { id: lrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.openPostDetail(page.lastRel, lrRow.modelData) }
                 }
@@ -234,9 +234,9 @@ Column {
                             id: vChip; required property var modelData; required property int index
                             readonly property bool on: page.pickedVerIdx === index
                             height: 28; width: vTxt.implicitWidth + 20; radius: 14
-                            color: on ? page.app.cAccent : page.app.cTile
-                            border.width: on ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.20)
-                            Text { id: vTxt; anchors.centerIn: parent; text: "v" + vChip.modelData.version; font.family: page.app.uiFont; font.pixelSize: 10; font.bold: vChip.on; color: vChip.on ? page.app.cOnAccent : page.app.cText }
+                            color: page.app.night ? Qt.rgba(1, 1, 1, on ? 0.10 : 0) : on ? page.app.cAccent : page.app.cTile
+                            border.width: on || page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.20)
+                            Text { id: vTxt; anchors.centerIn: parent; text: "v" + vChip.modelData.version; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); font.bold: vChip.on && !page.app.night; color: page.app.night ? (vChip.on ? page.app.cText : page.app.cSub) : vChip.on ? page.app.cOnAccent : page.app.cText }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.pickedVerIdx = vChip.index; page.app.sfx.playSwitch(); } }
                         }
                     }
@@ -249,18 +249,18 @@ Column {
                     id: hRow; required property var modelData
                     readonly property var tInfo: page.tagInfo(modelData.tag)
                     width: parent.width; height: hCol.implicitHeight + 20; radius: 13
-                    color: hMa.containsMouse ? page.app.cTileHov : page.app.cTile
-                    border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, hMa.containsMouse ? 0.42 : 0.16)
+                    color: page.app.night ? "transparent" : hMa.containsMouse ? page.app.cTileHov : page.app.cTile
+                    border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, hMa.containsMouse ? 0.42 : 0.16)
                     Behavior on color { ColorAnimation { duration: 140 } }
                     Column {
-                        id: hCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10; spacing: 5
+                        id: hCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: page.app.night ? 0 : 10; anchors.topMargin: 10; spacing: page.app.night ? 2 : 5
                         Row {
                             spacing: 7
-                            Rectangle { height: 18; width: hTag.implicitWidth + 12; radius: 9; color: hRow.tInfo.color
-                                Text { id: hTag; anchors.centerIn: parent; text: hRow.tInfo.name; font.family: page.app.uiFont; font.pixelSize: 9; font.bold: true; color: "#0b0e14" } }
+                            Rectangle { height: 18; width: hTag.implicitWidth + (page.app.night ? 0 : 12); radius: 9; color: page.app.night ? "transparent" : hRow.tInfo.color
+                                Text { id: hTag; anchors.centerIn: parent; text: hRow.tInfo.name; font.family: page.app.uiFont; font.pixelSize: page.app.fz(9); font.bold: !page.app.night; color: page.app.night ? page.app.cAccent : "#0b0e14" } }
                             Text { visible: page.hasAnyImage(hRow.modelData); text: "󰋩"; font.family: page.app.iconFont; font.pixelSize: 11; color: page.app.cSub; anchors.verticalCenter: parent.verticalCenter }
                         }
-                        Text { width: parent.width; wrapMode: Text.WordWrap; text: hRow.modelData.title || ""; font.family: page.app.uiFont; font.pixelSize: 12; font.weight: Font.Medium; color: page.app.cText }
+                        Text { width: parent.width; wrapMode: Text.WordWrap; text: hRow.modelData.title || ""; font.family: page.app.uiFont; font.pixelSize: page.app.night ? 16 : 12; font.weight: Font.Medium; color: page.app.night && hMa.containsMouse ? page.app.cAccent : page.app.cText }
                     }
                     MouseArea { id: hMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.openPostDetail(page.pickedVer, hRow.modelData) }
                 }
@@ -293,30 +293,30 @@ Column {
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Row { id: backR; anchors.centerIn: parent; spacing: 6
                     Text { text: "󰁍"; font.family: page.app.iconFont; font.pixelSize: 13; color: page.app.cText; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "Back"; font.family: page.app.uiFont; font.pixelSize: 11; font.bold: true; color: page.app.cText; anchors.verticalCenter: parent.verticalCenter } }
+                    Text { text: "Back"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.bold: true; color: page.app.cText; anchors.verticalCenter: parent.verticalCenter } }
                 MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.closePostDetail() }
             }
             Rectangle {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 height: 24; width: detTagT.implicitWidth + 18; radius: 12; color: postDetailView.tInfo.color
-                Text { id: detTagT; anchors.centerIn: parent; text: postDetailView.tInfo.name; font.family: page.app.uiFont; font.pixelSize: 11; font.bold: true; color: "#0b0e14" }
+                Text { id: detTagT; anchors.centerIn: parent; text: postDetailView.tInfo.name; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.bold: true; color: "#0b0e14" }
             }
         }
 
         Rectangle {
             width: parent.width; height: artCol.implicitHeight + 28
-            radius: Math.max(14, page.app.cornerRadius); color: page.app.cCard
-            border.width: 1; border.color: page.app.darkMode ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07)
+            radius: Math.max(14, page.app.cornerRadius); color: page.app.night ? "transparent" : page.app.cCard
+            border.width: page.app.night ? 0 : 1; border.color: page.app.darkMode ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07)
 
             Column {
                 id: artCol
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-                anchors.margins: 14; spacing: 11
+                anchors.margins: page.app.night ? 0 : 14; anchors.topMargin: 14; spacing: 11
 
                 Column {
                     width: parent.width; spacing: 4
-                    Text { width: parent.width; wrapMode: Text.WordWrap; text: postDetailView.p ? (postDetailView.p.title || "") : ""; font.family: page.app.uiFont; font.pixelSize: 19; font.bold: true; color: page.app.cText }
-                    Text { text: postDetailView.v ? ("v" + postDetailView.v.version + ", " + page.formatDate(postDetailView.v.date)) : ""; font.family: page.app.uiFont; font.pixelSize: 11; font.weight: Font.Medium; color: page.app.cSub }
+                    Text { width: parent.width; wrapMode: Text.WordWrap; text: postDetailView.p ? (postDetailView.p.title || "") : ""; font.family: page.app.uiFont; font.pixelSize: page.app.fz(19); font.bold: true; color: page.app.cText }
+                    Text { text: postDetailView.v ? ("v" + postDetailView.v.version + ", " + page.formatDate(postDetailView.v.date)) : ""; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.weight: Font.Medium; color: page.app.cSub }
                 }
 
                 // Single crisp 16:9 image OR smooth full-width horizontal carousel (e.g. Before / After)
@@ -474,7 +474,7 @@ Column {
                                 Text {
                                     id: dotLbl; anchors.centerIn: parent
                                     text: dotPill.modelData.label !== "" ? dotPill.modelData.label : String(dotPill.index + 1)
-                                    font.family: page.app.uiFont; font.pixelSize: 10; font.bold: dotPill.on
+                                    font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); font.bold: dotPill.on
                                     color: dotPill.on ? page.app.cOnAccent : page.app.cText
                                 }
                                 MouseArea {
@@ -498,8 +498,8 @@ Column {
                                 required property var modelData; width: resCol.width; spacing: 9
                                 Rectangle { width: 22; height: 22; radius: 7; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.16)
                                     Text { anchors.centerIn: parent; text: modelData.icon; font.family: page.app.iconFont; font.pixelSize: 12; color: page.app.cAccent } }
-                                Text { width: 48; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; font.family: page.app.uiFont; font.pixelSize: 11; font.bold: true; color: page.app.cSub }
-                                Text { width: parent.width - 88; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; text: modelData.value; font.family: page.app.uiFont; font.pixelSize: 11; font.weight: Font.Medium; color: page.app.cText }
+                                Text { width: 48; anchors.verticalCenter: parent.verticalCenter; text: modelData.label; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.bold: true; color: page.app.cSub }
+                                Text { width: parent.width - 88; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; text: modelData.value; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.weight: Font.Medium; color: page.app.cText }
                             }
                         }
                     }
@@ -511,8 +511,8 @@ Column {
                         model: postDetailView.detailParas
                         Row {
                             required property var modelData; width: parent.width; spacing: 10
-                            Text { text: "✦"; topPadding: 3; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cAccent }
-                            Text { width: parent.width - 22; wrapMode: Text.WordWrap; lineHeight: 1.44; text: modelData; font.family: page.app.uiFont; font.pixelSize: 12; color: page.app.cText }
+                            Text { text: "✦"; topPadding: 3; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); color: page.app.cAccent }
+                            Text { width: parent.width - 22; wrapMode: Text.WordWrap; lineHeight: 1.44; text: modelData; font.family: page.app.uiFont; font.pixelSize: page.app.fz(12); color: page.app.cText }
                         }
                     }
                 }
@@ -527,8 +527,8 @@ Column {
                         border.width: 1; border.color: Qt.rgba(0.32, 0.81, 0.40, 0.28)
                         Column {
                             id: repC; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10; spacing: 4
-                            Text { text: parent.parent.modelData[0]; font.family: page.app.uiFont; font.pixelSize: 10; font.bold: true; color: "#51cf66" }
-                            Text { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.28; text: parent.parent.modelData[1]; font.family: page.app.uiFont; font.pixelSize: 11; color: page.app.cText }
+                            Text { text: parent.parent.modelData[0]; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); font.bold: true; color: "#51cf66" }
+                            Text { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.28; text: parent.parent.modelData[1]; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); color: page.app.cText }
                         }
                     }
                 }
@@ -539,7 +539,7 @@ Column {
                     gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: page.app.cAccent } GradientStop { position: 1.0; color: page.app.cAccent2 } }
                     Row { id: ctaRow; anchors.centerIn: parent; spacing: 7
                         Text { text: "󰚰"; font.family: page.app.iconFont; font.pixelSize: 13; color: page.app.cOnAccent; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: "Update to get this"; font.family: page.app.uiFont; font.pixelSize: 11; font.bold: true; color: page.app.cOnAccent; anchors.verticalCenter: parent.verticalCenter } }
+                        Text { text: "Update to get this"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.bold: true; color: page.app.cOnAccent; anchors.verticalCenter: parent.verticalCenter } }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.closePostDetail(); page.startUpdate(); } }
                 }
             }

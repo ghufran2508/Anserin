@@ -2,7 +2,7 @@ import QtQuick
 import "../expressive"
 import "../../"
 
-// The floating header pill the full-screen editors share (Edit panel, Redactor, Lock screen): a morphing icon
+// The floating header pill the full-screen editors share (Edit module, Redactor, Lock screen): a morphing icon
 // badge, a title with one short line under it, the editor's own buttons (default property) and Done.
 // `shown` (0..1) drops it in from above; it is the only Done the editor has.
 Rectangle {

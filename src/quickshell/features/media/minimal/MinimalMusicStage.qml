@@ -6,7 +6,7 @@ import "."
 
 // Minimal Music style ("minimal"): drawn at the Music page's design size (625 x 565) and scaled by MusicPopup
 // (`host`), like Smart. Top: MinimalMusicHero; bottom: a console card with Lyrics | Equalizer | Audio behind a
-// stretchy pill. Edit panel → Music: Minimal sets Background (Orbs / Plain), Visualizer, Wave and Opens on.
+// stretchy pill. Edit module → Music: Minimal sets Background (Orbs / Plain), Visualizer, Wave and Opens on.
 Item {
     id: stage
 

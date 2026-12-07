@@ -31,11 +31,11 @@ Item {
                     music: "pages/MusicHostPage.qml",
                     weather: "pages/WeatherHostPage.qml",
                     network: "pages/NetworkHostPage.qml",
-                    launcher: "../launcher/LauncherContent.qml",
+                    launcher: "pages/LauncherHostPage.qml",
                     timer: "pages/TimerHostPage.qml",
                     system: "pages/SystemPage.qml",
                     user: "pages/UserPage.qml",
-                    wallpaper: "pages/WallpaperPage.qml",
+                    wallpaper: "pages/WallpaperHostPage.qml",
                     calculator: "pages/CalculatorHostPage.qml"
                 })[modelData] || ""
                 width: parent.width
@@ -65,7 +65,7 @@ Item {
                     } else if ("active" in item) {
                         item.active = Qt.binding(() => pageLoader.isCurrent);
                     }
-                    if (modelData === "launcher") {
+                    if (modelData === "launcher" && "autoFocus" in item) {
                         item.autoFocus = false;
                         item.searchFocusedChanged.connect(() => { pagesHost.panelHost.launcherTyping = item.searchFocused; });
                         item.closeRequested.connect(() => {

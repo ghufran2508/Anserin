@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import "../../"
 
-// The Classic Network style drawn still with made-up data, for its card in Edit panel → Style (and the Before/After
+// The Classic Network style drawn still with made-up data, for its card in Edit module → Style (and the Before/After
 // pictures of the Gargantua warning). It follows NetworkPopup's look: the connected network in the core, its five
 // details orbiting it on lines, the Wi-Fi/Bluetooth tabs and the power button. It fills the page's design size
 // (565 × 525), reads only the theme, and runs nothing: no scans, no timers, no opening to wait for.

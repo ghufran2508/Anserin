@@ -6,6 +6,7 @@ import Quickshell.Io
 import "../../"
 import "../../ui"
 import "../launcher"
+import "../night" as NightLooks
 import "LauncherFilterLogic.js" as FilterLogic
 import "../../core/WindowRegistry.js" as WindowRegistry
 import "EmojiData.js" as EmojiData
@@ -22,7 +23,9 @@ Item {
     // false: the search field takes focus only when clicked or typed into from the list, not on opening or a tab change
     property bool autoFocus: true
     // the search field has focus (the left edge panel stays open meanwhile)
-    readonly property bool searchFocused: searchInput.hasFocus
+    readonly property bool searchFocused: searchInput.hasFocus || Boolean(nightView.item && nightView.item.typing)
+    // in a night look (features/night): drawn there, searched and opened here
+    property bool night: false
     signal closeRequested()
 
     function s(val) {
@@ -151,13 +154,14 @@ Item {
             root.tabFilesTitle = (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_files", "Files") : "Files";
             root.tabEmojisTitle = (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_emojis", "Emojis") : "Emojis";
             if (root.active) {
+                const q = root.night ? root.pendingQuery : searchInput.text;
                 root.loadApps();
                 if (root.currentTabIndex === 0) {
-                    root.executeFilter(searchInput.text);
+                    root.executeFilter(q);
                 } else if (root.currentTabIndex === 1) {
-                    root.executeFileSearch(searchInput.text);
+                    root.executeFileSearch(q);
                 } else {
-                    root.executeEmojiFilter(searchInput.text);
+                    root.executeEmojiFilter(q);
                 }
             } else {
                 root.appsLoaded = false;
@@ -171,7 +175,7 @@ Item {
             if (root.active) {
                 root.loadApps();
                 if (root.currentTabIndex === 0) {
-                    root.executeFilter(searchInput.text);
+                    root.executeFilter(root.night ? root.pendingQuery : searchInput.text);
                 }
             } else {
                 root.appsLoaded = false;
@@ -185,7 +189,7 @@ Item {
             if (root.active) {
                 root.loadApps();
                 if (root.currentTabIndex === 0) {
-                    root.executeFilter(searchInput.text);
+                    root.executeFilter(root.night ? root.pendingQuery : searchInput.text);
                 }
             } else {
                 root.appsLoaded = false;
@@ -267,6 +271,7 @@ Item {
 
     property var allApps: []
     property var usageRanks: ({ "focus": {}, "launch": {}, "context": {} })
+    property string _lastRankJson: ""
     property bool isKeyboardNav: false
     property string pendingQuery: ""
 
@@ -286,12 +291,15 @@ Item {
             onStreamFinished: {
                 try {
                     if (this.text && this.text.trim().length > 0) {
-                        root.usageRanks = JSON.parse(this.text);
-                        if (!root.active || appModel.count === 0) {
+                        const raw = this.text.trim();
+                        if (raw === root._lastRankJson && root.appsLoaded) return;
+                        root._lastRankJson = raw;
+                        root.usageRanks = JSON.parse(raw);
+                        if (!root.active || appModel.count === 0 || (root.night && root.currentTabIndex === 0 && root.pendingQuery === "")) {
                             root.loadApps();
                             root.appsLoaded = true;
                             if (root.currentTabIndex === 0) {
-                                root.executeFilter(searchInput.text);
+                                root.executeFilter(root.night ? root.pendingQuery : searchInput.text);
                             }
                         }
                     }
@@ -943,17 +951,27 @@ Item {
         if (entry) {
             entry.execute();
         }
-        if (Caching.qsDir) {
+        if (typeof LauncherController !== "undefined" && typeof LauncherController.recordLaunch === "function") {
+            LauncherController.recordLaunch(appName);
+        } else if (Caching.qsDir) {
             Quickshell.execDetached(["python3", Caching.qsDir + "/features/launcher/app_rank.py", "--log-launch", "--name", appName]);
         }
         closeLauncher();
+    }
+
+    Loader {
+        id: nightView
+        anchors.fill: parent
+        anchors.leftMargin: 12; anchors.rightMargin: 12
+        active: root.night
+        sourceComponent: NightLooks.NightLauncher { host: root; apps: appModel; emoji: emojiModel }
     }
 
     Item {
         id: contentContainer
         anchors.fill: parent
         anchors.margins: root.s(14)
-        visible: width > 0 && height > 0
+        visible: !root.night && width > 0 && height > 0
         clip: true
 
         readonly property bool isSearchAtBottom: root.searchAtBottom

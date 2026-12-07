@@ -1,8 +1,9 @@
 import QtQuick
 import "../../../"
 import ".."
+import "../../night" as NightLooks
 
-// Lazy-loaded host for BlankPanel's Network page (Classic / Radar / Gargantua).
+// Lazy-loaded host for BlankPanel's Network page (Classic / Radar / Gargantua / Horizon).
 Item {
     id: host
     property var panel: null
@@ -31,7 +32,7 @@ Item {
     onActiveChanged: if (!active) networkRelease.restart()
 
     Loader {
-        active: host.style !== "classic" && (host.active || networkRelease.running || PanelLayout.networkPowerBusy)
+        active: host.style !== "classic" && host.style !== "horizon" && (host.active || networkRelease.running || PanelLayout.networkPowerBusy)
         width: 565
         height: 525
         scale: host.width / 565
@@ -43,5 +44,12 @@ Item {
             item.style = Qt.binding(() => host.style);
             item.shown = Qt.binding(() => host.active);
         }
+    }
+
+    // Horizon: the night look's Network page
+    Loader {
+        anchors.fill: parent
+        active: host.style === "horizon"
+        sourceComponent: NightLooks.HorizonModule { module: "network"; hub: host.panel; active: host.active }
     }
 }

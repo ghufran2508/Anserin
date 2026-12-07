@@ -5,16 +5,16 @@ Flickable {
     id: fl
     clip: true
     boundsBehavior: Flickable.DragAndOvershootBounds
-    flickDeceleration: 3000
-    maximumFlickVelocity: 3200
+    flickDeceleration: 3400
+    maximumFlickVelocity: 4000
 
-    property real wheelStep: 120
+    property real wheelStep: 150
     property real _targetY: 0
 
     SpringVal {
         id: scrollSp
-        stiffness: 420
-        damping: 0.96
+        stiffness: 480
+        damping: 0.94
         eps: 0.25
         onValueChanged: {
             if (!fl.dragging && !fl.flicking) fl.contentY = value;

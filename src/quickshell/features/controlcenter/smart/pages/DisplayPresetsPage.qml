@@ -50,7 +50,7 @@ Column {
         }
         SAction { app: page.app; width: parent.width; icon: "󰋺"; title: "Import preset (.json)"; actionText: "Import"; onTriggered: { page.app.sfx.playClick(); importPicker.openWithOptionalPath(""); } }
         Text { visible: page.presetStatus !== ""; width: parent.width; leftPadding: 4; wrapMode: Text.WordWrap
-               text: page.presetStatus; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub }
+               text: page.presetStatus; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); color: page.app.cSub }
     }
 
     SCard {
@@ -78,7 +78,7 @@ Column {
             visible: ConfigProfiles.ready && ConfigProfiles.styleProfiles.length === 0
             width: parent.width; leftPadding: 4; wrapMode: Text.WordWrap
             text: "No presets yet. Save the current layout to get started."
-            font.family: page.app.uiFont; font.pixelSize: 11; color: page.app.cSub
+            font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); color: page.app.cSub
         }
     }
 }

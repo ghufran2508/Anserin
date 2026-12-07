@@ -9,14 +9,14 @@ import "scene"
 // animated weather scene (scene/WeatherScene.qml: sky, sun or moon, clouds, meadow, the day's weather) behind the
 // temperature, place and sky and the shown day's small hourly cards, with the day picker in the corner and the
 // Classic orbit's day change. It offers the orbit box's day and colour properties, so WeatherPage drives either
-// box the same way. The scene's look comes from panel.weatherScene.* (Edit panel); `test` overrides its time,
-// date, weather and wind for the Edit panel's test mode.
+// box the same way. The scene's look comes from panel.weatherScene.* (Edit module); `test` overrides its time,
+// date, weather and wind for the Edit module's test mode.
 Rectangle {
     id: box
 
     property real cornerRadius: 20
     property bool active: false
-    property var test: null                // { hour, dayOffset, condition, wind } while testing in Edit panel
+    property var test: null                // { hour, dayOffset, condition, wind } while testing in Edit module
 
     function s(v) { return Scaler.s(v); }
 

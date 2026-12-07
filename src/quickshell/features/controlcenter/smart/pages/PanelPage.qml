@@ -146,6 +146,7 @@ Column {
         app: page.app
         title: "Workspaces"; icon: "󰮯"
         ModuleStyleCards {
+            night: page.app ? page.app.night : false
             width: parent.width
             styles: BarModuleRegistry.variantList("workspaces")
             current: page.wsStyles[page.wsStyleIdx]
@@ -167,8 +168,8 @@ Column {
         title: "Music"; icon: "󰎈"
         Rectangle {
             id: musicBox
-            width: parent.width; height: 140; radius: 14; color: page.app.cTile; clip: true
-            border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.22)
+            width: parent.width; height: 140; radius: 14; color: page.app.night ? "transparent" : page.app.cTile; clip: true
+            border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.22)
             Loader {
                 anchors.centerIn: parent
                 active: page.visible
@@ -181,8 +182,8 @@ Column {
         SToggle { app: page.app; width: parent.width; icon: "󰀥"; title: "Spinning record"; geoShape: "clover4"; checked: page.musicSpinRecord; onToggled: (v) => { Config.setSetting("bar.musicSpinningRecord", v); page.app.sfx.playToggle(v); } }
         Rectangle {
             id: musicBarPreviewBox
-            width: parent.width; height: 76; radius: 14; color: page.app.cTile; clip: true
-            border.width: 1
+            width: parent.width; height: 76; radius: 14; color: page.app.night ? "transparent" : page.app.cTile; clip: true
+            border.width: page.app.night ? 0 : 1
             border.color: page.musicBarEnabled
                 ? Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.35)
                 : Qt.rgba(page.app.cText.r, page.app.cText.g, page.app.cText.b, 0.10)
@@ -232,6 +233,7 @@ Column {
             onMultiToggled: (lab) => { page.toggleTimePart(lab); page.app.sfx.playClick(); }
         }
         ModuleStyleCards {
+            night: page.app ? page.app.night : false
             width: parent.width
             styles: BarModuleRegistry.variantList("timedate")
             current: page.timeStyles[page.timeStyleIdx]
@@ -251,6 +253,7 @@ Column {
             SToggle { app: page.app; Layout.fillWidth: true; Layout.preferredWidth: 1; icon: "󰤥"; title: "Show Name"; geoShape: "teardrop"; checked: page.wifiShowName; onToggled: (v) => { if (!v && !page.wifiShowIcon) return; page.writeBar({ wifiShowName: v }); page.app.sfx.playToggle(v); } }
         }
         ModuleStyleCards {
+            night: page.app ? page.app.night : false
             width: parent.width
             styles: BarModuleRegistry.variantList("wifi")
             current: page.netStyles[page.netStyleIdx]

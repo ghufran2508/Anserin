@@ -73,6 +73,7 @@ singleton SysNotif 1.0 services/system/SysNotif.qml
 singleton Updates 1.0 services/system/Updates.qml
 singleton TimerState 1.0 services/system/TimerState.qml
 singleton PanelLayout 1.0 features/panel/PanelLayout.qml
+singleton Night 1.0 features/night/Night.qml
 PanelEditor 1.0 features/panel/PanelEditor.qml
 WorkspaceCapsule 1.0 features/panel/WorkspaceCapsule.qml
 

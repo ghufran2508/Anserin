@@ -3,7 +3,7 @@ import "../../"
 import "../../ui"
 import "smartweather" as SmartWeather
 
-// Edit panel's Smart bar for the Smart Weather style, above the big preview: the test bar of the Smart Weather
+// Edit module's Smart bar for the Smart Weather style, above the big preview: the test bar of the Smart Weather
 // design. Its first row sets the preview's time (Dawn, Noon, Sunset, Night, Live, a 24-hour Cycle, or the slider);
 // its second row the weather and wind (preview only, nothing saved), and the arc line and tone, which are saved at
 // once (panel.smartWeather.arc, .tone). The big preview reads `hour`, `liveTime`, `condition` and `wind`.

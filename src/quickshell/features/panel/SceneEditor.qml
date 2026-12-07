@@ -2,7 +2,7 @@ import QtQuick
 import "../../"
 import "../../ui"
 
-// Edit panel's Smart bar for the Dashboard Weather scene, above the big preview. Adjust sets what is saved
+// Edit module's Smart bar for the Dashboard Weather scene, above the big preview. Adjust sets what is saved
 // (panel.weatherScene.*: look, moon, strength, arc line and its colour), at once, as the Style previews do. Test
 // changes the time, date, weather and wind of the big preview only (nothing is saved; `test` is null outside Test).
 SmartBar {

@@ -2,7 +2,7 @@ import QtQuick
 import "../../ui/expressive"
 import "../../"
 
-// Edit panel's left card: every module of the left panel, the sidebar's ones first in their order, then the ones
+// Edit module's left card: every module of the left panel, the sidebar's ones first in their order, then the ones
 // put away. A shown row is dragged up or down to change the order (the others make room on a spring, the order
 // is saved on release); the star at its top right marks the page the panel opens on; the eye shows or puts it
 // away. A click on a row with styles picks it, and the cards at the right show its styles.

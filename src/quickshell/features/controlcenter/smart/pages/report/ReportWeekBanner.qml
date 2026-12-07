@@ -21,16 +21,17 @@ Rectangle {
     width: parent ? parent.width : 400
     height: Math.max(leftRow.implicitHeight, scorePill.height) + 22
     radius: 14
-    color: banner.tileBg
-    border.width: 1
+    readonly property bool night: app ? app.night : false
+    color: night ? "transparent" : banner.tileBg
+    border.width: night ? 0 : 1
     border.color: app ? Qt.rgba(app.cAccent.r, app.cAccent.g, app.cAccent.b, 0.26) : Qt.rgba(1, 1, 1, 0.1)
 
     Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
+        anchors.leftMargin: banner.night ? 0 : 12
+        anchors.rightMargin: banner.night ? 0 : 12
         height: Math.max(leftRow.implicitHeight, scorePill.height)
 
         Row {
@@ -43,6 +44,7 @@ Rectangle {
 
             Rectangle {
                 id: iconBox
+                visible: !banner.night
                 width: 34
                 height: 34
                 radius: 11
@@ -60,7 +62,7 @@ Rectangle {
             }
 
             Column {
-                width: Math.max(40, leftRow.width - iconBox.width - leftRow.spacing)
+                width: Math.max(40, leftRow.width - (banner.night ? 0 : iconBox.width + leftRow.spacing))
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Text {
@@ -68,8 +70,8 @@ Rectangle {
                     elide: Text.ElideRight
                     text: banner.weekLabel
                     font.family: banner.app ? banner.app.uiFont : "Noto Sans"
-                    font.pixelSize: 14
-                    font.bold: true
+                    font.pixelSize: banner.app ? banner.app.fz(14) : 14
+                    font.bold: !banner.night
                     color: banner.app ? banner.app.cText : "#e8ecf2"
                 }
                 Text {
@@ -78,7 +80,7 @@ Rectangle {
                     elide: Text.ElideRight
                     text: banner.dateRange + (banner.dateRange !== "" && banner.gradeText !== "" ? (", " + banner.gradeText) : banner.gradeText)
                     font.family: banner.app ? banner.app.uiFont : "Noto Sans"
-                    font.pixelSize: 10
+                    font.pixelSize: banner.app ? banner.app.fz(10) : 10
                     color: banner.app ? banner.app.cSub : "#8f98a6"
                 }
             }
@@ -87,13 +89,14 @@ Rectangle {
         // Score pill inside the week strip
         Rectangle {
             id: scorePill
+            readonly property bool bare: banner.night
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             height: 30
-            width: scoreRow.implicitWidth + 20
+            width: scoreRow.implicitWidth + (bare ? 0 : 20)
             radius: 15
-            color: Qt.rgba(banner.tierColor.r, banner.tierColor.g, banner.tierColor.b, banner.app && !banner.app.darkMode ? 0.22 : 0.18)
-            border.width: 1.2
+            color: bare ? "transparent" : Qt.rgba(banner.tierColor.r, banner.tierColor.g, banner.tierColor.b, banner.app && !banner.app.darkMode ? 0.22 : 0.18)
+            border.width: bare ? 0 : 1.2
             border.color: Qt.rgba(banner.tierColor.r, banner.tierColor.g, banner.tierColor.b, 0.65)
 
             Row {
@@ -104,14 +107,14 @@ Rectangle {
                     text: "★"
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: banner.app ? banner.app.uiFont : "Noto Sans"
-                    font.pixelSize: 11
+                    font.pixelSize: banner.app ? banner.app.fz(11) : 11
                     color: banner.app && !banner.app.darkMode ? Qt.darker(banner.tierColor, 1.45) : banner.tierColor
                 }
                 Text {
                     text: RH.formatScore(banner.scoreVal, banner.maxVal)
                     anchors.verticalCenter: parent.verticalCenter
                     font.family: banner.app ? banner.app.uiFont : "Noto Sans"
-                    font.pixelSize: 12
+                    font.pixelSize: banner.app ? banner.app.fz(12) : 12
                     font.bold: true
                     color: banner.app && !banner.app.darkMode ? Qt.darker(banner.tierColor, 1.55) : banner.tierColor
                 }

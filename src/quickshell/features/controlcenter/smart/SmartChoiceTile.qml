@@ -1,8 +1,10 @@
 import QtQuick
+import "../../night" as NightLooks
 
 // Smart Home Choice Tile (single-select or multi-select chips with top-left -> bottom-right gradient on active!)
 Item {
     id: ct
+    property bool night: false           // in a night look: one plain line (features/night)
     property string icon: "󰏘"
     property string title: "Mode"
     property var options: []
@@ -27,7 +29,7 @@ Item {
 
     implicitWidth: 200
     width: (parent && parent.columns === undefined) ? parent.width : implicitWidth
-    implicitHeight: 40 + chipFlow.implicitHeight + 12
+    implicitHeight: night ? (nightRow.item ? nightRow.item.wants : 50) : 40 + chipFlow.implicitHeight + 12
     height: implicitHeight
 
     function isSelected(idx, label) {
@@ -36,6 +38,7 @@ Item {
     }
 
     Rectangle {
+        visible: !ct.night
         anchors.fill: parent
         radius: Math.max(10, Math.min(20, ct.cornerRadius))
         color: ct.liquidGlass
@@ -46,6 +49,7 @@ Item {
     }
 
     Row {
+        visible: !ct.night
         anchors.left: parent.left; anchors.top: parent.top
         anchors.leftMargin: 13; anchors.topMargin: 10
         spacing: 8
@@ -67,6 +71,7 @@ Item {
     }
 
     Flow {
+        visible: !ct.night
         id: chipFlow
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
         anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 38
@@ -134,5 +139,12 @@ Item {
                 }
             }
         }
+    }
+
+    Loader {
+        id: nightRow
+        anchors.fill: parent
+        active: ct.night
+        sourceComponent: NightLooks.NightChoiceRow { src: ct }
     }
 }

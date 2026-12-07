@@ -164,8 +164,9 @@ Column {
                             height: 28
                             width: chipInner.implicitWidth + 20
                             radius: 14
-                            color: on ? (page.app ? page.app.cAccent : "#a5c8ff") : page.tileBg
-                            border.width: on ? 0 : 1
+                            readonly property bool night: page.app ? page.app.night : false
+                            color: night ? Qt.rgba(1, 1, 1, on ? 0.10 : 0) : on ? (page.app ? page.app.cAccent : "#a5c8ff") : page.tileBg
+                            border.width: on || night ? 0 : 1
                             border.color: page.app ? Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.22) : Qt.rgba(1, 1, 1, 0.16)
                             Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -179,14 +180,14 @@ Column {
                                     font.family: page.app ? page.app.uiFont : "Noto Sans"
                                     font.pixelSize: 10
                                     font.bold: wChip.on
-                                    color: wChip.on ? (page.app ? page.app.cOnAccent : "#0b0e14") : (page.app ? page.app.cText : "#e8ecf2")
+                                    color: wChip.on && !wChip.night ? (page.app ? page.app.cOnAccent : "#0b0e14") : (page.app ? page.app.cText : "#e8ecf2")
                                 }
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: 16
                                     width: chipScTxt.implicitWidth + 9
                                     radius: 8
-                                    color: wChip.on
+                                    color: wChip.on && !wChip.night
                                         ? Qt.rgba(0, 0, 0, 0.22)
                                         : Qt.rgba(wChip.chipTier.r, wChip.chipTier.g, wChip.chipTier.b, page.app && !page.app.darkMode ? 0.22 : 0.18)
                                     Text {
@@ -196,7 +197,7 @@ Column {
                                         font.family: page.app ? page.app.uiFont : "Noto Sans"
                                         font.pixelSize: 9
                                         font.bold: true
-                                        color: wChip.on
+                                        color: wChip.on && !wChip.night
                                             ? (page.app ? page.app.cOnAccent : "#0b0e14")
                                             : (page.app && !page.app.darkMode ? Qt.darker(wChip.chipTier, 1.45) : wChip.chipTier)
                                     }

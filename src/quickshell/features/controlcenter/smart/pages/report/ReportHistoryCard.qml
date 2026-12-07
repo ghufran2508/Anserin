@@ -41,7 +41,9 @@ Item {
     implicitHeight: headerRow.height + bodyCurrentH
     height: implicitHeight
 
+    readonly property bool night: app ? app.night : false
     Rectangle {
+        visible: !card.night
         anchors.fill: parent
         radius: Math.max(12, Math.min(24, card.cornerRadius))
         color: card.liquidGlass
@@ -64,11 +66,12 @@ Item {
 
         Row {
             anchors.left: parent.left
-            anchors.leftMargin: 14
+            anchors.leftMargin: card.night ? 0 : 14
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
             Text {
+                visible: !card.night
                 anchors.verticalCenter: parent.verticalCenter
                 text: card.icon
                 font.family: card.iconFont
@@ -78,31 +81,31 @@ Item {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: card.title.toUpperCase()
+                text: card.night ? card.title : card.title.toUpperCase()
                 font.family: card.uiFont
-                font.pixelSize: 10
+                font.pixelSize: card.night ? 14 : 10
                 font.weight: Font.Medium
-                font.letterSpacing: 1.25
-                color: headerMa.containsMouse ? card.textColor : card.subColor
+                font.letterSpacing: card.night ? 0 : 1.25
+                color: card.night ? card.accent : headerMa.containsMouse ? card.textColor : card.subColor
                 Behavior on color { ColorAnimation { duration: 140 } }
             }
         }
 
         Row {
             anchors.right: parent.right
-            anchors.rightMargin: 12
+            anchors.rightMargin: card.night ? 0 : 12
             anchors.verticalCenter: parent.verticalCenter
             spacing: 7
 
             Text {
                 visible: card.activeStatusText !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                text: card.activeStatusText
+                text: card.night && !card.expanded ? card.activeStatusText.toLowerCase() : card.activeStatusText
                 font.family: card.uiFont
-                font.pixelSize: 10
-                font.weight: Font.Light
-                font.letterSpacing: 0.4
-                color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.88)
+                font.pixelSize: card.night ? 13 : 10
+                font.weight: card.night ? Font.Normal : Font.Light
+                font.letterSpacing: card.night ? 0 : 0.4
+                color: card.night ? card.subColor : Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.88)
             }
 
             Text {
@@ -141,6 +144,7 @@ Item {
 
         Rectangle {
             id: hairline
+            visible: !card.night
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: 14
@@ -155,9 +159,9 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: hairline.bottom
-            anchors.margins: 10
-            anchors.topMargin: 11
-            spacing: 9
+            anchors.margins: card.night ? 0 : 10
+            anchors.topMargin: card.night ? 2 : 11
+            spacing: card.night ? 4 : 9
         }
     }
 }

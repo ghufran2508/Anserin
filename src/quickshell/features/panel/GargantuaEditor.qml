@@ -2,7 +2,7 @@ import QtQuick
 import "../../"
 import "../../ui"
 
-// Edit panel's Smart bar for the Gargantua Network style, above the big preview: the black hole's colour (Copper or
+// Edit module's Smart bar for the Gargantua Network style, above the big preview: the black hole's colour (Copper or
 // Champagne), its tilt (flat, or tipped 6.6°) and its drawing (Unified, or the older Classic one). Each is saved at
 // once (panel.gargantua.colour, .tilt, .unified).
 SmartBar {

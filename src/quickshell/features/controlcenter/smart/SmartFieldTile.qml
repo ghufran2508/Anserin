@@ -1,8 +1,10 @@
 import QtQuick
+import "../../night" as NightLooks
 
 // Smart Home Text Field Tile (optional right action pill button, used for Preset name, Time format, Shortcuts, Search).
 Item {
     id: ft
+    property bool night: false           // in a night look: one plain line (features/night)
     property string icon: "󰌌"
     property string title: "Field"
     property string text: ""
@@ -25,10 +27,11 @@ Item {
     signal submitted(string val)
 
     width: parent ? parent.width : 460
-    implicitHeight: 74
+    implicitHeight: night ? 50 : 74
     height: implicitHeight
 
     Rectangle {
+        visible: !ft.night
         anchors.fill: parent
         radius: Math.max(10, Math.min(20, ft.cornerRadius))
         color: ft.liquidGlass
@@ -42,6 +45,7 @@ Item {
     }
 
     Row {
+        visible: !ft.night
         anchors.left: parent.left; anchors.top: parent.top
         anchors.leftMargin: 13; anchors.topMargin: 9
         spacing: 7
@@ -50,6 +54,7 @@ Item {
     }
 
     Item {
+        visible: !ft.night
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.bottomMargin: 9
         height: 30
@@ -99,5 +104,12 @@ Item {
                 onClicked: { inp.focus = false; ft.submitted(inp.text); }
             }
         }
+    }
+
+    Loader {
+        id: nightRow
+        anchors.fill: parent
+        active: ft.night
+        sourceComponent: NightLooks.NightFieldRow { src: ft }
     }
 }

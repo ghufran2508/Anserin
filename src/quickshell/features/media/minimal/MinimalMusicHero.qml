@@ -6,8 +6,8 @@ import "../../../ui/expressive"
 import "."
 
 // Minimal Music's top deck (625 x 252): the Acoustic Silk light wave (acoustic_field.frag, follows 8 Cava bands;
-// Edit panel "Wave"), the sleeve + vinyl, title / artist with player and volume chips, Play/Pause (ExShape
-// circle <-> cookie), Prev/Next, a 20-bar spectrum (Edit panel "Visualizer") and the seek line.
+// Edit module "Wave"), the sleeve + vinyl, title / artist with player and volume chips, Play/Pause (ExShape
+// circle <-> cookie), Prev/Next, a 20-bar spectrum (Edit module "Visualizer") and the seek line.
 Item {
     id: hero
     property var st: null

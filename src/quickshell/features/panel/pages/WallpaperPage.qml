@@ -18,6 +18,8 @@ Item {
     id: page
     required property var panel
     property bool active: false
+    property bool night: false             // in a night look (features/night): two to a row, no edges of its own
+    readonly property real edge: night ? 12 : s(14)
     function s(v) { return panel.s(v); }
 
     readonly property string srcDir: {
@@ -117,8 +119,8 @@ Item {
     function scrollTo(name) {
         for (let i = 0; i < shown.count; i++) {
             if (shown.get(i).bucket !== name) continue;
-            const target = Math.max(list.originY, Math.min(list.originY + list.contentHeight - list.height,
-                                                          list.originY + i * (rowH + list.spacing)));
+            const target = Math.max(list.originY, Math.min(list.originY + list.contentHeight - gap - list.height,
+                                                          list.originY + Math.floor(i / columns) * (rowH + gap)));
             litColor = name;
             anchoring = true;
             scrollAnim.stop(); scrollAnim.to = Math.max(list.originY, target); scrollAnim.restart();
@@ -136,7 +138,7 @@ Item {
         // across the top, after the switch
         x: kindSwitch.x + kindSwitch.width + page.s(12)
         y: page.s(14)
-        width: parent.width - x - page.s(14)
+        width: parent.width - x - page.edge
         current: page.videos ? "" : page.litColor
         active: !page.videos
         opacity: page.videos ? 0.35 : 1
@@ -148,12 +150,12 @@ Item {
     // Pictures / Videos: two squares the size of the colour squares, the one shown filled with the accent
     Rectangle {
         id: kindSwitch
-        x: page.s(11)
+        x: page.edge - (page.night ? 0 : page.s(3))
         y: page.s(11)
         width: kindRow.width + page.s(6)
         height: kindRow.height + page.s(6)
         radius: ThemeBackend.borderRadius + page.s(3)
-        color: ThemeBackend.surface0
+        color: page.night ? Night.veil : ThemeBackend.surface0
         Row {
             id: kindRow
             anchors.centerIn: parent
@@ -165,7 +167,7 @@ Item {
                     readonly property bool on: page.videos === modelData.video
                     width: colorRow.cell; height: width
                     radius: ThemeBackend.borderRadius
-                    color: on ? ThemeBackend.mauve : (kindMa.containsMouse ? ThemeBackend.surface1 : "transparent")
+                    color: page.night ? Qt.rgba(1, 1, 1, on ? 0.14 : 0) : on ? ThemeBackend.mauve : (kindMa.containsMouse ? ThemeBackend.surface1 : "transparent")
                     Behavior on color { ColorAnimation { duration: 150 } }
                     scale: kindMa.pressed ? 0.9 : 1
                     Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutQuart } }
@@ -174,7 +176,7 @@ Item {
                         text: parent.modelData.icon
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: page.s(16)
-                        color: parent.on ? ThemeBackend.crust : ThemeBackend.text
+                        color: page.night ? (parent.on || kindMa.containsMouse ? Night.text : Night.sub) : parent.on ? ThemeBackend.crust : ThemeBackend.text
                     }
                     MouseArea {
                         id: kindMa
@@ -193,18 +195,22 @@ Item {
     }
 
     // ---------- the rows ----------
-    readonly property real rowH: s(150)
+    readonly property int columns: night ? 2 : 1
+    readonly property real rowH: night ? Math.round((width - 34) / 2 * 10 / 16) : s(150)
+    readonly property real gap: night ? 10 : s(8)
     property real intro: 1
     NumberAnimation { id: introRun; target: page; property: "intro"; from: 0; to: 1; duration: 520; easing.type: Easing.OutCubic }
 
-    ListView {
+    GridView {
         id: list
-        x: page.s(14)
+        x: page.edge
         y: colorRow.y + colorRow.height + page.s(12)
-        width: parent.width - x - page.s(14)
-        height: parent.height - y - page.s(14)
+        width: parent.width - x - page.edge + (page.night ? page.gap : 0)
+        height: parent.height - y - (page.night ? 0 : page.edge)
         clip: true
-        spacing: page.s(8)
+        cellWidth: width / page.columns
+        cellHeight: page.rowH + page.gap
+        bottomMargin: page.night ? 70 : -page.gap
         model: shown
         boundsBehavior: Flickable.StopAtBounds
         cacheBuffer: page.s(300)
@@ -212,13 +218,13 @@ Item {
         onCountChanged: if (!page.anchoring) Qt.callLater(() => page.litColor = page.bucketAtTop())
 
         add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic } }
-        displaced: Transition { NumberAnimation { properties: "y"; duration: 340; easing.type: Easing.OutCubic } }
+        displaced: Transition { NumberAnimation { properties: "x,y"; duration: 340; easing.type: Easing.OutCubic } }
 
         delegate: Item {
             id: rowItem
             required property int index
             required property string url
-            width: list.width
+            width: list.cellWidth - (page.night ? page.gap : 0)
             height: page.rowH
             // the rows come in one after another as the Launcher's do
             readonly property real reveal: Math.max(0, Math.min(1, page.intro * 6 - Math.min(index, 5) * 0.6))
@@ -228,8 +234,8 @@ Item {
             ClippingRectangle {
                 id: tile
                 anchors.fill: parent
-                radius: ThemeBackend.borderRadius
-                color: ThemeBackend.surface0
+                radius: page.night ? 14 : ThemeBackend.borderRadius
+                color: page.night ? Night.veil : ThemeBackend.surface0
                 scale: rowMa.pressed ? 0.97 : (rowMa.containsMouse ? 1.012 : 1)
                 Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutQuart } }
                 Image {
@@ -268,8 +274,8 @@ Item {
         anchors.centerIn: list
         visible: shown.count === 0 && !indexer.running
         text: page.videos ? "No videos" : "No wallpapers"
-        font.family: ThemeBackend.fontFamily
+        font.family: page.night ? Night.font : ThemeBackend.fontFamily
         font.pixelSize: page.s(13)
-        color: ThemeBackend.subtext0
+        color: page.night ? Night.sub : ThemeBackend.subtext0
     }
 }

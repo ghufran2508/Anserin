@@ -25,7 +25,7 @@ Item {
     id: shell
 
     property bool active: false             // the page is shown
-    property bool preview: false            // the Edit panel's live preview: it never goes full screen
+    property bool preview: false            // the Edit module's live preview: it never goes full screen
     readonly property bool running: active || full || preview
     readonly property string bump: "bloop"
 

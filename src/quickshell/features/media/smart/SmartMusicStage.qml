@@ -8,7 +8,7 @@ import "."
 // Smart Music style ("m5", Smart Glasses HUD): drawn at the Music page's design size (625 x 565) and scaled by
 // MusicPopup (`host`). Left: big elapsed clock, title, output + source rows, Classic-style lyrics or the
 // liquid-mercury Equalizer, and a morphing bottom bar. Right: a spinning vinyl with a glowing arc to seek
-// (time shows only while dragging). Behind: slow blurred orbs. Edit panel → Music: Smart sets the Tone.
+// (time shows only while dragging). Behind: slow blurred orbs. Edit module → Music: Smart sets the Tone.
 Item {
     id: stage
 

@@ -1,5 +1,6 @@
 import QtQuick
 import "../.."
+import "../../../../night" as NightLooks
 import "KeyNames.js" as KN
 
 // One shortcut: its name, its keys as chips and (for apps) the command it runs. Click to record new keys: hold the
@@ -28,7 +29,9 @@ Item {
     readonly property color cSub: app ? app.cSub : "#8d96a8"
     readonly property bool dark: app ? app.darkMode : true
 
-    implicitHeight: detail !== "" ? 76 : 64
+    readonly property bool night: app ? app.night : false
+
+    implicitHeight: night ? 50 : detail !== "" ? 76 : 64
     height: implicitHeight
 
     function arm() {
@@ -83,7 +86,14 @@ Item {
         }
     }
 
+    Loader {
+        anchors.fill: parent
+        active: tile.night
+        sourceComponent: NightLooks.NightKeyRow { src: tile; parts: tile.listening ? tile.held : KN.parts(tile.keys) }
+    }
+
     Rectangle {
+        visible: !tile.night
         anchors.fill: parent
         radius: tile.app ? Math.max(10, Math.min(20, tile.app.cornerRadius - 2)) : 16
         readonly property color base: tile.app ? (hov.hovered && tile.editable && tile.kind !== "info" ? tile.app.cTileHov : tile.app.cTile) : "#171a20"
@@ -101,6 +111,7 @@ Item {
 
     // name (+ command)
     Column {
+        visible: !tile.night
         anchors.left: parent.left; anchors.right: sideIcon.left; anchors.top: parent.top
         anchors.leftMargin: 13; anchors.rightMargin: 6; anchors.topMargin: 9
         spacing: 2
@@ -127,6 +138,7 @@ Item {
     // reset (moved) / lock (fixed)
     Item {
         id: sideIcon
+        visible: !tile.night
         anchors.right: parent.right; anchors.top: parent.top
         anchors.rightMargin: 8; anchors.topMargin: 6
         width: (tile.changed && tile.kind !== "info") || !tile.editable ? 24 : 0
@@ -149,6 +161,7 @@ Item {
 
     // keys
     Item {
+        visible: !tile.night
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.bottomMargin: 8
         height: 24

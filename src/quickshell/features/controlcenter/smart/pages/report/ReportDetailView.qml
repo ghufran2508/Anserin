@@ -64,7 +64,7 @@ Column {
                 Text {
                     text: "Back"
                     font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                    font.pixelSize: 11
+                    font.pixelSize: detail.app ? detail.app.fz(11) : 11
                     font.bold: true
                     color: detail.app ? detail.app.cText : "#e8ecf2"
                     anchors.verticalCenter: parent.verticalCenter
@@ -96,7 +96,7 @@ Column {
                     anchors.centerIn: parent
                     text: "★ " + RH.formatScore(detail.scoreVal, detail.maxVal)
                     font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                    font.pixelSize: 10
+                    font.pixelSize: detail.app ? detail.app.fz(10) : 10
                     font.bold: true
                     color: detail.app && !detail.app.darkMode ? Qt.darker(detail.scoreCol, 1.50) : detail.scoreCol
                 }
@@ -112,7 +112,7 @@ Column {
                     anchors.centerIn: parent
                     text: detail.tInfo.name
                     font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                    font.pixelSize: 10
+                    font.pixelSize: detail.app ? detail.app.fz(10) : 10
                     font.bold: true
                     color: "#0b0e14"
                 }
@@ -125,8 +125,8 @@ Column {
         width: parent.width
         height: Math.max(duckBadge.height, heroTextCol.implicitHeight) + 28
         radius: detail.cardRadius
-        color: detail.cardBg
-        border.width: 1
+        color: detail.app && detail.app.night ? "transparent" : detail.cardBg
+        border.width: detail.app && detail.app.night ? 0 : 1
         border.color: detail.cardBorder
 
         Item {
@@ -155,7 +155,7 @@ Column {
                     wrapMode: Text.WordWrap
                     text: "Report by " + detail.reviewerName
                     font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                    font.pixelSize: 14
+                    font.pixelSize: detail.app ? detail.app.fz(14) : 14
                     font.bold: true
                     color: detail.app ? detail.app.cText : "#e8ecf2"
                 }
@@ -167,7 +167,7 @@ Column {
                     lineHeight: 1.40
                     text: detail.entryData ? (detail.entryData.summary || "") : ""
                     font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                    font.pixelSize: 11
+                    font.pixelSize: detail.app ? detail.app.fz(11) : 11
                     color: detail.app ? detail.app.cSub : "#8f98a6"
                 }
             }
@@ -180,8 +180,8 @@ Column {
         width: parent.width
         height: metricGrid.implicitHeight + 22
         radius: detail.cardRadius
-        color: detail.cardBg
-        border.width: 1
+        color: detail.app && detail.app.night ? "transparent" : detail.cardBg
+        border.width: detail.app && detail.app.night ? 0 : 1
         border.color: detail.cardBorder
 
         Grid {
@@ -215,7 +215,7 @@ Column {
                             anchors.verticalCenter: parent.verticalCenter
                             text: mItem.modelData.label || ""
                             font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                            font.pixelSize: 10
+                            font.pixelSize: detail.app ? detail.app.fz(10) : 10
                             font.weight: Font.Medium
                             color: detail.app ? detail.app.cSub : "#8f98a6"
                         }
@@ -224,7 +224,7 @@ Column {
                             anchors.verticalCenter: parent.verticalCenter
                             text: RH.formatScore(mItem.mScore, mItem.mMax)
                             font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                            font.pixelSize: 10
+                            font.pixelSize: detail.app ? detail.app.fz(10) : 10
                             font.bold: true
                             color: detail.app && !detail.app.darkMode ? Qt.darker(mItem.mColor, 1.45) : mItem.mColor
                         }
@@ -261,7 +261,7 @@ Column {
             height: secCol.implicitHeight + 26
             radius: detail.cardRadius
             color: detail.cardBg
-            border.width: 1
+            border.width: detail.app && detail.app.night ? 0 : 1
             border.color: Qt.rgba(secColor.r, secColor.g, secColor.b, detail.app && !detail.app.darkMode ? 0.34 : 0.24)
 
             Column {
@@ -285,7 +285,7 @@ Column {
                         wrapMode: Text.WordWrap
                         text: secBox.modelData.title || ""
                         font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                        font.pixelSize: 12
+                        font.pixelSize: detail.app ? detail.app.fz(12) : 12
                         font.bold: true
                         color: detail.app ? detail.app.cText : "#e8ecf2"
                     }
@@ -307,7 +307,7 @@ Column {
                             anchors.centerIn: parent
                             text: secBox.modelData.badge || ""
                             font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                            font.pixelSize: 9
+                            font.pixelSize: detail.app ? detail.app.fz(9) : 9
                             font.bold: true
                             color: detail.app && !detail.app.darkMode ? Qt.darker(secBox.secColor, 1.45) : secBox.secColor
                         }
@@ -329,7 +329,7 @@ Column {
                                 text: "✦"
                                 topPadding: 2
                                 font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                                font.pixelSize: 9
+                                font.pixelSize: detail.app ? detail.app.fz(9) : 9
                                 color: detail.app && !detail.app.darkMode ? Qt.darker(secBox.secColor, 1.35) : secBox.secColor
                             }
                             Text {
@@ -338,7 +338,7 @@ Column {
                                 lineHeight: 1.42
                                 text: String(bRow.modelData || "")
                                 font.family: detail.app ? detail.app.uiFont : "Noto Sans"
-                                font.pixelSize: 12
+                                font.pixelSize: detail.app ? detail.app.fz(12) : 12
                                 color: detail.app ? detail.app.cText : "#e8ecf2"
                             }
                         }
