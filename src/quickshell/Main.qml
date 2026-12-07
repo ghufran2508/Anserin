@@ -449,10 +449,10 @@ PanelWindow {
         let scrW = (masterWindow.screen ? masterWindow.screen.width : masterWindow.width) - masterWindow.frameInset * 2;
         let scrH = (masterWindow.screen ? masterWindow.screen.height : masterWindow.height) - masterWindow.frameInset * 2;
         let result = Registry.getLayout(name, 0, 0, scrW, scrH, masterWindow.globalUiScale, bp);
-        return LayoutHelper.adjustLayoutForHiddenBar(
+        return Night.room(name, LayoutHelper.adjustLayoutForHiddenBar(
             name, result, masterWindow.isBarEffectivelyHidden, bp,
             masterWindow.globalUiScale || 1.0, masterWindow.width, masterWindow.height
-        );
+        ), scrW, scrH);
     }
 
     function recenterX(t, dynW) {

@@ -16,3 +16,4 @@ PanelSideWheel 1.0 PanelSideWheel.qml
 PanelPagesHost 1.0 PanelPagesHost.qml
 PanelEditorRail 1.0 PanelEditorRail.qml
 MinimalWeatherEditor 1.0 MinimalWeatherEditor.qml
+HubDefaultView 1.0 HubDefaultView.qml

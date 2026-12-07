@@ -1,10 +1,12 @@
 import QtQuick
+import "../../night" as NightLooks
 
 // Hold-and-Release Multi-Key Shortcut Recorder:
 // Click to arm -> hold down 2 or 3 keys together (e.g. SUPER + CTRL, or CTRL + SHIFT + K) ->
 // release keys and the peak held combination is saved automatically! (Press Esc alone to cancel.)
 Item {
     id: st
+    property bool night: false           // in a night look: one plain line (features/night)
     property string icon: "󰌌"
     property string title: "Toggle shortcut"
     property string shortcut: "SUPER + CTRL"
@@ -29,7 +31,7 @@ Item {
 
     implicitWidth: 200
     width: (parent && parent.columns === undefined) ? parent.width : implicitWidth
-    implicitHeight: 74
+    implicitHeight: night ? 50 : 74
     height: implicitHeight
 
     readonly property var keyParts: {
@@ -165,6 +167,7 @@ Item {
     }
 
     Rectangle {
+        visible: !st.night
         anchors.fill: parent
         radius: Math.max(10, Math.min(20, st.cornerRadius))
         color: st.liquidGlass
@@ -178,6 +181,7 @@ Item {
     }
 
     Row {
+        visible: !st.night
         anchors.left: parent.left; anchors.top: parent.top
         anchors.leftMargin: 13; anchors.topMargin: 9
         spacing: 7
@@ -186,6 +190,7 @@ Item {
     }
 
     Item {
+        visible: !st.night
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.bottomMargin: 9
         height: 30
@@ -242,5 +247,12 @@ Item {
                 }
             }
         }
+    }
+
+    Loader {
+        id: nightRow
+        anchors.fill: parent
+        active: st.night
+        sourceComponent: NightLooks.NightShortcutRow { src: st }
     }
 }

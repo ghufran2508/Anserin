@@ -14,7 +14,7 @@ Item {
     property int currentTab: 0          // 0 Lyrics, 1 Equalizer, 2 Audio
     readonly property alias eq: eqState
 
-    // ---------- Edit panel → Music: Minimal (panel.music) ----------
+    // ---------- Edit module → Music: Minimal (panel.music) ----------
     readonly property var music: PanelLayout.music
     readonly property bool showBgOrbs: music.minimalBackground !== "plain"
     readonly property bool showBars: music.minimalBars !== false

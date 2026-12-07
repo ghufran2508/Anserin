@@ -12,10 +12,11 @@ import "../widgets"
 import "../../ui"
 import "../../ui/expressive"
 import "../media" as Media
+import "../night" as NightLooks
 import "../../ui/warning"
 import "."
 
-// Edit panel: a full-screen editor for the left edge panel. A header at the top (the only Done), the Sidebar card at
+// Edit module: a full-screen editor for what the left edge panel holds (its look is Edit panel: features/night/LookEditor). A header at the top (the only Done), the Sidebar card at
 // the left (PanelEditorRail: every module in the sidebar's order, then the ones put away; move up/down, star the page
 // the panel opens on, show or put away) and, beside it, the picked module's styles: a large live preview of one in
 // front, the ones before and after it half showing above and below, smaller and faint; the wheel or a swipe brings
@@ -138,7 +139,7 @@ PanelWindow {
             z: 20
             shown: win.shown * (1 - win.sceneT)
             icon: "󰀻"
-            title: "Edit panel"
+            title: "Edit module"
             subtitle: PanelLayout.order.length + " modules" + (PanelLayout.star !== "" ? ", opens on " + PanelLayout.modules[PanelLayout.star].name : "")
             onDone: win.done()
         }
@@ -294,7 +295,7 @@ PanelWindow {
                             transformOrigin: Item.TopLeft
                             enabled: false
                             active: win.styleModule !== ""
-                            readonly property Component style: ({ graphs: graphsPreview, rings: ringsPreview, hero: heroPreview, slide: slidePreview,
+                            readonly property Component style: ({ graphs: graphsPreview, rings: ringsPreview, hero: heroPreview, slide: slidePreview, horizon: horizonPreview,
                                                classic: win.styleModule === "network" ? networkClassicPreview : weatherClassicPreview,
                                                dashboard: weatherDashboardPreview,
                                                smart: win.styleModule === "system" ? systemSmartPreview : weatherSmartPreview,
@@ -302,7 +303,7 @@ PanelWindow {
                                                radar: networkRadarPreview, gargantua: networkGargantuaPreview,
                                                original: musicOriginalPreview, m3: musicM3Preview, m5: musicM5Preview,
                                                bubble: bubblePreview })[preview.modelData.id]
-                            // every card is the style itself, moving; all of it goes when Edit panel closes
+                            // every card is the style itself, moving; all of it goes when Edit module closes
                             sourceComponent: style
                         }
                     }
@@ -571,6 +572,7 @@ PanelWindow {
     Component { id: systemSmartPreview; Pages.SystemSmart { feed: previewFeed; preview: true } }
     Component { id: systemMinimalPreview; Pages.SystemMinimal { feed: previewFeed; preview: true } }
     Component { id: bubblePreview; Pages.BubbleMonitor { preview: true } }
+    Component { id: horizonPreview; NightLooks.HorizonModule { module: win.styleModule; active: true; radius: 0 } }
     Component { id: heroPreview; Pages.UserHero { power: previewPower; screenName: PanelLayout.editScreen; uptimeText: win.uptimeText } }
     Component { id: weatherClassicPreview; WeatherPage { active: false } }
     Component { id: weatherDashboardPreview; WeatherPage { active: false; dashboard: true } }

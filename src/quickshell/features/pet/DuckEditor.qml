@@ -6,7 +6,7 @@ import "../panel"
 import "DuckColours.js" as DuckColours
 
 // The duck editor. Over a dimmed screen: three small scenes to pick from (River, Grass, Waterfall), the duck large in
-// the picked scene doing its things on the spot, and the Smart bar above them (Edit panel's bars): Adjust saves at
+// the picked scene doing its things on the spot, and the Smart bar above them (Edit module's bars): Adjust saves at
 // once (breed, colour, size, quack sound, call-back notice; the scene too), Test plays any action on the big duck.
 // Done or Esc closes it.
 // Opened from the desktop pet, it carries that duck in from where it stood (`handoff`: { x, y, size, snap, busy }):

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import "../../../"
 
-// Minimal Music's "Orbs" background (Edit panel → Background): a soft blurred wash of the album cover and three
+// Minimal Music's "Orbs" background (Edit module → Background): a soft blurred wash of the album cover and three
 // blurred accent orbs drifting slowly (only while playing; they keep their spot when paused). "Plain" hides it.
 Item {
     id: bd

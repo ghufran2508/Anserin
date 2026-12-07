@@ -2,24 +2,26 @@ import QtQuick
 import "../../../"
 import ".."
 import "../smartweather" as SmartWeather
+import "../../night" as NightLooks
 
-// Lazy-loaded host for BlankPanel's Weather page (Classic / Dashboard / Smart / Minimal).
+// Lazy-loaded host for BlankPanel's Weather page (Classic / Dashboard / Smart / Minimal / Horizon).
 Item {
     id: host
     property var panel: null
     property bool active: false
 
     readonly property string style: PanelLayout.style("weather")
+    readonly property bool usual: style === "classic" || style === "dashboard"
 
     Loader {
         anchors.fill: parent
-        active: host.style !== "smart" && host.style !== "minimal"
+        active: host.usual
         visible: active
         asynchronous: true
         source: active ? Qt.resolvedUrl("../WeatherPage.qml") : ""
         onLoaded: {
             if (!item) return;
-            item.active = Qt.binding(() => host.active && host.style !== "smart" && host.style !== "minimal");
+            item.active = Qt.binding(() => host.active && host.usual);
             item.dashboard = Qt.binding(() => host.style === "dashboard");
         }
     }
@@ -50,5 +52,13 @@ Item {
             onTypingChanged: if (host.panel) host.panel.pageTyping = typing
             Component.onDestruction: if (host.panel) host.panel.pageTyping = false
         }
+    }
+
+    // Horizon: the night look's Weather page
+    Loader {
+        anchors.fill: parent
+        active: host.style === "horizon"
+        visible: active
+        sourceComponent: NightLooks.HorizonModule { module: "weather"; active: host.active }
     }
 }

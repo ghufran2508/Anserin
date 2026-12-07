@@ -2,7 +2,7 @@ import QtQuick
 import "../../"
 import "../"
 
-// A named group of pills on a Smart bar row (the Smart bar's form of Edit panel's EditorChoices): the one in use
+// A named group of pills on a Smart bar row (the Smart bar's form of Edit module's EditorChoices): the one in use
 // fills with the theme's main colour; `enabledRow` dims the group and stops it.
 Row {
     id: choices

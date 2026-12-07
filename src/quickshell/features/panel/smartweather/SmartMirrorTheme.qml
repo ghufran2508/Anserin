@@ -4,7 +4,7 @@ import Quickshell
 import "../../../"
 
 // The Smart Weather style's ink: thin Noto Sans, and either pure Smart Mirror white ("mirror") or a light tint of
-// the theme's colours ("theme"), as Edit panel → Weather → Smart → Tone saves it (panel.smartWeather.tone).
+// the theme's colours ("theme"), as Edit module → Weather → Smart → Tone saves it (panel.smartWeather.tone).
 Singleton {
     id: root
 

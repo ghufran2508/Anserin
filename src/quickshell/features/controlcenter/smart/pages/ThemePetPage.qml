@@ -22,14 +22,14 @@ Column {
                 Rectangle {
                     id: pCard; required property var modelData
                     readonly property bool on: page.petKind === modelData.key
-                    Layout.fillWidth: true; Layout.preferredWidth: 1; height: 176; radius: 16; color: page.app.cTile
-                    border.width: on ? 1.8 : 1; border.color: on ? page.app.cAccent : (page.app.darkMode ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08))
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; height: 176; radius: page.app.night ? 22 : 16; color: page.app.night && on ? page.app.cTileHov : page.app.cTile
+                    border.width: page.app.night ? 0 : on ? 1.8 : 1; border.color: on ? page.app.cAccent : (page.app.darkMode ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08))
                     SpringVal { id: hopY; target: 0.0; stiffness: 320; damping: 0.36; eps: 0.2 }
 
                     Rectangle {
                         id: previewBox
                         anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 8
-                        height: 126; radius: 12; color: ThemeBackend.mantle; clip: true
+                        height: 126; radius: 12; color: page.app.night ? "transparent" : ThemeBackend.mantle; clip: true
                         transform: Translate { y: hopY.value }
 
                         Loader {
@@ -67,8 +67,8 @@ Column {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
                         text: pCard.modelData.name
-                        font.family: page.app.uiFont; font.pixelSize: 12; font.bold: pCard.on
-                        color: pCard.on ? page.app.cAccent : page.app.cText
+                        font.family: page.app.uiFont; font.pixelSize: page.app.night ? 15 : 12; font.bold: pCard.on && !page.app.night
+                        color: page.app.night ? (pCard.on ? page.app.cText : page.app.cSub) : pCard.on ? page.app.cAccent : page.app.cText
                     }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor

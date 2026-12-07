@@ -301,10 +301,19 @@ ShellRoot {
         }
     }
 
-    // Edit panel for the left edge panel's sidebar, made only while it is open; the panel reopens after it.
+    // Edit module (what the left edge panel's sidebar holds) and Edit panel (how the edge panels look), each made only
+    // while it is open; the panel reopens after it.
     Loader {
         active: PanelLayout.editing
         sourceComponent: PanelEditor {}
+    }
+    Loader {
+        active: Night.editing
+        source: active ? Qt.resolvedUrl("features/night/LookEditor.qml") : ""
+    }
+    Connections {
+        target: Night
+        function onEditFinished(panel, screenName) { mainWindow.openFromEdge(panel === "hub" ? "blankpanel" : "controlcenter", screenName); }
     }
     Connections {
         target: PanelLayout

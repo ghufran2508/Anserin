@@ -2,7 +2,7 @@ import QtQuick
 import "../../"
 import "../../ui"
 
-// Edit panel's bar for the Minimal Weather style, above the big preview. Its first row sets the preview's time
+// Edit module's bar for the Minimal Weather style, above the big preview. Its first row sets the preview's time
 // (Dawn, Noon, Sunset, Night, Live, a 24-hour Cycle, or the slider); its second row which scene the preview shows
 // (Ground or Space) and what lies under the sky (Calendar or Atmosphere); its third row a test weather for the sky
 // (Real = the real weather), a test wind, and the Sun and Moon's arc across the sky. Everything except the arc is

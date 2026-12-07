@@ -1,0 +1,71 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import "../../"
+import "."
+
+// The night looks of the two edge panels: which one each panel wears, and the colours they share. A night is dark in
+// Light mode too, so its text does not follow the theme; only the accent does (made lighter when it is too dark to see).
+//   settings.json: panel.looks.hub and panel.looks.control, "default" or the id of a look below
+Singleton {
+    id: root
+
+    readonly property var looks: ({
+        hub: [{ id: "default", name: "Default" }, { id: "horizon", name: "Horizon" }, { id: "goose", name: "Goose" }, { id: "planet", name: "Planet" }],
+        control: [{ id: "default", name: "Default" }, { id: "horizon", name: "Horizon" }, { id: "fox", name: "Fox" }, { id: "moon", name: "Moon" }]
+    })
+    readonly property var names: ({ hub: "Hub", control: "Control Center" })
+    readonly property string hub: look("hub")
+    readonly property string control: look("control")
+    function look(panel) {
+        const id = Config.getSetting("panel.looks." + panel, "default");
+        return looks[panel].some(x => x.id === id) ? id : "default";
+    }
+    function wear(panel, id) { if (look(panel) !== id) Config.setSetting("panel.looks." + panel, id); }
+
+    // the room a look needs on the screen: the panel's window (Main.qml) as tall as the screen, wide enough for its light
+    function wide(id, w) { return id === "goose" || id === "fox" ? w : Math.min(w, id === "planet" || id === "moon" ? 1420 : 850); }
+    function room(panel, t, w, h) {
+        const id = panel === "controlcenter" ? control : panel === "blankpanel" ? hub : "default";
+        if (!t || id === "default") return t;
+        const own = panel === "controlcenter" && id === "horizon" ? 720 : wide(id, w);
+        return Object.assign({}, t, { w: own, h: h, rx: panel === "blankpanel" ? 0 : w - own, ry: 0 });
+    }
+    // how long a look takes to open: Horizon grows out of a star, the others fade in
+    function opening(id) { return id === "horizon" ? 700 : 340; }
+
+    // ---------- Edit panel ----------
+    property bool editing: false
+    property string editPanel: "hub"     // the panel it was opened from, and goes back to
+    property string editScreen: ""
+    signal editFinished(string panel, string screenName)
+    function startEdit(panel, screenName) { editPanel = panel; editScreen = screenName || ""; editing = true; }
+    function endEdit() { if (editing) { editing = false; editFinished(editPanel, editScreen); } }
+
+    // ---------- colours ----------
+    readonly property color accent: {
+        const c = ThemeBackend.mauve, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = lum < 0.6 ? (0.6 - lum) / (1 - lum) : 0;
+        return Qt.rgba(c.r + (1 - c.r) * k, c.g + (1 - c.g) * k, c.b + (1 - c.b) * k, 1);
+    }
+    readonly property color pale: Qt.rgba((accent.r + 1) / 2, (accent.g + 1) / 2, (accent.b + 1) / 2, 1)
+    readonly property color ink: "#07090e"
+    readonly property color text: "#f1f5f6"
+    readonly property color sub: Qt.rgba(225 / 255, 234 / 255, 238 / 255, 0.68)
+    readonly property color dim: Qt.rgba(225 / 255, 234 / 255, 238 / 255, 0.40)
+    readonly property color hair: Qt.rgba(225 / 255, 234 / 255, 238 / 255, 0.13)
+    readonly property color veil: Qt.rgba(1, 1, 1, 0.05)
+    readonly property color veilHover: Qt.rgba(1, 1, 1, 0.10)
+    readonly property string font: gsf.status === FontLoader.Ready ? gsf.name : ThemeBackend.fontFamily
+    readonly property string shaders: "file://" + Caching.anserinDir + "/assets/shaders/night/"
+    // fast out, then settling: the curve most things in these looks move on
+    readonly property var out: [0.16, 1, 0.3, 1, 1, 1]
+    readonly property var spring: [0.3, 1.45, 0.5, 1, 1, 1]
+
+    // loaded the first time a night look is worn, and kept
+    readonly property bool wanted: hub !== "default" || control !== "default" || editing || PanelLayout.editing
+                                   || PanelLayout.style("user") === "horizon" || PanelLayout.style("weather") === "horizon"
+    function loadFont() { if (wanted) gsf.source = "file://" + Caching.anserinDir + "/assets/fonts/GoogleSansFlex.ttf"; }
+    onWantedChanged: loadFont()
+    Component.onCompleted: loadFont()
+    FontLoader { id: gsf }
+}

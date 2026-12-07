@@ -1,8 +1,10 @@
 import QtQuick
+import "../../night" as NightLooks
 
 // Smart Home Action Tile with bouncy spring pop and subtle top-left -> bottom-right hover sheen.
 Item {
     id: act
+    property bool night: false           // in a night look: one plain line (features/night)
     property string icon: "󰉋"
     property string title: "Action"
     property string actionText: "Open"
@@ -22,13 +24,14 @@ Item {
 
     signal triggered()
 
-    implicitHeight: 54
+    implicitHeight: night ? 50 : 54
     height: implicitHeight
 
     SpringVal { id: scSp; target: !act.interactive ? 1.0 : (ma.pressed ? 0.96 : (hov.hovered ? 1.015 : 1.0)); stiffness: 540; damping: 0.44; eps: 0.001 }
-    scale: scSp.value
+    scale: night ? 1 : scSp.value
 
     Rectangle {
+        visible: !act.night
         anchors.fill: parent
         radius: Math.max(10, Math.min(20, act.cornerRadius))
         color: act.liquidGlass
@@ -45,6 +48,7 @@ Item {
     }
 
     Row {
+        visible: !act.night
         anchors.left: parent.left; anchors.leftMargin: 13
         anchors.right: pillBtn.left; anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
@@ -67,6 +71,7 @@ Item {
     }
 
     Rectangle {
+        visible: !act.night
         id: pillBtn
         anchors.right: parent.right; anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
@@ -83,7 +88,15 @@ Item {
 
     HoverHandler { id: hov; enabled: act.interactive }
     MouseArea {
+        visible: !act.night
         id: ma; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: act.interactive
         onClicked: { scSp.kick(0.75); act.triggered(); }
+    }
+
+    Loader {
+        id: nightRow
+        anchors.fill: parent
+        active: act.night
+        sourceComponent: NightLooks.NightActionRow { src: act }
     }
 }

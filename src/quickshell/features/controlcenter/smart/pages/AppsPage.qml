@@ -80,8 +80,8 @@ Column {
         signal picked(int idx)
 
         width: parent.width; height: 108; radius: 14
-        color: page.app.cTile
-        border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.24)
+        color: page.app.night ? "transparent" : page.app.cTile
+        border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.24)
 
         readonly property int colIdx: currentIndex % 2
         readonly property int rowIdx: Math.floor(currentIndex / 2)
@@ -112,7 +112,7 @@ Column {
                         visible: !slotCell.selected
                         anchors.centerIn: parent; spacing: 5
                         Text { text: pg4.icons[slotCell.index]; font.family: page.app.iconFont; font.pixelSize: 11; color: page.app.cSub; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: pg4.labels[slotCell.index]; font.family: page.app.uiFont; font.pixelSize: 10; font.weight: Font.Medium; color: page.app.cSub; anchors.verticalCenter: parent.verticalCenter }
+                        Text { text: pg4.labels[slotCell.index]; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); font.weight: Font.Medium; color: page.app.cSub; anchors.verticalCenter: parent.verticalCenter }
                     }
                     HoverHandler { id: slotHov }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pg4.picked(slotCell.index) }
@@ -124,22 +124,22 @@ Column {
             gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: page.app.cAccent } GradientStop { position: 1.0; color: page.app.cAccent2 } }
             Row { anchors.centerIn: parent; spacing: 5
                 Text { text: pg4.badgeIcon; font.family: page.app.iconFont; font.pixelSize: 11; color: page.app.cOnAccent; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: pg4.labels[pg4.currentIndex]; font.family: page.app.uiFont; font.pixelSize: 10; font.bold: true; color: page.app.cOnAccent; anchors.verticalCenter: parent.verticalCenter } }
+                Text { text: pg4.labels[pg4.currentIndex]; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); font.bold: true; color: page.app.cOnAccent; anchors.verticalCenter: parent.verticalCenter } }
         }
     }
 
     // Compact Auto-Managed Launcher Status Strip
     Rectangle {
         width: parent.width; height: 50; radius: Math.max(12, page.app.cornerRadius - 2)
-        color: page.app.cCard
-        border.width: 1; border.color: page.app.darkMode ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07)
+        color: page.app.night ? "transparent" : page.app.cCard
+        border.width: page.app.night ? 0 : 1; border.color: page.app.darkMode ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07)
         Row {
-            anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 9
+            anchors.left: parent.left; anchors.leftMargin: page.app.night ? 0 : 14; anchors.verticalCenter: parent.verticalCenter; spacing: page.app.night ? 12 : 9
             Text { text: "󰵆"; font.family: page.app.iconFont; font.pixelSize: 15; color: page.app.cAccent; anchors.verticalCenter: parent.verticalCenter }
             Column {
                 spacing: 1
-                Text { text: "Launcher: Automatic"; font.family: page.app.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; color: page.app.cText }
-                Text { text: "Smart Rank is on by default. The terminal is found automatically."; font.family: page.app.uiFont; font.pixelSize: 9; color: page.app.cSub }
+                Text { text: "Launcher: Automatic"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.weight: Font.DemiBold; color: page.app.cText }
+                Text { text: "Smart Rank is on by default. The terminal is found automatically."; font.family: page.app.uiFont; font.pixelSize: page.app.fz(9); color: page.app.cSub }
             }
         }
     }
@@ -186,11 +186,11 @@ Column {
             visible: page.dockEnabled; width: parent.width; spacing: 7
             Item {
                 width: parent.width; height: 22
-                Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "DOCK APPLICATIONS (" + page.dockApps.length + ")"; font.family: page.app.uiFont; font.pixelSize: 9; font.letterSpacing: 1.0; color: page.app.cSub }
+                Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: (page.app.night ? "Dock applications (" : "DOCK APPLICATIONS (") + page.dockApps.length + ")"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(9); font.letterSpacing: page.app.night ? 0 : 1.0; color: page.app.cSub }
                 Rectangle {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; height: 22; width: 48; radius: 11
                     color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.16)
-                    Text { anchors.centerIn: parent; text: page.dockEditing ? "Done" : "Edit"; font.family: page.app.uiFont; font.pixelSize: 10; font.bold: true; color: page.app.cAccent }
+                    Text { anchors.centerIn: parent; text: page.dockEditing ? "Done" : "Edit"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); font.bold: true; color: page.app.cAccent }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: {
@@ -208,11 +208,11 @@ Column {
                     Rectangle {
                         id: da; required property var modelData; required property int index
                         Layout.fillWidth: true; Layout.preferredWidth: 1; height: 44; radius: 12; color: page.app.cTile
-                        border.width: 1; border.color: page.app.darkMode ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.06)
+                        border.width: page.app.night ? 0 : 1; border.color: page.app.darkMode ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.06)
                         Row { anchors.left: parent.left; anchors.leftMargin: 11; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                             Text { visible: !da.modelData.iconUrl; text: da.modelData.icon; font.family: page.app.iconFont; font.pixelSize: 14; color: page.app.cAccent }
                             Image { visible: !!da.modelData.iconUrl; width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter; source: da.modelData.iconUrl || ""; sourceSize: Qt.size(36, 36); fillMode: Image.PreserveAspectFit; smooth: true }
-                            Text { text: da.modelData.name; font.family: page.app.uiFont; font.pixelSize: 11; color: page.app.cText } }
+                            Text { text: da.modelData.name; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); color: page.app.cText } }
                         Rectangle {
                             anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter
                             width: 24; height: 24; radius: 12; color: Qt.rgba(1, 0.45, 0.45, 0.16)
@@ -230,8 +230,8 @@ Column {
             visible: page.dockEnabled; width: parent.width; spacing: 9
             Item {
                 width: parent.width; height: 18
-                Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "DOCK POSITION"; font.family: page.app.uiFont; font.pixelSize: 9; font.letterSpacing: 1.0; color: page.app.cSub }
-                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: page.dockPositionNames[page.dockPosIdx]; font.family: page.app.uiFont; font.pixelSize: 10; font.bold: true; color: page.app.cAccent }
+                Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: page.app.night ? "Position" : "DOCK POSITION"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(9); font.letterSpacing: page.app.night ? 0 : 1.0; color: page.app.cSub }
+                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: page.dockPositionNames[page.dockPosIdx]; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); font.bold: true; color: page.app.cAccent }
             }
             PositionGrid4 {
                 currentIndex: page.dockPosIdx
@@ -306,7 +306,7 @@ Column {
                     width: parent.width - 24
                     text: "Paused while Performance mode is on."
                     font.family: page.app.uiFont
-                    font.pixelSize: 10
+                    font.pixelSize: page.app.fz(10)
                     color: page.app.cSub
                     wrapMode: Text.WordWrap
                 }

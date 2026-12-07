@@ -6,6 +6,7 @@ import Quickshell.Io
 import "../../"
 import "../../ui"
 import "../launcher"
+import "../night" as NightLooks
 import "LauncherFilterLogic.js" as FilterLogic
 import "../../core/WindowRegistry.js" as WindowRegistry
 import "EmojiData.js" as EmojiData
@@ -22,7 +23,9 @@ Item {
     // false: the search field takes focus only when clicked or typed into from the list, not on opening or a tab change
     property bool autoFocus: true
     // the search field has focus (the left edge panel stays open meanwhile)
-    readonly property bool searchFocused: searchInput.hasFocus
+    readonly property bool searchFocused: searchInput.hasFocus || Boolean(nightView.item && nightView.item.typing)
+    // in a night look (features/night): drawn there, searched and opened here
+    property bool night: false
     signal closeRequested()
 
     function s(val) {
@@ -949,11 +952,19 @@ Item {
         closeLauncher();
     }
 
+    Loader {
+        id: nightView
+        anchors.fill: parent
+        anchors.leftMargin: 12; anchors.rightMargin: 12
+        active: root.night
+        sourceComponent: NightLooks.NightLauncher { host: root; apps: appModel; emoji: emojiModel }
+    }
+
     Item {
         id: contentContainer
         anchors.fill: parent
         anchors.margins: root.s(14)
-        visible: width > 0 && height > 0
+        visible: !root.night && width > 0 && height > 0
         clip: true
 
         readonly property bool isSearchAtBottom: root.searchAtBottom

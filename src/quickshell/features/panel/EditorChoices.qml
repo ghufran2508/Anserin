@@ -2,7 +2,7 @@ import QtQuick
 import "../../"
 import "../../ui"
 
-// A named row of choices for Edit panel's side cards (the Weather scene, the Music styles): the one in use fills
+// A named row of choices for Edit module's side cards (the Weather scene, the Music styles): the one in use fills
 // with the theme's main colour; `enabledRow` dims the row and stops it.
 Column {
     id: choices

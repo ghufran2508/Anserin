@@ -22,9 +22,9 @@ Item {
     property bool previewMode: false
     property string previewAppearance: "original"
     property string previewCover: ""
-    // Music's settings (panel.music, set in Edit panel)
+    // Music's settings (panel.music, set in Edit module)
     readonly property var appearanceSettings: PanelLayout.music
-    // the section a style opens on (0 Equalizer, 1 Lyrics), chosen per style in Edit panel
+    // the section a style opens on (0 Equalizer, 1 Lyrics), chosen per style in Edit module
     function firstSection() { return PanelLayout.firstPage(appearance) === "eq" ? 0 : 1; }
     readonly property string appearance: previewMode ? previewAppearance : (["original", "m3", "m5", "minimal"].indexOf(appearanceSettings.style) >= 0 ? appearanceSettings.style : "original")
     // the lyrics' look for this style: "classic" (LyricsView), "code" (CodeLyricsView) or "words" (WordLyricsView),

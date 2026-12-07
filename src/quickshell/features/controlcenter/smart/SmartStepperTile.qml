@@ -1,8 +1,10 @@
 import QtQuick
+import "../../night" as NightLooks
 
 // Smart Home Numeric Stepper Tile ([ − ]   value   [ + ]) — centered numeral, zero overlap!
 Item {
     id: stp
+    property bool night: false           // in a night look: one plain line (features/night)
     property string icon: "󰔛"
     property string title: "Value"
     property real value: 15
@@ -26,10 +28,11 @@ Item {
 
     implicitWidth: 200
     width: (parent && parent.columns === undefined) ? parent.width : implicitWidth
-    implicitHeight: 82
+    implicitHeight: night ? 50 : 82
     height: implicitHeight
 
     Rectangle {
+        visible: !stp.night
         anchors.fill: parent
         radius: Math.max(10, Math.min(20, stp.cornerRadius))
         color: stp.liquidGlass
@@ -40,6 +43,7 @@ Item {
     }
 
     Row {
+        visible: !stp.night
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
         anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 10
         spacing: 7
@@ -68,6 +72,7 @@ Item {
     }
 
     Item {
+        visible: !stp.night
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.bottomMargin: 10
         height: 28
@@ -97,5 +102,12 @@ Item {
             canClick: stp.value < stp.to
             onHit: stp.changed(Math.min(stp.to, stp.value + stp.step))
         }
+    }
+
+    Loader {
+        id: nightRow
+        anchors.fill: parent
+        active: stp.night
+        sourceComponent: NightLooks.NightStepperRow { src: stp }
     }
 }

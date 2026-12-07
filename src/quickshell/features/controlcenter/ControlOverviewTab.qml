@@ -1,8 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Bluetooth
-import Quickshell.Networking
 import "../../"
 import "../../ui"
 import "."
@@ -11,17 +8,8 @@ import "."
 ColumnLayout {
     id: overviewTab
     property var ctrl
-    property var closeSeq
-    property var briSync
-    property var volSync
-    property var micSync
-    property var briThrottle
-    property var recCheckProc
+    property var actions
 
-    function refreshTiles() {
-        nightLightBtn.updateState();
-        coffeeBtn.updateState();
-    }
 
     anchors.fill: parent
     anchors.margins: ctrl.s(4)
@@ -51,20 +39,11 @@ ColumnLayout {
             accent2: overviewTab.ctrl.cAccent2
             value: overviewTab.ctrl.briLevel
             onAdjusted: (v) => overviewTab.ctrl.applyBrightness(v)
-            onDragStarted: overviewTab.briSync.stop()
-            onDragFinished: overviewTab.briSync.restart()
+            onDragStarted: overviewTab.actions.hold("bri")
+            onDragFinished: overviewTab.actions.release("bri")
             onStepped: Sounds.playSfx("reusables/draggable/tick.wav", 0.6)
             onLockedFull: Sounds.playSfx("reusables/draggable/lock.wav")
-            onClicked: {
-                overviewTab.briThrottle.stop();
-                overviewTab.briThrottle.targetPct = -1;
-                let target = overviewTab.ctrl.briLevel > 5 ? 0 : 100;
-                overviewTab.ctrl.briLevel = target;
-                overviewTab.ctrl.isDraggingBri = true;
-                overviewTab.briSync.restart();
-                Sounds.playSfx(target > 0 ? "reusables/switch/sfx.wav" : "reusables/toggle/sfx.wav");
-                Quickshell.execDetached(["bash", Caching.qsDir + "/../scripts/brightness.sh", "set", overviewTab.ctrl.briToActual(target).toString()]);
-            }
+            onClicked: overviewTab.actions.flipBrightness()
         }
 
         WaveDial {
@@ -80,16 +59,11 @@ ColumnLayout {
             muted: overviewTab.ctrl.sysMuted
             value: overviewTab.ctrl.volLevel
             onAdjusted: (v) => overviewTab.ctrl.applyVolume(v)
-            onDragStarted: overviewTab.volSync.stop()
-            onDragFinished: overviewTab.volSync.restart()
+            onDragStarted: overviewTab.actions.hold("vol")
+            onDragFinished: overviewTab.actions.release("vol")
             onStepped: Sounds.playSfx("reusables/draggable/tick.wav", 0.6)
             onLockedFull: Sounds.playSfx("reusables/draggable/lock.wav")
-            onClicked: {
-                if (Audio.defaultSink) {
-                    Sounds.playSfx(overviewTab.ctrl.sysMuted ? "reusables/switch/sfx.wav" : "reusables/toggle/sfx.wav");
-                    Audio.toggleMute(Audio.defaultSink);
-                }
-            }
+            onClicked: overviewTab.actions.flipVolume()
         }
 
         WaveDial {
@@ -105,16 +79,11 @@ ColumnLayout {
             muted: overviewTab.ctrl.sysMicMuted
             value: overviewTab.ctrl.micLevel
             onAdjusted: (v) => overviewTab.ctrl.applyMic(v)
-            onDragStarted: overviewTab.micSync.stop()
-            onDragFinished: overviewTab.micSync.restart()
+            onDragStarted: overviewTab.actions.hold("mic")
+            onDragFinished: overviewTab.actions.release("mic")
             onStepped: Sounds.playSfx("reusables/draggable/tick.wav", 0.6)
             onLockedFull: Sounds.playSfx("reusables/draggable/lock.wav")
-            onClicked: {
-                if (Audio.defaultSource) {
-                    Sounds.playSfx(overviewTab.ctrl.sysMicMuted ? "reusables/switch/sfx.wav" : "reusables/toggle/sfx.wav");
-                    Audio.toggleMute(Audio.defaultSource);
-                }
-            }
+            onClicked: overviewTab.actions.flipMic()
         }
     }
 
@@ -135,16 +104,8 @@ ColumnLayout {
             activeColor: overviewTab.ctrl.cAccent
             activeColor2: overviewTab.ctrl.cAccent2
             isActive: overviewTab.ctrl.wifiRadioEnabled
-            onLeftClicked: {
-                const next = !Networking.wifiEnabled;
-                Sounds.playSfx(next ? "reusables/switch/sfx.wav" : "reusables/toggle/sfx.wav");
-                Networking.wifiEnabled = next;
-            }
-            onRightClicked: {
-                Sounds.playSfx("system/quick_click.wav");
-                overviewTab.closeSeq.start();
-                Quickshell.execDetached(["bash", Caching.anserinDir + "/scripts/qs_manager.sh", "toggle", "blankpanel", "network"]);
-            }
+            onLeftClicked: overviewTab.actions.flipWifi()
+            onRightClicked: overviewTab.actions.openNetwork()
         }
 
         ControlQuickTile {
@@ -154,18 +115,8 @@ ColumnLayout {
             activeColor: overviewTab.ctrl.cAccent
             activeColor2: overviewTab.ctrl.cAccent2
             isActive: overviewTab.ctrl.btRadioEnabled
-            onLeftClicked: {
-                if (Bluetooth.defaultAdapter) {
-                    const next = !Bluetooth.defaultAdapter.enabled;
-                    Sounds.playSfx(next ? "reusables/switch/sfx.wav" : "reusables/toggle/sfx.wav");
-                    Bluetooth.defaultAdapter.enabled = next;
-                }
-            }
-            onRightClicked: {
-                Sounds.playSfx("system/quick_click.wav");
-                overviewTab.closeSeq.start();
-                Quickshell.execDetached(["bash", Caching.anserinDir + "/scripts/qs_manager.sh", "toggle", "blankpanel", "network"]);
-            }
+            onLeftClicked: overviewTab.actions.flipBluetooth()
+            onRightClicked: overviewTab.actions.openNetwork()
         }
 
         ControlQuickTile {
@@ -175,23 +126,7 @@ ColumnLayout {
             activeColor: "#ff8c8c"
             activeColor2: "#ffb4a2"
             isActive: overviewTab.ctrl.airplaneOn
-            onLeftClicked: {
-                let enableAirplane = !isActive;
-                Sounds.playSfx(enableAirplane ? "reusables/switch/sfx.wav" : "reusables/toggle/sfx.wav");
-                overviewTab.ctrl.airplaneOn = enableAirplane;
-                if (enableAirplane) {
-                    overviewTab.ctrl.btStateBeforeAirplane = overviewTab.ctrl.btRadioEnabled;
-                    overviewTab.ctrl.wifiStateBeforeAirplane = overviewTab.ctrl.wifiRadioEnabled;
-                    Networking.wifiEnabled = false;
-                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = false;
-                } else {
-                    let restoreWifi = overviewTab.ctrl.wifiStateBeforeAirplane;
-                    let restoreBt = overviewTab.ctrl.btStateBeforeAirplane;
-                    if (!restoreWifi && !restoreBt) restoreWifi = true;
-                    Networking.wifiEnabled = restoreWifi;
-                    if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = restoreBt;
-                }
-            }
+            onLeftClicked: overviewTab.actions.flipAirplane()
         }
     }
 
@@ -206,69 +141,14 @@ ColumnLayout {
         transform: Translate { x: overviewTab.ctrl.rowSlideDistance * (1.0 - overviewTab.ctrl.introQuickActions) }
 
         ControlQuickTile {
-            id: nightLightBtn
             ctrl: overviewTab.ctrl
             iconText: "󰖔"
             slashWhenOff: false
             activeColor: "#f5b971"
             activeColor2: "#f79d65"
-
-            function updateState() {
-                let anyEnabled = false;
-                if (typeof BlueLight !== "undefined" && typeof BlueLight.isAnyEnabled === "function") {
-                    anyEnabled = BlueLight.isAnyEnabled();
-                } else if (typeof Config !== "undefined") {
-                    let ds = Config.getSetting("display", {"monitors": {}});
-                    let mons = (ds && ds.monitors) ? ds.monitors : {};
-                    for (let mName in mons) {
-                        if (mons[mName] && mons[mName].enabled) { anyEnabled = true; break; }
-                    }
-                }
-                isActive = anyEnabled;
-            }
-
-            Component.onCompleted: updateState()
-
-            Connections {
-                target: typeof Config !== "undefined" ? Config : null
-                enabled: overviewTab.ctrl.visible
-                ignoreUnknownSignals: true
-                function onSettingsLoaded() { nightLightBtn.updateState(); }
-            }
-            Connections {
-                target: typeof BlueLight !== "undefined" ? BlueLight : null
-                enabled: overviewTab.ctrl.visible
-                ignoreUnknownSignals: true
-                function onSettingsChanged() { nightLightBtn.updateState(); }
-            }
-
-            onLeftClicked: {
-                let target = !nightLightBtn.isActive;
-                Sounds.playSfx(target ? "reusables/switch/sfx.wav" : "reusables/toggle/sfx.wav");
-                nightLightBtn.isActive = target;
-                let monNames = [];
-                let ds = typeof Config !== "undefined" ? Config.getSetting("display", {"monitors": {}}) : {"monitors": {}};
-                let mons = (ds && ds.monitors) ? ds.monitors : {};
-                for (let m in mons) if (monNames.indexOf(m) === -1) monNames.push(m);
-                if (typeof Quickshell !== "undefined" && Quickshell.screens) {
-                    for (let i = 0; i < Quickshell.screens.length; i++) {
-                        let scr = Quickshell.screens[i];
-                        if (scr && scr.name && monNames.indexOf(scr.name) === -1) monNames.push(scr.name);
-                    }
-                }
-                if (monNames.length > 0) {
-                    for (let i = 0; i < monNames.length; i++) BlueLight.setEnabled(monNames[i], target);
-                } else {
-                    BlueLight.setEnabled("", target);
-                }
-                nightLightBtn.updateState();
-            }
-
-            onRightClicked: {
-                Sounds.playSfx("system/quick_click.wav");
-                overviewTab.closeSeq.start();
-                Quickshell.execDetached(["bash", Caching.anserinDir + "/scripts/qs_manager.sh", "toggle", "guide", "display"]);
-            }
+            isActive: overviewTab.actions.nightLight
+            onLeftClicked: overviewTab.actions.flipNightLight()
+            onRightClicked: overviewTab.actions.openNightLight()
         }
 
         ControlQuickTile {
@@ -281,16 +161,8 @@ ColumnLayout {
             isActive: Caffeine.enabled
             readonly property bool showsTime: isActive && isHovered && !Caffeine.forever
             dynamicText: showsTime ? Caffeine.remainingTimeString : ""
-            function updateState() { Caffeine.updateRemaining(); }
-            onLeftClicked: {
-                const next = !Caffeine.enabled;
-                Sounds.playSfx(next ? "reusables/switch/sfx.wav" : "reusables/toggle/sfx.wav");
-                Caffeine.toggle();
-            }
-            onRightClicked: {
-                Sounds.playSfx("network/tick-1.wav");
-                Caffeine.extend();
-            }
+            onLeftClicked: overviewTab.actions.flipAwake()
+            onRightClicked: overviewTab.actions.extendAwake()
         }
 
         ControlQuickTile {
@@ -299,14 +171,10 @@ ColumnLayout {
             slashWhenOff: false
             activeColor: overviewTab.ctrl.cAccent
             activeColor2: overviewTab.ctrl.cAccent2
-            onLeftClicked: {
-                Sounds.playSfx("system/quick_click.wav");
-                overviewTab.ctrl.launchCapture("photo");
-            }
+            onLeftClicked: overviewTab.actions.capture()
         }
 
         ControlQuickTile {
-            id: recordBtn
             ctrl: overviewTab.ctrl
             iconText: "󰑊"
             slashWhenOff: false
@@ -314,19 +182,9 @@ ColumnLayout {
             activeColor: "#ff6b6b"
             activeColor2: "#ff9e7d"
             dynamicText: isActive ? overviewTab.ctrl.recTimeText : ""
-            onLeftClicked: {
-                Sounds.playSfx(overviewTab.ctrl.isRecording ? "reusables/toggle/sfx.wav" : "reusables/switch/sfx.wav");
-                if (overviewTab.ctrl.isRecording) {
-                    Quickshell.execDetached(["bash", Caching.anserinDir + "/scripts/screenshot.sh"]);
-                    recRecheck.restart();
-                } else {
-                    overviewTab.ctrl.launchCapture("video");
-                }
-            }
+            onLeftClicked: overviewTab.actions.flipRecording()
         }
     }
-
-    Timer { id: recRecheck; interval: 1500; onTriggered: { if (overviewTab.ctrl.recDir !== "") overviewTab.recCheckProc.running = true; } }
 
     // ---- layer 4: Original NotificationBox ----
     NotificationBox {

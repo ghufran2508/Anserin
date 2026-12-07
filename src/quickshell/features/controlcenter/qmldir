@@ -3,3 +3,5 @@ WaveDial 1.0 WaveDial.qml
 WaveFill 1.0 WaveFill.qml
 ControlQuickTile 1.0 ControlQuickTile.qml
 ControlOverviewTab 1.0 ControlOverviewTab.qml
+ControlActions 1.0 ControlActions.qml
+ControlDefaultView 1.0 ControlDefaultView.qml

@@ -9,7 +9,7 @@ import "../../../lock"
 import "../../../lock/duckspace"
 
 // 4D. THEME -> LOCK SCREEN
-// Horizontal Style carousel (Dashboard / Simple / Duck space) with wheel/drag/click interaction matching SDDM & Edit panel,
+// Horizontal Style carousel (Dashboard / Simple / Duck space) with wheel/drag/click interaction matching SDDM & Edit module,
 // followed by contextual options for the selected style and the SDDM login screen selector.
 Column {
     id: page

@@ -8,6 +8,7 @@ import "../../../ui"
 import "../../../"
 import "CalculatorEngine.js" as Engine
 import "ConverterEngine.js" as Conv
+import "../../night" as NightLooks
 import "." as Local
 
 Item {
@@ -17,6 +18,8 @@ Item {
     property bool isActiveTab: typeof isCurrentTarget !== "undefined" ? isCurrentTarget : true
     property string safeActiveEdge: typeof activeEdge !== "undefined" ? activeEdge : "left"
 
+    property bool night: false          // in a night look (features/night) the plain calculator is drawn there
+    readonly property bool nightDrawn: night && !advanced && !converter
     property bool stateLoaded: false
     property var interceptedShortcuts: ["Return", "Enter"]
 
@@ -678,8 +681,15 @@ Item {
     Shortcut { enabled: root.shortcutsEnabled; sequence: "Return"; onActivated: root.handle("equals") }
     Shortcut { enabled: root.shortcutsEnabled; sequence: "Enter"; onActivated: root.handle("equals") }
 
+    Loader {
+        anchors.fill: parent
+        active: root.nightDrawn
+        sourceComponent: NightLooks.NightCalculator { host: root }
+    }
+
     Item {
         id: orientedRoot
+        visible: !root.nightDrawn
         anchors.centerIn: parent
         width: (root.counterRotation % 180 !== 0) ? parent.height : parent.width
         height: (root.counterRotation % 180 !== 0) ? parent.width : parent.height

@@ -54,8 +54,8 @@ Column {
         signal picked(int idx)
 
         width: parent.width; height: 108; radius: 14
-        color: page.app.cTile
-        border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.24)
+        color: page.app.night ? "transparent" : page.app.cTile
+        border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.24)
 
         readonly property int colIdx: currentIndex % 3
         readonly property int rowIdx: Math.floor(currentIndex / 3)

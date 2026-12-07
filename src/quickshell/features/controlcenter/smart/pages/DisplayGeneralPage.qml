@@ -78,7 +78,7 @@ Column {
             Text {
                 visible: monCard.nightOn && monCard.nightAuto && (dlogic.scheduleDescription || "") !== ""
                 width: parent.width; leftPadding: 4; wrapMode: Text.WordWrap
-                text: dlogic.scheduleDescription || ""; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub
+                text: dlogic.scheduleDescription || ""; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); color: page.app.cSub
             }
             SSlider {
                 app: page.app

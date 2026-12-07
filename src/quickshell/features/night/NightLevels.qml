@@ -1,0 +1,41 @@
+import QtQuick
+import "../../"
+import "."
+
+// The three levels on their threads.
+Column {
+    id: root
+    property var desk                    // NightSwitches
+    Repeater {
+        model: root.desk.levels
+        Item {
+            id: level
+            required property string modelData
+            readonly property real value: root.desk.value(modelData)
+            width: root.width; height: 44
+            NightIcon {
+                width: 24; height: 44
+                horizontalAlignment: Text.AlignLeft
+                text: root.desk.icon(level.modelData)
+                color: iconArea.containsMouse ? Night.text : Night.sub
+                MouseArea {
+                    id: iconArea
+                    anchors.fill: parent; anchors.leftMargin: -8; anchors.rightMargin: -4
+                    hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: root.desk.flip(level.modelData)
+                }
+            }
+            NightRail {
+                x: 34; width: parent.width - 72; height: 44
+                value: level.value / 100
+                onMoved: (v) => root.desk.apply(level.modelData, v * 100)
+                onReleased: root.desk.actions.release(level.modelData)
+                onStepped: Sounds.playSfx("reusables/draggable/tick.wav", 0.6)
+            }
+            NightText {
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                text: Math.round(level.value); font.pixelSize: 14; color: Night.sub; font.features: ({ "tnum": 1 })
+            }
+        }
+    }
+}

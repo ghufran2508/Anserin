@@ -3,7 +3,7 @@ import "../../"
 
 // The Smart bar: the floating test-and-settings bar first drawn for the Smart Weather style, in the theme's colours.
 // A dark see-through rounded bar with a hairline rim; its rows (SmartPill, SmartSlider, SmartLabel, SmartDivider in
-// a Row) stand centred one above the other. Edit panel's style editors and the duck editor use it.
+// a Row) stand centred one above the other. Edit module's style editors and the duck editor use it.
 Rectangle {
     id: bar
     default property alias rows: column.data

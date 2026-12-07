@@ -3,19 +3,19 @@ import QtQuick
 import Quickshell
 import "../../"
 
-// What the left edge panel's sidebar holds, shared by the panel, Edit panel and the Control Center's Panel page.
+// What the left edge panel's sidebar holds, shared by the panel, Edit module and the Control Center's Panel page.
 // settings.json:
 //   panel.sidebar  the sidebar's cells, top to bottom: a module id, or "" for an empty cell (at most ten
 //                  modules, as many as the sidebar has cells for; empty cells at the end are not saved). The sidebar is filled with as many empty cells
 //                  of about 44 px as fit, all the same height, the last reaching the foot of the sidebar, in the
-//                  panel and in Edit panel alike (cellLayout).
+//                  panel and in Edit module alike (cellLayout).
 //   panel.star     the module that opens first every time the panel opens ("" = the page used last)
-//   panel.styles   { system: "graphs" | "rings" | "bubble", user: "hero" | "slide", weather: "classic" | "dashboard" | "smart",
+//   panel.styles   { system: "graphs" | "rings" | "bubble", user: "hero" | "slide" | "horizon", weather: "classic" | "dashboard" | "smart" | "minimal" | "horizon",
 //                  network: "classic" | "radar" | "gargantua" }
-//   panel.smartWeather  { arc: bool, tone: "mirror" | "theme" } for the Smart Weather style (Edit panel's Smart bar)
+//   panel.smartWeather  { arc: bool, tone: "mirror" | "theme" } for the Smart Weather style (Edit module's Smart bar)
 //   panel.gargantua     { colour: "copper" | "champagne", tilt: bool, unified: bool } for the Gargantua Network style
 //   panel.music    the Anserin interface's own copy of Theme → Music (style "original" | "m3" | "m5" | "minimal", the covers,
-//                  m3Background, cavaEnabled, <style>FirstPage "lyrics" | "eq" and <style>Lyrics "classic" | "code" | "words"), set in Edit panel → Style →
+//                  m3Background, cavaEnabled, <style>FirstPage "lyrics" | "eq" and <style>Lyrics "classic" | "code" | "words"), set in Edit module → Style →
 //                  Music. It starts as a copy of theme.music the first time the Anserin interface runs without one;
 //                  Dynamic EQ stays theme.music.dynamicEq, as it sets the sound itself.
 Singleton {
@@ -31,13 +31,13 @@ Singleton {
         music: { name: "Music", icon: "󰎈", face: "../bar/faces/media/SideMediaFace.qml",
                  styles: [{ id: "original", name: "Classic" }, { id: "m3", name: "Split" }, { id: "m5", name: "Smart" }, { id: "minimal", name: "Minimal" }] },
         weather: { name: "Weather", icon: "\u{F0C2}", face: "../bar/faces/weather/SideWeatherFace.qml",
-                   styles: [{ id: "classic", name: "Classic" }, { id: "dashboard", name: "Dashboard" }, { id: "smart", name: "Smart" }, { id: "minimal", name: "Minimal" }] },
+                   styles: [{ id: "classic", name: "Classic" }, { id: "dashboard", name: "Dashboard" }, { id: "smart", name: "Smart" }, { id: "minimal", name: "Minimal" }, { id: "horizon", name: "Horizon" }] },
         network: { name: "Network", icon: "󰤨", face: "../bar/faces/wifi/SideWifiFace.qml",
                    styles: [{ id: "classic", name: "Classic" }, { id: "radar", name: "Radar" }, { id: "gargantua", name: "Gargantua" }] },
         launcher: { name: "Launcher", icon: "󰵆", face: "../bar/faces/LauncherFace.qml", live: true },
         timer: { name: "Timer", icon: "󰔛", face: "SideTimerFace.qml" },
         system: { name: "System", icon: "󰍛", styles: [{ id: "graphs", name: "Graphs" }, { id: "rings", name: "Activity rings" }, { id: "bubble", name: "Bubble" }, { id: "smart", name: "Smart" }, { id: "minimal", name: "Minimal" }] },
-        user: { name: "User", icon: "󰀄", styles: [{ id: "hero", name: "Hero" }, { id: "slide", name: "Slide" }] },
+        user: { name: "User", icon: "󰀄", styles: [{ id: "hero", name: "Hero" }, { id: "slide", name: "Slide" }, { id: "horizon", name: "Horizon" }] },
         wallpaper: { name: "Wallpaper", icon: "󰸉" },
         calculator: { name: "Calculator", icon: "󰃬" }
     })
@@ -63,7 +63,7 @@ Singleton {
     }
     // How many cells the sidebar shows and how tall each empty one is: as many empty cells of about `emptyCell`
     // as fit in `room` after the modules (heights: module id -> drawn height), all the same height so the last
-    // one ends at the foot. One rule for the panel and Edit panel, so both line up.
+    // one ends at the foot. One rule for the panel and Edit module, so both line up.
     function cellLayout(room, gap, heights, emptyCell) {
         let mods = 0, used = 0;
         for (const id of cells) if (id !== "") { mods++; used += heights[id] || 44; }
@@ -141,7 +141,7 @@ Singleton {
         const free = cells.indexOf("");
         return placeAt(moduleId, free !== -1 ? free : cells.length);
     }
-    // the shown modules in a new order (the same ids, as a drag in Edit panel leaves them); empty cells stay put
+    // the shown modules in a new order (the same ids, as a drag in Edit module leaves them); empty cells stay put
     function reorder(next) {
         if (!Array.isArray(next) || next.length !== order.length || next.some(id => order.indexOf(id) === -1)) return false;
         const c = cells.slice();
@@ -238,7 +238,7 @@ Singleton {
         }
     }
 
-    // ---------- Edit panel ----------
+    // ---------- Edit module ----------
     property bool editing: false
     // the System page's Bubble style is full screen: the panel it came from stays open until it is back
     property bool bubbleFull: false

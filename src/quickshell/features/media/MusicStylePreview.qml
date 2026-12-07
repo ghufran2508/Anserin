@@ -163,7 +163,7 @@ Item {
         }
     }
 
-    // Minimal ("minimal"): sketch at 625 x 565 (media/minimal/MinimalMusicStage.qml), following its Edit panel
+    // Minimal ("minimal"): sketch at 625 x 565 (media/minimal/MinimalMusicStage.qml), following its Edit module
     // choices: Background Orbs / Plain, Visualizer (20 bars), Wave (the light wave behind the top deck)
     Loader {
         active: root.minimal
@@ -263,7 +263,7 @@ Item {
         }
     }
 
-    // Smart ("m5"): sketch at 625 x 565 (media/smart/SmartMusicStage.qml) following its Edit panel choices:
+    // Smart ("m5"): sketch at 625 x 565 (media/smart/SmartMusicStage.qml) following its Edit module choices:
     // Tone Mirror / Theme (m5Tone) and Background Orbs / Plain (m5Background). Left: clock, title, output and
     // source rows, Classic-style lyrics, bottom bar; right: the clipped vinyl with its glowing seek arc.
     Loader {

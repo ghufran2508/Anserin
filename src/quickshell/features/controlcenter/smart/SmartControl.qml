@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../../../"
+import "../../night" as NightLooks
 import "../../guide/GuideTabs.js" as GuideTabs
 
 // Lightweight Smart Home Control tab shell: shared palette, SFX, category bar, toast, and lazy per-page hosting.
@@ -8,27 +9,31 @@ import "../../guide/GuideTabs.js" as GuideTabs
 Item {
     id: win
     property bool active: true
+    property bool night: false           // a night look (features/night): its palette, categories on a thread, plain lines
+    property bool thread: true           // false: that look has the categories somewhere else
     signal closeRequested()
 
     // ---------- theme palette (live Matugen / presets) ----------
     readonly property string iconFont: ThemeBackend.iconFont
-    readonly property string uiFont: ThemeBackend.fontFamily
+    readonly property string uiFont: night ? Night.font : ThemeBackend.fontFamily
     readonly property bool themeDark: (0.2126 * ThemeBackend.base.r + 0.7152 * ThemeBackend.base.g + 0.0722 * ThemeBackend.base.b) < 0.5
-    readonly property bool darkMode: themeDark
-    readonly property bool liquidGlass: ThemeBackend.liquidGlass
+    readonly property bool darkMode: night || themeDark
+    readonly property bool liquidGlass: !night && ThemeBackend.liquidGlass
     readonly property real cornerRadius: Math.max(12, Math.min(24, ThemeBackend.borderRadius + 8))
-    readonly property color cBase: ThemeBackend.base
-    readonly property color cCard: ThemeBackend.mantle
-    readonly property color cTile: ThemeBackend.surface0
-    readonly property color cTileHov: ThemeBackend.surface1
-    readonly property color cAccent: ThemeBackend.mauve
-    readonly property color cAccent2: ThemeBackend.peach
-    readonly property color cText: ThemeBackend.text
-    readonly property color cSub: ThemeBackend.subtext0
+    readonly property color cBase: night ? Night.ink : ThemeBackend.base
+    readonly property color cCard: night ? Qt.rgba(1, 1, 1, 0.04) : ThemeBackend.mantle
+    readonly property color cTile: night ? Qt.rgba(1, 1, 1, 0.05) : ThemeBackend.surface0
+    readonly property color cTileHov: night ? Qt.rgba(1, 1, 1, 0.10) : ThemeBackend.surface1
+    readonly property color cAccent: night ? Night.accent : ThemeBackend.mauve
+    readonly property color cAccent2: night ? Night.pale : ThemeBackend.peach
+    readonly property color cText: night ? Night.text : ThemeBackend.text
+    readonly property color cSub: night ? Night.sub : ThemeBackend.subtext0
     readonly property color cOnAccent: {
         const lum = 0.2126 * cAccent.r + 0.7152 * cAccent.g + 0.0722 * cAccent.b;
         return lum > 0.52 ? "#0b0e14" : "#ffffff";
     }
+    // small print grows in a night look, which has no small text
+    function fz(n) { return night ? Math.max(13, n + 2) : n; }
     readonly property string repoUrl: "file://" + (Quickshell.env("ANSERIN_DIR") || "").replace(/\/src\/?$/, "")
     readonly property string profileName: SystemInfo.username || ""
 
@@ -184,6 +189,7 @@ Item {
     // Soft ambient accent wash behind the page (pure GPU, zero Canvas FBO, zero hard circle edges)
     Rectangle {
         anchors.fill: parent
+        visible: !win.night
         opacity: win.darkMode ? (win.liquidGlass ? 0.10 : 0.07) : 0.06
         gradient: Gradient {
             GradientStop { position: 0.0; color: win.cAccent }
@@ -195,6 +201,7 @@ Item {
     // ---- 1. Category Bar (top-most, no header above it) ----
     SmartCategoryBar {
         id: catBar
+        visible: !win.night
         anchors.top: parent.top; anchors.topMargin: 14
         anchors.left: parent.left; anchors.right: parent.right
         anchors.leftMargin: 14; anchors.rightMargin: 14
@@ -216,22 +223,35 @@ Item {
         onSubPicked: (i) => win.selectSub(i)
     }
 
+    Loader {
+        id: nightHead
+        anchors.fill: parent
+        active: win.night
+        sourceComponent: NightLooks.NightSettingsHead { app: win }
+    }
+
     // ---- 2. Scrollable page body (lazy-loads ONLY the active page) ----
     BouncyFlickable {
         id: pageFlick
-        anchors.top: catBar.bottom; anchors.topMargin: 10
+        anchors.top: win.night ? parent.top : catBar.bottom; anchors.topMargin: win.night ? 56 : 10
         anchors.left: parent.left; anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.leftMargin: 14; anchors.rightMargin: 14; anchors.bottomMargin: 14
+        anchors.leftMargin: win.night ? (win.thread ? 160 : 0) : 14; anchors.rightMargin: win.night ? -14 : 14; anchors.bottomMargin: win.night ? 0 : 14
         contentWidth: width
-        contentHeight: pagesHost.implicitHeight + 18
+        contentHeight: pagesHost.implicitHeight + (win.night ? 90 : 18)
+        layer.enabled: win.night
+        layer.effect: ShaderEffect {
+            property real head: Math.min(1, pageFlick.contentY / 24) * 24 / Math.max(1, height)
+            property real foot: 90 / Math.max(1, height)
+            fragmentShader: Night.shaders + "fade.frag.qsb"
+        }
 
         SmartPages {
             id: pagesHost
             app: win
             active: win.active
             pageId: win.activePageId
-            width: pageFlick.width
+            width: pageFlick.width - (win.night ? 14 : 0)
             opacity: Math.max(0, Math.min(1, pageOpSp.value))
             transform: Translate { x: pageSlideSp.value }
         }
@@ -246,6 +266,7 @@ Item {
         opacity: Math.max(0, Math.min(1, toastSp.value))
         transform: Translate { y: (1.0 - toastSp.value) * 16 }
         color: win.cAccent
+        z: 5
         Text { id: toastLabel; anchors.centerIn: parent; text: win.toastText; font.family: win.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold; color: win.cOnAccent }
     }
 

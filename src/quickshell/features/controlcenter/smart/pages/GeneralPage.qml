@@ -119,10 +119,10 @@ Column {
         title: "Profile Account"; icon: "󰀄"; statusText: "ACTIVE"
         Rectangle {
             width: parent.width; height: 64; radius: 14
-            color: page.app.cTile
-            border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.36)
+            color: page.app.night ? "transparent" : page.app.cTile
+            border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.36)
             Row {
-                anchors.left: parent.left; anchors.leftMargin: 11; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                anchors.left: parent.left; anchors.leftMargin: page.app.night ? 0 : 11; anchors.verticalCenter: parent.verticalCenter; spacing: 12
                 Rectangle {
                     width: 44; height: 44; radius: 12
                     color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.16)
@@ -134,22 +134,23 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter; spacing: 2
                     Row {
                         spacing: 6
-                        Text { text: page.app.profileName; font.family: page.app.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold; color: page.app.cText }
+                        Text { text: page.app.profileName; font.family: page.app.uiFont; font.pixelSize: page.app.fz(13); font.weight: Font.DemiBold; color: page.app.cText }
                         Rectangle {
+                            visible: !page.app.night
                             anchors.verticalCenter: parent.verticalCenter; height: 16; width: 44; radius: 8
                             color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.22)
-                            Text { anchors.centerIn: parent; text: "Active"; font.family: page.app.uiFont; font.pixelSize: 9; font.bold: true; color: page.app.cAccent }
+                            Text { anchors.centerIn: parent; text: "Active"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(9); font.bold: true; color: page.app.cAccent }
                         }
                     }
-                    Text { text: "Local Account"; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub }
+                    Text { text: "Local Account"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); color: page.app.cSub }
                 }
             }
             Rectangle {
-                anchors.right: parent.right; anchors.rightMargin: 11; anchors.verticalCenter: parent.verticalCenter
-                height: 30; width: 64; radius: 15
-                color: selH.hovered ? page.app.cTileHov : Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.18)
-                border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.40)
-                Text { anchors.centerIn: parent; text: "Select"; font.family: page.app.uiFont; font.pixelSize: 11; font.bold: true; color: page.app.cAccent }
+                anchors.right: parent.right; anchors.rightMargin: page.app.night ? 0 : 11; anchors.verticalCenter: parent.verticalCenter
+                height: page.app.night ? 38 : 30; width: page.app.night ? 74 : 64; radius: height / 2
+                color: page.app.night ? (selH.hovered ? page.app.cText : page.app.cTileHov) : selH.hovered ? page.app.cTileHov : Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.18)
+                border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.40)
+                Text { anchors.centerIn: parent; text: "Select"; font.family: page.app.uiFont; font.pixelSize: page.app.night ? 14 : 11; font.bold: !page.app.night; color: page.app.night ? (selH.hovered ? page.app.cBase : page.app.cText) : page.app.cAccent }
                 HoverHandler { id: selH }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.app.sfx.playClick(); imagePicker.openPicker(page.avatarPath); } }
             }
@@ -177,11 +178,11 @@ Column {
                     scale: pSc.value
                     Rectangle {
                         anchors.fill: parent; radius: 13; color: pH.hovered ? page.app.cTileHov : page.app.cTile; clip: true
-                        border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, pH.hovered ? 0.48 : 0.16)
+                        border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, pH.hovered ? 0.48 : 0.16)
                         Rectangle { anchors.centerIn: parent; width: parent.width * 1.4 * rip.value; height: width; radius: width * 0.5; color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, Math.max(0, 0.25 * (1.0 - rip.value))); visible: rip.value > 0.02 }
                         Row { anchors.centerIn: parent; spacing: 5
                             Text { text: padB.modelData.icon; font.family: page.app.iconFont; font.pixelSize: 12; color: page.app.cAccent; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: padB.modelData.name; font.family: page.app.uiFont; font.pixelSize: 11; font.weight: Font.Medium; color: page.app.cText; anchors.verticalCenter: parent.verticalCenter } }
+                            Text { text: padB.modelData.name; font.family: page.app.uiFont; font.pixelSize: page.app.fz(11); font.weight: Font.Medium; color: page.app.cText; anchors.verticalCenter: parent.verticalCenter } }
                     }
                     HoverHandler { id: pH }
                     MouseArea { id: pMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -198,25 +199,26 @@ Column {
         app: page.app
         title: "Weather"; icon: "󰖕"; statusText: page.locCity.toUpperCase()
         Rectangle {
-            width: parent.width; height: 64; radius: 14; color: page.app.cTile; clip: true
-            border.width: 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.22)
+            width: parent.width; height: 64; radius: 14; color: page.app.night ? "transparent" : page.app.cTile; clip: true
+            border.width: page.app.night ? 0 : 1; border.color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.22)
             Rectangle {
+                visible: !page.app.night
                 anchors.fill: parent; radius: 14; opacity: 0.16
                 gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.0; color: page.app.cAccent } GradientStop { position: 1.0; color: "transparent" } }
             }
             Row {
-                anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                anchors.left: parent.left; anchors.leftMargin: page.app.night ? 0 : 14; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                 Text { text: "󰖕"; font.family: page.app.iconFont; font.pixelSize: 24; color: page.app.cAccent; anchors.verticalCenter: parent.verticalCenter }
                 Column { spacing: 1
-                    Text { text: page.weatherTemp + ", " + page.locCity; font.family: page.app.uiFont; font.pixelSize: 15; font.weight: Font.Light; color: page.app.cText }
-                    Text { text: page.weatherDesc + ", poll " + Math.round(page.weatherPoll) + "m"; font.family: page.app.uiFont; font.pixelSize: 10; color: page.app.cSub } }
+                    Text { text: page.weatherTemp + ", " + page.locCity; font.family: page.app.uiFont; font.pixelSize: page.app.fz(15); font.weight: Font.Light; color: page.app.cText }
+                    Text { text: page.weatherDesc + ", poll " + Math.round(page.weatherPoll) + "m"; font.family: page.app.uiFont; font.pixelSize: page.app.fz(10); color: page.app.cSub } }
             }
             Row {
-                anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 5
-                Rectangle { height: 26; width: 62; radius: 13; color: Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.16)
-                    Text { anchors.centerIn: parent; text: "Auto"; font.family: page.app.uiFont; font.pixelSize: 10; font.bold: true; color: page.app.cAccent }
+                anchors.right: parent.right; anchors.rightMargin: page.app.night ? 0 : 10; anchors.verticalCenter: parent.verticalCenter; spacing: 5
+                Rectangle { height: page.app.night ? 38 : 26; width: page.app.night ? 70 : 62; radius: height / 2; color: page.app.night ? page.app.cTileHov : Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.16)
+                    Text { anchors.centerIn: parent; text: "Auto"; font.family: page.app.uiFont; font.pixelSize: page.app.night ? 14 : 10; font.bold: !page.app.night; color: page.app.night ? page.app.cText : page.app.cAccent }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.locEditing = false; Location.detectAuto(); page.app.sfx.playQuick(); page.app.showToast("Detecting location…"); } } }
-                Rectangle { height: 26; width: 26; radius: 13; color: page.locEditing ? page.app.cAccent : (page.app.darkMode ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08))
+                Rectangle { height: page.app.night ? 38 : 26; width: height; radius: height / 2; color: page.locEditing ? page.app.cAccent : (page.app.darkMode ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08))
                     Text { anchors.centerIn: parent; text: "󰏫"; font.family: page.app.iconFont; font.pixelSize: 12; color: page.locEditing ? page.app.cOnAccent : page.app.cText }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { page.locEditing = !page.locEditing; page.app.sfx.playClick(); } } }
             }
