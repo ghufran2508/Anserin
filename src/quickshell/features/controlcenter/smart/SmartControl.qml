@@ -238,13 +238,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.leftMargin: win.night ? (win.thread ? 160 : 0) : 14; anchors.rightMargin: win.night ? -14 : 14; anchors.bottomMargin: win.night ? 0 : 14
         contentWidth: width
-        contentHeight: pagesHost.implicitHeight + (win.night ? 90 : 18)
-        layer.enabled: win.night
-        layer.effect: ShaderEffect {
-            property real head: Math.min(1, pageFlick.contentY / 24) * 24 / Math.max(1, height)
-            property real foot: 90 / Math.max(1, height)
-            fragmentShader: Night.shaders + "fade.frag.qsb"
-        }
+        contentHeight: pagesHost.implicitHeight + (win.night ? 72 : 18)
 
         SmartPages {
             id: pagesHost
