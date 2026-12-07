@@ -9,6 +9,7 @@ Item {
     property var hub
     property string edge: "left"
     readonly property bool hovered: hover.hovered
+    readonly property Item nightFx: sparks
     readonly property var fileItem: pages.fileItem
     function changed() {}
     function reveal() {}
@@ -19,11 +20,18 @@ Item {
     readonly property int at: hub.fileMode ? pages.place : hub.page
     property real spinTo: 0
     property real spin: spinTo
-    Behavior on spin { id: turning; NumberAnimation { duration: 800; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
+    property double lastSpinMs: 0
+    property int spinMs: 320
+    onSpinToChanged: {
+        const now = Date.now(), dt = now - lastSpinMs;
+        lastSpinMs = now;
+        spinMs = dt < 140 ? 120 : dt < 280 ? 200 : 320;
+    }
+    Behavior on spin { id: turning; NumberAnimation { duration: view.spinMs; easing.type: Easing.OutCubic } }
     // how far round one is from the front, the short way
     function away(i) { const n = Math.max(1, names.length), d = ((i % n) + n) % n; return d > n / 2 ? d - n : d; }
     // after both the list and the place in it have changed (File mode swaps them together)
-    function follow() { if (at >= 0) spinTo += away(at - Math.round(spinTo)); }
+    function follow() { if (view && typeof view.away === "function" && at >= 0) spinTo += away(at - Math.round(spinTo)); }
     onAtChanged: Qt.callLater(follow)
     onNamesChanged: Qt.callLater(follow)
     Component.onCompleted: settle()
@@ -31,7 +39,7 @@ Item {
         const n = names.length;
         if (n === 0) return;
         i = ((i % n) + n) % n;
-        if (hub.fileMode) hub.fileGo(pages.places[i].path); else hub.setPage(i);
+        if (hub.fileMode) pages.pickPlace(i); else hub.setPage(i);
     }
 
     property real rise: 0                // it comes in from the edge
@@ -92,10 +100,15 @@ Item {
                         NightText { width: Math.min(implicitWidth, 180); visible: text !== ""; text: name.words; font.pixelSize: 13; color: Night.sub }
                     }
                 }
-                MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: view.go(name.index) }
+                MouseArea {
+                    id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: (e) => { if (e.button === Qt.RightButton && view.hub.fileMode) pages.menuPlace(name.index, name); else view.go(name.index); }
+                }
             }
         }
         NightTools { hub: view.hub; x: 290; y: parent.height - 92 }
         NightPages { id: pages; hub: view.hub; x: 540; width: parent.width - x; height: parent.height; floating: true }
     }
+    NightFx { id: sparks }
 }

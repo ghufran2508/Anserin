@@ -16,16 +16,21 @@ Item {
 
     MouseArea { anchors.fill: parent; onClicked: masterWindow.switchWidget("hidden", "") }
 
+    property real shiftX: view.control ? 0 : 252
+    Behavior on shiftX { enabled: view.ctrl.visible; NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
+
     NightWindow {
         id: win
         edge: view.edge
         x: edge === "right" ? parent.width - width : 0
         y: 18; height: parent.height - 36
-        width: view.control ? 684 : 432
-        Behavior on width { enabled: view.ctrl.visible; NumberAnimation { duration: 550; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
+        width: 684
+        transform: Translate { x: view.edge === "right" ? view.shiftX : -view.shiftX }
+        contentOffsetX: view.edge === "right" ? -view.shiftX : 0
         seed: 7.9
         open: view.ctrl.introStar
         running: view.ctrl.visible
+        calm: Math.abs(view.shiftX - (view.control ? 0 : 252)) > 0.5
 
         NightTabs {
             anchors.right: parent.right; anchors.rightMargin: 28

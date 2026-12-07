@@ -11,12 +11,13 @@ Item {
     property bool open: false            // a page is open
     property int hot: -1                 // the star under the pointer
     readonly property bool hovered: hover.hovered
+    readonly property Item nightFx: sparks
     readonly property var fileItem: pages.fileItem
     function changed() { open = true; }
     function reveal() { open = true; }
-    // opened for a page (anserin msg open blankpanel network): that page
-    function settle() { if (typeof masterWindow !== "undefined" && hub.pageOf(masterWindow.activeArg) !== -1) open = true; }
-    Connections { target: view.hub; function onVisibleChanged() { if (!view.hub.visible) { view.open = false; view.hot = -1; } } }
+    // opened for a page (anserin msg open blankpanel network), or with a starred one: that page
+    function settle() { if (PanelLayout.star !== "" || (typeof masterWindow !== "undefined" && hub.pageOf(masterWindow.activeArg) !== -1)) open = true; }
+    Connections { target: view.hub; function onVisibleChanged() { if (!view.hub.visible) { view.open = false; view.hot = -1; view.waveQueue = []; } } }
 
     // the real star Anser carries the goose's name. at: the module's place on it; lb: where its words go
     readonly property var stars: [
@@ -40,7 +41,21 @@ Item {
         x: view.edge === "right" ? parent.width - width : 0
         width: Math.min(1180, parent.width); height: parent.height
         HoverHandler { id: hover }
-        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // a press on the sky stays in it
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onClicked: (e) => {
+                if (e.button !== Qt.LeftButton || view.hub.fileMode || e.x > 900) return;
+                const q = [];
+                for (let i = 0; i < gooseStars.count; i++) {
+                    const it = gooseStars.itemAt(i);
+                    if (!it) continue;
+                    const p = it.mapToItem(stage, 24, 24);
+                    q.push({ idx: i, at: Date.now() + Math.hypot(p.x - e.x, p.y - e.y) * 0.9 });
+                }
+                view.waveQueue = q;
+            }
+        }
 
         Item {
             id: goose
@@ -58,6 +73,7 @@ Item {
                 detail: "M316 168C286 120 236 70 150 38M306 176C276 136 236 104 176 78M294 184C270 156 244 134 204 118M276 240C244 290 200 330 148 352M264 240C238 280 206 306 166 322M250 240C232 264 212 282 182 290M196 186C160 192 130 198 96 202M200 226C166 226 140 222 110 218M470 120C478 128 488 134 500 134"
             }
             Repeater {
+                id: gooseStars
                 model: view.stars
                 Item {
                     id: star
@@ -68,17 +84,30 @@ Item {
                     readonly property bool on: here && view.open && !view.hub.fileMode && page === view.hub.page
                     readonly property bool hovered: view.hot === index
                     readonly property string name: PanelLayout.modules[modelData.id] ? PanelLayout.modules[modelData.id].name : ""
+                    function pulse() {
+                        Night.burst(starWrap, 24, 24, 5, 80, 6);
+                        wavePop.restart();
+                    }
                     x: view.fx + modelData.at[0] * view.k - 24; y: view.fy + modelData.at[1] * view.k - 24
                     z: hovered ? 2 : 1
                     width: 48; height: 48
-                    NightStar {
-                        anchors.centerIn: parent
-                        size: 17
-                        opacity: star.here ? 1 : 0.4
-                        scale: star.on ? 2.3 : star.hovered ? 1.6 : star.here ? 1 : 0.6
-                        rotation: star.on ? 90 : 0
-                        Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
-                        Behavior on rotation { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
+                    Item {
+                        id: starWrap
+                        anchors.fill: parent
+                        NightStar {
+                            anchors.centerIn: parent
+                            size: 17
+                            opacity: star.here ? 1 : 0.4
+                            scale: star.on ? 2.3 : star.hovered ? 1.6 : star.here ? 1 : 0.6
+                            rotation: star.on ? 90 : 0
+                            Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
+                            Behavior on rotation { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
+                        }
+                    }
+                    SequentialAnimation {
+                        id: wavePop
+                        NumberAnimation { target: starWrap; property: "scale"; to: 1.7; duration: 160; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: starWrap; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutCubic }
                     }
                     Column {
                         visible: star.here && opacity > 0
@@ -119,7 +148,8 @@ Item {
             visible: opacity > 0
             enabled: view.hub.fileMode
             Behavior on opacity { NumberAnimation { duration: 300 } }
-            onPicked: (i) => view.hub.fileGo(pages.places[i].path)
+            onPicked: (i) => pages.pickPlace(i)
+            onRightPicked: (i, rowItem) => pages.menuPlace(i, rowItem)
         }
         Item {
             width: pages.x - 20; height: parent.height
@@ -138,4 +168,19 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 220 } }
         }
     }
+    property var waveQueue: []
+    Timer {
+        interval: 24; repeat: true
+        running: view.waveQueue.length > 0 && view.hub.visible
+        onTriggered: {
+            const now = Date.now(), left = [];
+            for (let i = 0; i < view.waveQueue.length; i++) {
+                const w = view.waveQueue[i];
+                if (now >= w.at) { const it = gooseStars.itemAt(w.idx); if (it) it.pulse(); }
+                else left.push(w);
+            }
+            view.waveQueue = left;
+        }
+    }
+    NightFx { id: sparks }
 }

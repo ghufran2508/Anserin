@@ -9,6 +9,7 @@ Item {
     property string value: ""
     property real part: -1
     property string mid: ""              // a word between them
+    property bool glides: false          // its part already moves smoothly
     width: parent ? parent.width : 0
     height: part >= 0 ? 48 : 40
     NightText { anchors.verticalCenter: parent.verticalCenter; width: root.mid === "" ? parent.width * 0.5 : 110; text: root.name; color: root.mid === "" ? Night.sub : Night.text }
@@ -20,7 +21,7 @@ Item {
         width: parent.width; height: 2; radius: 1; color: Night.hair
         Rectangle {
             width: parent.width * Math.max(0, Math.min(1, root.part)); height: 2; radius: 1
-            Behavior on width { NumberAnimation { duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
+            Behavior on width { enabled: !root.glides; NumberAnimation { duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: Qt.alpha(Night.accent, 0.2) }

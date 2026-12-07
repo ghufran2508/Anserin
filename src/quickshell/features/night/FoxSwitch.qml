@@ -10,18 +10,45 @@ Item {
     property string side: "r"            // where the words go: r, l, t (above), b (below)
     readonly property bool on: desk.on(index)
     readonly property string note: desk.note(index)
+    signal litUp(int idx)
     width: 48; height: 48
+    property bool ready: false
+    Component.onCompleted: Qt.callLater(() => root.ready = true)
+    onOnChanged: {
+        if (!ready || !visible) return;
+        swell.play(on);
+        if (on) {
+            Night.burst(starWrap, 24, 24, 9, 130, 7);
+            Night.ring(starWrap, 24, 24, 42, 14);
+            litUp(index);
+        } else {
+            Night.gather(starWrap, 24, 24, 8, 30);
+        }
+    }
+    function pulse() {
+        Night.burst(starWrap, 24, 24, 5, 80, 6);
+        wavePop.restart();
+    }
 
-    NightStar {
-        anchors.centerIn: parent
-        size: 26
-        lit: root.on
-        opacity: root.on || area.containsMouse ? 1 : 0.75
-        scale: area.pressed ? 0.7 : root.on ? 1.35 : area.containsMouse ? 0.85 : 0.55
-        rotation: root.on ? 90 : 0
-        Behavior on scale { NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
-        Behavior on rotation { NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
-        Behavior on opacity { NumberAnimation { duration: 300 } }
+    Item {
+        id: starWrap
+        anchors.fill: parent
+        NightStar {
+            id: star
+            anchors.centerIn: parent
+            size: 26
+            lit: root.on
+            opacity: root.on || area.containsMouse ? 1 : 0.75
+            scale: area.pressed ? 0.7 : root.on ? 1.35 : area.containsMouse ? 0.85 : 0.55
+            Behavior on scale { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
+            Behavior on opacity { NumberAnimation { duration: 300 } }
+        }
+    }
+    NightSwell { id: swell; target: starWrap }
+    SequentialAnimation {
+        id: wavePop
+        NumberAnimation { target: starWrap; property: "scale"; to: 1.7; duration: 160; easing.type: Easing.OutQuad }
+        NumberAnimation { target: starWrap; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutCubic }
     }
     Column {
         id: words

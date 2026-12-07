@@ -10,6 +10,7 @@ Item {
     property real gap: 53.5
     property int textSize: 15
     signal picked(int index)
+    signal rightPicked(int index, Item rowItem)
     width: 140
     height: names.length * gap
 
@@ -31,14 +32,25 @@ Item {
                 color: row.on || area.containsMouse ? Night.text : Night.sub
                 Behavior on color { ColorAnimation { duration: 250 } }
             }
-            MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.picked(row.index) }
+            MouseArea {
+                id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: (e) => { if (e.button === Qt.RightButton) root.rightPicked(row.index, row); else root.picked(row.index); }
+            }
         }
+    }
+    property double lastMoveMs: 0
+    property int starMs: 220
+    onCurrentChanged: {
+        const now = Date.now(), dt = now - lastMoveMs;
+        lastMoveMs = now;
+        starMs = dt < 130 ? 85 : dt < 280 ? 140 : 220;
     }
     NightStar {
         size: 14
         x: 8.5 - width / 2
         y: (root.current + 0.5) * root.gap - height / 2
         visible: root.current >= 0 && root.current < root.names.length
-        Behavior on y { NumberAnimation { duration: 600; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.5, 0, 0.1, 1, 1, 1] } }
+        Behavior on y { NumberAnimation { duration: root.starMs; easing.type: Easing.OutCubic } }
     }
 }

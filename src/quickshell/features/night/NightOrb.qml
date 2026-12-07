@@ -1,5 +1,6 @@
 import QtQuick
-import QtQuick.Window
+import Quickshell
+import Quickshell.Hyprland
 import "../../"
 import "."
 
@@ -13,6 +14,7 @@ Item {
     property real turn: 0
     property real level: 1
     property real time: 0
+    readonly property real dots: { const w = QsWindow.window, m = w && w.screen ? Hyprland.monitorFor(w.screen) : null; return m && m.scale > 0 ? m.scale : 1; }
 
     ShaderEffect {
         id: ball
@@ -39,8 +41,7 @@ Item {
         hideSource: true
         live: false
         smooth: true
-        readonly property real dots: 0.9 * Screen.devicePixelRatio
-        textureSize: Qt.size(Math.max(1, Math.round(width * dots)), Math.max(1, Math.round(height * dots)))
+        textureSize: Qt.size(Math.max(1, Math.round(width * root.dots)), Math.max(1, Math.round(height * root.dots)))
     }
     onVisibleChanged: if (visible) shot.scheduleUpdate()
 }

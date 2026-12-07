@@ -21,7 +21,7 @@ Item {
             onClicked: root.actions.flipBluetooth(); onRightClicked: root.actions.openNetwork() }
         Row {
             y: 98
-            HorizonTile { width: tiles.cell; icon: "󰀝"; name: "Airplane"; on: root.ctrl.airplaneOn; onClicked: root.actions.flipAirplane() }
+            HorizonTile { width: tiles.cell; icon: "󰀝"; name: "Airplane"; flyOn: true; on: root.ctrl.airplaneOn; onClicked: root.actions.flipAirplane() }
             HorizonTile { width: tiles.cell; icon: "󰖔"; name: "Night light"; on: root.actions.nightLight; onClicked: root.actions.flipNightLight(); onRightClicked: root.actions.openNightLight() }
             HorizonTile { width: tiles.cell; icon: "󰅶"; name: "Awake"; on: Caffeine.enabled; note: Caffeine.forever ? "" : Caffeine.remainingTimeString
                 onClicked: root.actions.flipAwake(); onRightClicked: root.actions.extendAwake() }

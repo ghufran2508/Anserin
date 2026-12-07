@@ -16,14 +16,10 @@ Item {
         current: root.app.catIdx
         gap: Math.min(48, (root.height - 20) / Math.max(1, root.app.categories.length))
         onPicked: (i) => root.app.selectCategory(i, true)
-        WheelHandler {
-            property double last: 0
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-            onWheel: (e) => {
-                const n = root.app.categories.length, now = Date.now();
-                if (now - last < 170 || Math.abs(e.angleDelta.y) < 4) return;
-                last = now;
-                root.app.selectCategory((root.app.catIdx + (e.angleDelta.y < 0 ? 1 : n - 1)) % n, false);
+        NightWheel {
+            onStepped: (d) => {
+                const n = root.app.categories.length;
+                if (n > 0) root.app.selectCategory((root.app.catIdx + d + n) % n, false);
             }
         }
     }

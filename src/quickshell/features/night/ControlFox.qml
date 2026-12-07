@@ -11,6 +11,7 @@ Item {
     property var actions
     property string edge: "right"
     readonly property bool hovered: hover.hovered
+    readonly property Item nightFx: sparks
     readonly property bool shortcutListening: settings.listening
     readonly property bool control: ctrl.page === "control"
     readonly property var stars: [[136, 12], [64, 130], [420, 134], [224, 134], [303, 240], [132, 362], [226, 364]]
@@ -31,7 +32,21 @@ Item {
         x: view.edge === "right" ? parent.width - width : 0
         width: Math.min(1180, parent.width); height: parent.height
         HoverHandler { id: hover }
-        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // a press on the sky stays in it
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onClicked: (e) => {
+                if (view.control || e.button !== Qt.LeftButton) return;
+                const q = [];
+                for (let i = 0; i < foxStars.count; i++) {
+                    const it = foxStars.itemAt(i);
+                    if (!it) continue;
+                    const p = it.mapToItem(stage, 24, 24);
+                    q.push({ idx: i, at: Date.now() + Math.hypot(p.x - e.x, p.y - e.y) * 0.9 });
+                }
+                view.waveQueue = q;
+            }
+        }
 
         NightTabs {
             x: view.control ? parent.width - 60 - width : 120
@@ -58,12 +73,23 @@ Item {
                 detail: "M122 106C128 102 136 102 142 106M132 168C150 176 170 172 184 160M300 320C254 314 218 328 206 342M172 362C166 324 164 290 174 252M392 182C406 190 422 194 434 188M372 280C392 270 408 250 414 226M138 226C150 236 160 238 172 234M146 44C150 54 154 62 158 70M190 44C192 56 194 68 194 78"
             }
             Repeater {
+                id: foxStars
                 model: view.stars
                 FoxSwitch {
                     required property var modelData
                     x: view.fx + modelData[0] * view.k - 24; y: view.fy + modelData[1] * view.k - 24
                     desk: switches
                     side: view.sides[index]
+                    onLitUp: (i) => {
+                        for (let b = 0; b < view.bones.length; b++) {
+                            const bone = view.bones[b];
+                            if (bone[0] !== i && bone[1] !== i) continue;
+                            const o = bone[0] === i ? bone[1] : bone[0];
+                            if (!switches.on(o)) continue;
+                            const a = foxStars.itemAt(i), c = foxStars.itemAt(o);
+                            if (a && c) Night.comet(a, 24, 24, c, 24, 24, 480, 10, 0, (l, x, y) => l.burst(x, y, 5, 70, 5));
+                        }
+                    }
                 }
             }
             NightLevels { x: 620; y: view.fy + 375 * view.k + 52; width: Math.min(480, parent.width - x - 40); desk: switches }
@@ -76,4 +102,20 @@ Item {
             closeSeq: view.closeSeq
         }
     }
+    property var waveQueue: []
+    Connections { target: view.ctrl; function onVisibleChanged() { if (!view.ctrl.visible) view.waveQueue = []; } }
+    Timer {
+        interval: 24; repeat: true
+        running: view.waveQueue.length > 0 && view.ctrl.visible && !view.control
+        onTriggered: {
+            const now = Date.now(), left = [];
+            for (let i = 0; i < view.waveQueue.length; i++) {
+                const w = view.waveQueue[i];
+                if (now >= w.at) { const it = foxStars.itemAt(w.idx); if (it) it.pulse(); }
+                else left.push(w);
+            }
+            view.waveQueue = left;
+        }
+    }
+    NightFx { id: sparks }
 }

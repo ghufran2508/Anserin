@@ -62,7 +62,12 @@ Item {
     Rectangle { width: parent.width; height: 1; color: Night.hair }
     NumberAnimation { id: back; target: root; property: "drag"; to: 0; duration: 300; easing.type: Easing.OutCubic }
     NumberAnimation { id: leave; target: root; property: "drag"; duration: 240; easing.type: Easing.OutQuad; onFinished: if (!root.clearing) NotificationManager.dismissGroup(root.groupKey) }
-    function goAway(dir) { going = true; leave.to = dir * 280; leave.restart(); }
+    function goAway(dir) {
+        going = true;
+        Night.fx(root, 13, 28, (l, x, y) => l.comet(x, y, x + (dir >= 0 ? 360 : -360), y - 70, x + dir * 160, y + 26, 520, 12));
+        leave.to = dir * 280;
+        leave.restart();
+    }
     onClearingChanged: if (clearing) clearWait.restart()
     Timer { id: clearWait; interval: Math.min(root.index, 6) * 70 + 1; onTriggered: root.goAway(1) }
 

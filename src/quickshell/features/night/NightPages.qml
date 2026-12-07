@@ -6,58 +6,97 @@ import "../launcher" as Launcher
 import "."
 
 // What the Hub shows, in any night look. What it is and does is BlankPanel's (hub). A page drawn for these looks is
-// 428 wide; the File page, Network and a module's own page (the one Edit module picks, behind the arrows) come as they
-// are and need more room (`wide`).
+// 428 wide; the File page and a module in another style (Edit module) come as they are and need more room (`wide`).
 Item {
     id: view
     property var hub
     property bool shown: true            // false: nothing is loaded
-    property bool floating: false        // on the open sky: the arrows stand over the page, not in the window's corner
+    property bool floating: false        // on the open sky, not in a window
+    property var corners: [0, 0, 0, 0]   // the window's, when it is in one (it fills it from its left end to `x + width`)
     readonly property var fileItem: file.item
     readonly property string at: hub.order[hub.page] || ""
-    readonly property var drawn: ({ user: user, system: system, music: music, weather: weather, launcher: apps, wallpaper: walls, timer: timer, calculator: calc })
-    readonly property var full: ({ user: "pages/UserPage.qml", system: "pages/SystemPage.qml", music: "pages/MusicHostPage.qml", weather: "pages/WeatherHostPage.qml", network: "pages/NetworkHostPage.qml" })
-    property var asOwn: ({})             // modules shown as their own page for now
-    readonly property bool own: !drawn[at] || asOwn[at] === true
-    readonly property bool wide: hub.fileMode || own || Boolean(page.item && page.item.wide)
+    readonly property var drawn: ({ user: user, system: system, music: music, weather: weather, network: network, launcher: apps, wallpaper: walls, timer: timer, calculator: calc })
+    readonly property var full: ({ user: "pages/UserPage.qml", system: "pages/SystemPage.qml", music: "pages/MusicHostPage.qml", weather: "pages/WeatherHostPage.qml", network: "pages/NetworkHostPage.qml", launcher: "pages/LauncherHostPage.qml", wallpaper: "pages/WallpaperHostPage.qml", timer: "pages/TimerHostPage.qml" })
+    // a module is drawn for these looks unless Edit module picked another of its styles
+    function isOwn(id) { return !drawn[id] || (full[id] !== undefined && PanelLayout.style(id) !== "horizon"); }
+    readonly property bool own: isOwn(at)
+    readonly property bool wide: hub.fileMode || own || Boolean(currentItem && currentItem.wide)
+    property Item currentItem: null
     function letGo() { hub.launcherTyping = false; hub.pageTyping = false; }
     onShownChanged: if (!shown) letGo()
-    Connections { target: view.hub; function onVisibleChanged() { if (!view.hub.visible) view.asOwn = ({}); } }
 
-    // the places and drives, which stand where the modules do in File mode
+    // the places and drives (including unmounted removable drives), which stand where the modules do in File mode
     readonly property var places: {
-        const out = [{ name: "Home" }, { name: "Downloads" }, { name: "Pictures" }, { name: "Videos" }, { name: "Trash" }].map((x, i) => ({ name: x.name, icon: hub.filePlaces[i].glyph, path: hub.filePlaces[i].path }));
-        for (let i = 0; i < hub.drives.count; i++) { const d = hub.drives.get(i); if (!d.leaving && d.mount !== "") out.push({ name: d.mount === "/" ? "This disk" : d.mount.split("/").pop(), icon: d.removable ? "\u{F0553}" : "\u{F02CA}", path: d.mount }); }
+        const out = [{ name: "Home" }, { name: "Downloads" }, { name: "Pictures" }, { name: "Videos" }, { name: "Trash" }].map((x, i) => ({ name: x.name, icon: hub.filePlaces[i].glyph, path: hub.filePlaces[i].path, isDrive: false, dev: "", removable: false }));
+        for (let i = 0; i < hub.drives.count; i++) {
+            const d = hub.drives.get(i);
+            if (d.leaving) continue;
+            const nm = d.mount === "/" ? "This disk" : (d.mount !== "" ? d.mount.split("/").pop() : (d.dev ? d.dev.split("/").pop() : "Drive"));
+            out.push({ name: nm, icon: d.removable ? "\u{F0553}" : "\u{F02CA}", path: d.mount || "", isDrive: true, dev: d.dev || "", removable: Boolean(d.removable) });
+        }
         return out;
     }
     readonly property int place: {
-        let at = -1, best = -1;
-        places.forEach((p, i) => { if ((hub.filePath === p.path || hub.filePath.startsWith(p.path === "/" ? "/" : p.path + "/")) && p.path.length > best) { at = i; best = p.path.length; } });
-        return at;
+        let bestAt = -1, best = -1;
+        places.forEach((p, i) => { if (p.path !== "" && (hub.filePath === p.path || hub.filePath.startsWith(p.path === "/" ? "/" : p.path + "/")) && p.path.length > best) { bestAt = i; best = p.path.length; } });
+        return bestAt;
+    }
+    function pickPlace(i) {
+        const p = places[i];
+        if (!p) return;
+        if (p.isDrive && file.item) file.item.openDrive(p.dev, p.path);
+        else if (p.path !== "") hub.fileGo(p.path);
+    }
+    function menuPlace(i, srcItem) {
+        const p = places[i];
+        if (!p || !p.isDrive || !p.removable || !file.item) return;
+        const pt = srcItem ? srcItem.mapToItem(file.item, 0, srcItem.height / 2) : Qt.point(0, 120);
+        file.item.driveMenu(p.dev, p.path, pt.y);
+    }
+    Connections {
+        target: view.hub ? view.hub.drives : null
+        ignoreUnknownSignals: true
+        function onDataChanged() { Qt.callLater(view.pruneDrives); }
+        function onRowsInserted() { Qt.callLater(view.pruneDrives); }
+    }
+    function pruneDrives() {
+        if (!hub || !hub.drives) return;
+        for (let i = hub.drives.count - 1; i >= 0; i--) {
+            const d = hub.drives.get(i);
+            if (d && d.leaving) hub.devGone(d.dev);
+        }
     }
 
-    // a page of this look
-    Loader {
-        id: page
-        readonly property bool tall: Boolean(item && item.tall)
-        x: tall ? -12 : 0; width: tall ? 452 : 428
-        y: item && item.tall ? 56 : Math.max(40, (view.height - height) / 2 - 22)
-        height: item && item.tall ? view.height - 116 : item ? item.implicitHeight : 0
-        visible: !view.hub.fileMode && !view.own
-        active: view.hub.built && view.shown && !view.own
-        asynchronous: true
-        sourceComponent: view.drawn[view.at] || null
-        // a list fades out above the ridge
-        layer.enabled: tall
-        layer.effect: ShaderEffect {
-            property var source
-            property real head: 0
-            property real foot: 70 / Math.max(1, height)
-            fragmentShader: Night.shaders + "fade.frag.qsb"
+    // 2-page LRU cache for Night pages (matches BlankPanel.visitedPages + networkPowerBusy guard; zero FBO churn)
+    Repeater {
+        id: pageRep
+        model: view.hub.order
+        Loader {
+            id: slot
+            required property string modelData
+            required property int index
+            readonly property bool isCurrent: index === view.hub.page
+            readonly property bool slotOwn: view.isOwn(modelData)
+            readonly property bool tall: Boolean(item && item.tall)
+            x: tall ? -12 : 0; width: tall ? 452 : 428
+            y: tall ? 56 : Math.max(40, (view.height - height) / 2 - 22)
+            height: tall ? view.height - 116 : (item ? item.implicitHeight : 0)
+            readonly property bool keepAlive: isCurrent || Boolean(view.hub.visitedPages && view.hub.visitedPages[modelData]) || (modelData === "network" && PanelLayout.networkPowerBusy)
+            active: view.hub.built && view.shown && !slotOwn && keepAlive
+            visible: !view.hub.fileMode && !slotOwn && isCurrent
+            asynchronous: true
+            sourceComponent: view.drawn[modelData] || null
+            readonly property bool on: view.hub.visible && view.shown && visible && view.hub.introContent > 0
+            readonly property rect frame: view.floating ? Qt.rect(0, 0, 0, 0) : Qt.rect(-view.x - x, -y, view.x + view.width, view.height)
+            onLoaded: {
+                if (!item) return;
+                if ("active" in item) item.active = Qt.binding(() => slot.on);
+                if ("frame" in item) item.frame = Qt.binding(() => slot.frame);
+                if (isCurrent) view.currentItem = item;
+            }
+            onIsCurrentChanged: if (isCurrent) { view.letGo(); view.currentItem = item; }
+            onItemChanged: if (isCurrent) view.currentItem = item
         }
-        readonly property bool on: view.hub.visible && view.shown && visible && view.hub.introContent > 0
-        // pages change in place; what a page was doing stops with it
-        onSourceComponentChanged: view.letGo()
     }
     // a module's own page, and the File page, drawn by the theme
     Item {
@@ -114,44 +153,33 @@ Item {
             }
         }
     }
-    // the module's own page instead, or back
-    NightButton {
-        visible: !view.hub.fileMode && view.drawn[view.at] !== undefined && view.full[view.at] !== undefined && PanelLayout.style(view.at) !== "horizon"
-        x: view.floating ? (view.wide ? guest.width : 428) - 44 : view.width - 66
-        y: view.floating ? Math.max(8, (view.own ? guest.y : page.y) - 54) : 16
-        width: 44; height: 44
-        icon: view.own ? "󰁄" : "󰁌"
-        onClicked: { const n = Object.assign({}, view.asOwn); n[view.at] = !view.own; view.asOwn = n; Sounds.playSfx("reusables/iconbutton/click.wav"); }
-    }
-
-    Component { id: user; HorizonUser { hub: view.hub; active: page.on } }
-    Component { id: system; HorizonSystem { hub: view.hub; active: page.on } }
-    Component { id: music; HorizonMusic { hub: view.hub; active: page.on } }
-    Component { id: weather; HorizonWeather { hub: view.hub; active: page.on } }
-    Component { id: timer; HorizonTimer { hub: view.hub; active: page.on } }
+    Component { id: user; HorizonUser { hub: view.hub; open: view.floating } }
+    Component { id: system; HorizonSystem { hub: view.hub } }
+    Component { id: music; HorizonMusic { hub: view.hub } }
+    Component { id: weather; HorizonWeather { hub: view.hub; corners: view.corners } }
+    Component { id: network; HorizonNetwork { hub: view.hub; corners: view.corners } }
+    Component { id: timer; HorizonTimer { hub: view.hub } }
     Component {
         id: apps
         Launcher.LauncherContent {
             readonly property bool tall: true
             night: true
             autoFocus: false
-            active: page.on
             onSearchFocusedChanged: view.hub.launcherTyping = searchFocused
             onCloseRequested: view.hub.closePanel()
         }
     }
     Component {
         id: walls
-        Pages.WallpaperPage {
-            readonly property bool tall: true
-            panel: view.hub
-            night: true
-            active: page.on
+        HorizonWallpaper {
+            hub: view.hub
         }
     }
     Component {
         id: calc
         Item {
+            id: calcWrap
+            property bool active: false
             readonly property bool wide: Boolean(pad.item && (pad.item.advanced || pad.item.converter))
             implicitHeight: wide ? view.hub.s(500) : 560
             Rectangle { anchors.fill: pad; anchors.margins: -8; radius: 24; color: ThemeBackend.base; visible: parent.wide && guest.light }
@@ -159,7 +187,7 @@ Item {
                 id: pad
                 property var scaleFunc: v => view.hub.s(v) * (parent.wide ? (item && item.converter ? 1.1 : 0.95) : 1)
                 property string activeEdge: "left"
-                property bool isCurrentTarget: page.on
+                property bool isCurrentTarget: calcWrap.active
                 width: parent.wide ? view.hub.s(551) : 428
                 height: parent.height
                 source: Qt.resolvedUrl("../quickactions/actions/Calculator.qml")

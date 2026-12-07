@@ -12,6 +12,7 @@ Item {
     property var actions
     property string edge: "right"
     readonly property bool hovered: hover.hovered
+    readonly property Item nightFx: sparks
     readonly property bool shortcutListening: settings.listening
     readonly property bool control: ctrl.page === "control"
     readonly property real mid: height / 2
@@ -30,10 +31,17 @@ Item {
     readonly property int cat: app ? app.catIdx : 0
     property real turnTo: 0
     property real turn: turnTo
-    Behavior on turn { NumberAnimation { duration: 800; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
+    property double lastTurnMs: 0
+    property int turnMs: 320
+    onTurnToChanged: {
+        const now = Date.now(), dt = now - lastTurnMs;
+        lastTurnMs = now;
+        turnMs = dt < 140 ? 120 : dt < 280 ? 200 : 320;
+    }
+    Behavior on turn { NumberAnimation { duration: view.turnMs; easing.type: Easing.OutCubic } }
     function away(i) { const n = Math.max(1, cats.length), d = ((i % n) + n) % n; return d > n / 2 ? d - n : d; }
     // the settings are made anew each time the Control tab opens, on their first category
-    function follow() { if (app) turnTo += away(cat - Math.round(turnTo)); }
+    function follow() { if (view && typeof view.away === "function" && app) turnTo += away(cat - Math.round(turnTo)); }
     onCatChanged: Qt.callLater(follow)
     onAppChanged: Qt.callLater(follow)
 
@@ -78,6 +86,8 @@ Item {
                 property int hot: -1                    // the ring under the pointer
                 property int held: -1
                 property int notch: -1
+                property int hitEnd: -1
+                property double dustyAt: 0
                 cursorShape: hot >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
                 function polar(e) { const dx = view.hubX - (x + e.x), dy = view.mid - (y + e.y); return { r: Math.hypot(dx, dy), a: Math.atan2(dy, dx) }; }
                 function ringAt(e) { const p = polar(e); return Math.abs(p.a) > view.span / 2 + 0.04 ? -1 : view.rings.findIndex(r => Math.abs(r - p.r) < 18); }
@@ -87,9 +97,17 @@ Item {
                     if (notch >= 0 && n !== notch) Sounds.playSfx("reusables/draggable/tick.wav", 0.6);
                     notch = n;
                     switches.apply(switches.levels[i], v * 100);
+                    const now = Date.now(), pt = view.at(view.rings[i], (v - 0.5) * view.span);
+                    if (held >= 0 && now - dustyAt >= 24) { dustyAt = now; Night.dust(stage, pt.x, pt.y, 24); }
+                    const end = v <= 0.005 ? 0 : v >= 0.995 ? 1 : -1;
+                    if (end >= 0 && hitEnd !== end) {
+                        Night.burst(stage, pt.x, pt.y, 9, 120, 6);
+                        if (end === 1) Sounds.playSfx("reusables/draggable/lock.wav", 0.65);
+                    }
+                    hitEnd = end;
                 }
-                function drop() { if (held < 0) return; const id = switches.levels[held]; held = -1; notch = -1; view.actions.release(id); }
-                onPressed: (e) => { held = ringAt(e); if (held < 0) return; notch = -1; set(held, polar(e).a / view.span + 0.5); }
+                function drop() { if (held < 0) return; const id = switches.levels[held]; held = -1; notch = -1; hitEnd = -1; view.actions.release(id); }
+                onPressed: (e) => { held = ringAt(e); if (held < 0) return; notch = -1; view.actions.hold(switches.levels[held]); set(held, polar(e).a / view.span + 0.5); }
                 onPositionChanged: (e) => { if (held >= 0) set(held, polar(e).a / view.span + 0.5); else hot = ringAt(e); }
                 onReleased: drop()
                 onCanceled: drop()
@@ -135,9 +153,13 @@ Item {
                     Item {
                         x: ring.end.x - 22; y: ring.end.y - 14
                         width: 40; height: 46
-                        NightIcon { width: parent.width; height: 24; text: switches.icon(ring.level); font.pixelSize: 18; color: endArea.containsMouse ? Night.text : Night.sub }
+                        NightIcon { id: ringIc; width: parent.width; height: 24; text: switches.icon(ring.level); font.pixelSize: 18; color: endArea.containsMouse ? Night.text : Night.sub }
+                        NightSwell { id: ringSwell; target: ringIc }
                         NightText { y: 26; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: Math.round(ring.v * 100); font.pixelSize: 12; weight: Font.Medium; color: endArea.containsMouse ? Night.text : Night.sub; font.features: ({ "tnum": 1 }) }
-                        MouseArea { id: endArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: switches.flip(ring.level) }
+                        MouseArea {
+                            id: endArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: { if (ring.level !== "bri") ringSwell.play(ring.v <= 0); switches.flip(ring.level); }
+                        }
                     }
                 }
             }
@@ -189,4 +211,5 @@ Item {
             closeSeq: view.closeSeq
         }
     }
+    NightFx { id: sparks }
 }

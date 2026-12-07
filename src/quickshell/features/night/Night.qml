@@ -34,6 +34,10 @@ Singleton {
     // how long a look takes to open: Horizon grows out of a star, the others fade in
     function opening(id) { return id === "horizon" ? 700 : 340; }
 
+    // the song the Music page was last seen on, and its cover: another one is flown to when it is next looked at
+    property string songSeen: ""
+    property string coverSeen: ""
+
     // ---------- Edit panel ----------
     property bool editing: false
     property string editPanel: "hub"     // the panel it was opened from, and goes back to
@@ -41,6 +45,23 @@ Singleton {
     signal editFinished(string panel, string screenName)
     function startEdit(panel, screenName) { editPanel = panel; editScreen = screenName || ""; editing = true; }
     function endEdit() { if (editing) { editing = false; editFinished(editPanel, editScreen); } }
+
+    // ---------- sparks and the like, at a point of some item (NightFx of the panel it is in) ----------
+    function fx(item, x, y, f) {
+        for (let p = item; p; p = p.parent) if (p.nightFx) { const at = item.mapToItem(p.nightFx, x, y); f(p.nightFx, at.x, at.y); return; }
+    }
+    function burst(item, x, y, n, v, s, from) { fx(item, x, y, (l, a, b) => l.burst(a, b, n, v, s, from)); }
+    function gather(item, x, y, n, r) { fx(item, x, y, (l, a, b) => l.gather(a, b, n, r)); }
+    function dust(item, x, y, v) { fx(item, x, y, (l, a, b) => { l.dust(a, b, v); l.dust(a, b, v); }); }
+    function ring(item, x, y, r1, r0) { fx(item, x, y, (l, a, b) => l.ring(a, b, r1, r0)); }
+    function gust(item, x, y) { fx(item, x, y, (l, a, b) => l.gust(a, b)); }
+    function comet(fromItem, fx0, fy0, toItem, tx0, ty0, ms, s, bendY, onEnd) {
+        for (let p = fromItem; p; p = p.parent) if (p.nightFx) {
+            const a = fromItem.mapToItem(p.nightFx, fx0, fy0), c = toItem.mapToItem(p.nightFx, tx0, ty0);
+            p.nightFx.comet(a.x, a.y, c.x, c.y, (a.x + c.x) / 2, (a.y + c.y) / 2 + (bendY !== undefined ? bendY : -60), ms, s, onEnd ? () => onEnd(p.nightFx, c.x, c.y) : null);
+            return;
+        }
+    }
 
     // ---------- colours ----------
     readonly property color accent: {
@@ -63,7 +84,7 @@ Singleton {
 
     // loaded the first time a night look is worn, and kept
     readonly property bool wanted: hub !== "default" || control !== "default" || editing || PanelLayout.editing
-                                   || PanelLayout.style("user") === "horizon" || PanelLayout.style("weather") === "horizon"
+                                   || Object.keys(PanelLayout.modules).some(id => PanelLayout.style(id) === "horizon")
     function loadFont() { if (wanted) gsf.source = "file://" + Caching.anserinDir + "/assets/fonts/GoogleSansFlex.ttf"; }
     onWantedChanged: loadFont()
     Component.onCompleted: loadFont()

@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Hyprland
 import "../../"
 import "."
 
@@ -11,10 +13,13 @@ Item {
     property real seed: 2.3
     property bool running: true
     property bool calm: false
+    property real contentOffsetX: 0      // compensates when the window slides via GPU transform instead of animating width
     default property alias content: inner.data
     readonly property bool hovered: hover.hovered
+    readonly property Item nightFx: fx
     readonly property real beyond: 40
     readonly property real pad: 36       // its light
+    readonly property real dots: { const w = QsWindow.window, m = w && w.screen ? Hyprland.monitorFor(w.screen) : null; return m && m.scale > 0 ? m.scale : 1; }
 
     HoverHandler { id: hover }
     Item {
@@ -22,6 +27,7 @@ Item {
         visible: root.open > 0.001
         layer.enabled: root.open > 0.001 && root.open < 0.999
         layer.smooth: true
+        layer.textureSize: Qt.size(Math.max(1, Math.round(width * root.dots)), Math.max(1, Math.round(height * root.dots)))
         layer.effect: ShaderEffect {
             property vector2d size: Qt.vector2d(width, height)
             property color accent: Night.accent
@@ -37,9 +43,15 @@ Item {
             calm: root.calm || root.open < 0.999
         }
         Item {
-            id: inner
             anchors.fill: parent; anchors.margins: root.pad
-            MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // a press on the night stays in it
+            clip: true
+            Item {
+                id: inner
+                anchors.fill: parent
+                transform: Translate { x: root.contentOffsetX }
+                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }   // a press on the night stays in it
+            }
         }
+        NightFx { id: fx; anchors.margins: root.pad; transform: Translate { x: root.contentOffsetX } }
     }
 }

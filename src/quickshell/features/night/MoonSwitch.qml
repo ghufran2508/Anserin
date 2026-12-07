@@ -9,8 +9,22 @@ Item {
     required property int index
     readonly property bool on: desk.on(index)
     width: 46; height: 46
+    property bool ready: false
+    Component.onCompleted: Qt.callLater(() => root.ready = true)
+    onOnChanged: {
+        if (!ready || !visible) return;
+        if (on) {
+            Night.burst(face, 23, 23, 9, 130, 7);
+            Night.ring(face, 23, 23, 42, 14);
+            if (index === 2) planeFly.restart(); else swell.play(true);
+        } else {
+            Night.gather(face, 23, 23, 8, 30);
+            swell.play(false);
+        }
+    }
 
     ShaderEffect {
+        id: face
         anchors.fill: parent
         property vector2d size: Qt.vector2d(width, height)
         property color accent: Night.accent
@@ -22,7 +36,29 @@ Item {
         fragmentShader: Night.shaders + "face.frag.qsb"
         scale: area.pressed ? 0.94 : area.containsMouse ? 1.1 : 1
         Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
-        NightIcon { anchors.fill: parent; text: root.desk.icons[root.index]; color: root.on ? "#ffffff" : area.containsMouse ? Night.text : Night.sub }
+        Item {
+            id: icWrap
+            anchors.fill: parent
+            property real fx: 0
+            property real fy: 0
+            transform: Translate { x: icWrap.fx; y: icWrap.fy }
+            NightIcon { id: ic; anchors.fill: parent; text: root.desk.icons[root.index]; color: root.on ? "#ffffff" : area.containsMouse ? Night.text : Night.sub }
+        }
+        NightSwell { id: swell; target: ic }
+        SequentialAnimation {
+            id: planeFly
+            ParallelAnimation {
+                NumberAnimation { target: icWrap; property: "fx"; from: 0; to: 26; duration: 320; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: icWrap; property: "fy"; from: 0; to: -26; duration: 320; easing.type: Easing.InOutQuad }
+                NumberAnimation { target: icWrap; property: "opacity"; from: 1; to: 0; duration: 320 }
+            }
+            ScriptAction { script: { icWrap.fx = -26; icWrap.fy = 26; } }
+            ParallelAnimation {
+                NumberAnimation { target: icWrap; property: "fx"; to: 0; duration: 380; easing.type: Easing.OutQuad }
+                NumberAnimation { target: icWrap; property: "fy"; to: 0; duration: 380; easing.type: Easing.OutQuad }
+                NumberAnimation { target: icWrap; property: "opacity"; to: 1; duration: 380 }
+            }
+        }
     }
     Column {
         id: words

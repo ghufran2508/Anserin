@@ -13,12 +13,28 @@ Column {
     readonly property real part: mode === 0 ? TimerState.timerRemainingMs / Math.max(1, TimerState.timerPresetMs) : mode === 1 ? (TimerState.swDisplayMs % 60000) / 60000 : TimerState.pomoRemainingMs / Math.max(1, pomoTotal)
     readonly property int lit: mode === 1 ? Math.floor(part * 60) : Math.ceil(Math.min(1, part) * 60)
     property bool setting: false
-    Component.onCompleted: TimerState.ensureLoaded()
+    property int prevLit: -1
+    onLitChanged: {
+        if (!active || !visible || prevLit < 0) { prevLit = lit; return; }
+        if (going && mode !== 1 && prevLit > lit && prevLit - lit <= 3) {
+            const tick = tickRep.itemAt(lit);
+            if (tick) for (let i = 0; i < 4; i++) Night.fx(tick, 1, tick.height / 2, (l, x, y) => l.dust(x, y, 24, 0.85));
+        }
+        if (mode !== 1 && lit === 0 && prevLit > 0) {
+            for (let i = 0; i < tickRep.count; i += 4) {
+                const t = tickRep.itemAt(i);
+                if (t) Night.burst(t, 1, t.height / 2, 2, 130, 6);
+            }
+        }
+        prevLit = lit;
+    }
+    Component.onCompleted: { TimerState.ensureLoaded(); prevLit = lit; }
     function keep() { TimerState.saveFullState(); TimerState.updateExportedState(); }
     function preset(min) {
         TimerState.timerTargetEpoch = 0;
         TimerState.timerPresetMs = Math.max(0, min) * 60000;
         TimerState.timerRemainingMs = TimerState.timerPresetMs;
+        clockPop.restart();
         keep();
     }
     function again() {
@@ -52,9 +68,18 @@ Column {
     NightRise {
         turn: 1; height: 134
         NightNum {
+            id: clockNum
             x: -4; height: 134
             size: text.length > 8 ? 84 : text.length > 5 ? 100 : 136
             text: page.mode === 0 ? TimerState.formatTime(TimerState.timerRemainingMs, false) : page.mode === 1 ? TimerState.formatTime(TimerState.swDisplayMs, true) : TimerState.formatTime(TimerState.pomoRemainingMs, false)
+            SequentialAnimation {
+                id: clockPop
+                ParallelAnimation {
+                    NumberAnimation { target: clockNum; property: "scale"; from: 1; to: 0.96; duration: 130; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: clockNum; property: "opacity"; from: 0.45; to: 1; duration: 280 }
+                }
+                NumberAnimation { target: clockNum; property: "scale"; to: 1; duration: 240; easing.type: Easing.OutBack }
+            }
         }
         // the wheel over the time: a minute more or less, while the timer is not running
         WheelHandler {
@@ -69,6 +94,7 @@ Column {
             width: parent.width; height: 34
             spacing: (width - 60 * 2) / 59
             Repeater {
+                id: tickRep
                 model: 60
                 Rectangle {
                     required property int index

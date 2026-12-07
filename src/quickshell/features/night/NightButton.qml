@@ -10,6 +10,7 @@ Item {
     property bool solid: false
     property bool on: false
     property int textSize: 14
+    property bool plain: false           // a word of a row of them: no plate when chosen
     property real hug: 13                // room either side of the word
     readonly property bool hovered: area.containsMouse
     signal clicked()
@@ -20,7 +21,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent; radius: height / 2
-        color: root.solid && root.hovered ? Night.text : Qt.rgba(1, 1, 1, root.on || root.solid ? 0.10 : root.hovered && root.text === "" ? 0.08 : 0)
+        color: root.solid && root.hovered ? Night.text : Qt.rgba(1, 1, 1, (root.on && !root.plain) || root.solid ? 0.10 : root.hovered && root.text === "" ? 0.08 : 0)
         Behavior on color { ColorAnimation { duration: 200 } }
     }
     Row {
@@ -37,9 +38,9 @@ Item {
         NightText {
             visible: root.text !== ""; anchors.verticalCenter: parent.verticalCenter
             text: root.text; font.pixelSize: root.textSize
-            color: root.solid ? (root.hovered ? Night.ink : Night.text) : root.on || root.hovered ? Night.text : Night.sub
+            color: root.plain && root.on ? Night.accent : root.solid ? (root.hovered ? Night.ink : Night.text) : root.on || root.hovered ? Night.text : Night.sub
             Behavior on color { ColorAnimation { duration: 200 } }
         }
     }
-    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clicked() }
+    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: (e) => { Night.burst(area, e.x, e.y, 6, 90, 5); root.clicked(); } }
 }
