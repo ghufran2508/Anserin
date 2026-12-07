@@ -1,17 +1,17 @@
 import QtQuick
 import "../../"
-import "../../ui"
 import "smartweather" as SmartWeather
 
-// Edit module's Smart bar for the Smart Weather style, above the big preview: the test bar of the Smart Weather
-// design. Its first row sets the preview's time (Dawn, Noon, Sunset, Night, Live, a 24-hour Cycle, or the slider);
-// its second row the weather and wind (preview only, nothing saved), and the arc line and tone, which are saved at
-// once (panel.smartWeather.arc, .tone). The big preview reads `hour`, `liveTime`, `condition` and `wind`.
-SmartBar {
+// Edit module's vertical style editor card for Smart Weather, sitting in the left column beside the large live
+// preview. Style settings (panel.smartWeather.arc, .tone) save immediately; time, weather and wind drive the
+// preview only.
+StyleEditorCard {
     id: card
-    signal finished()
+    icon: "󰖐"
+    title: "Smart weather"
+    subtitle: "Style & live sky preview"
 
-    property bool open: false               // the editor is out: Cycle runs only then
+    property bool open: false               // Cycle runs only while open
     property bool liveTime: true
     property bool cycling: false
     property real testHour: new Date().getHours() + new Date().getMinutes() / 60
@@ -22,6 +22,13 @@ SmartBar {
     readonly property bool arcOn: Config.getSetting("panel.smartWeather.arc", true) !== false
     readonly property string tone: SmartWeather.SmartMirrorTheme.toneMode
     signal conditionPicked()
+
+    readonly property string timePreset: card.cycling ? "cycle"
+        : card.liveTime ? "live"
+        : Math.abs(card.testHour - 6.2) < 0.3 ? "dawn"
+        : Math.abs(card.testHour - 12.5) < 0.3 ? "noon"
+        : Math.abs(card.testHour - 17.75) < 0.3 ? "sunset"
+        : (card.testHour >= 22.5 || card.testHour <= 1) ? "night" : ""
 
     function reset() {
         liveTime = true;
@@ -46,67 +53,89 @@ SmartBar {
         onTriggered: card.testHour = (card.testHour + Math.min(frameTime, 0.05) * (24 / 22)) % 24
     }
 
-    // ---------- the time ----------
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: card.s(6)
-        SmartLabel { strong: true; text: "Smart weather"; rightPadding: card.s(4) }
-        SmartDivider {}
-        SmartPill { label: "Dawn"; active: !card.liveTime && !card.cycling && Math.abs(card.testHour - 6.2) < 0.3; onClicked: card.setHour(6.2) }
-        SmartPill { label: "Noon"; active: !card.liveTime && !card.cycling && Math.abs(card.testHour - 12.5) < 0.3; onClicked: card.setHour(12.5) }
-        SmartPill { label: "Sunset"; active: !card.liveTime && !card.cycling && Math.abs(card.testHour - 17.75) < 0.3; onClicked: card.setHour(17.75) }
-        SmartPill { label: "Night"; active: !card.liveTime && !card.cycling && (card.testHour >= 22.5 || card.testHour <= 1); onClicked: card.setHour(23.25) }
-        SmartPill { label: "Live"; active: card.liveTime; onClicked: { card.liveTime = true; card.cycling = false; } }
-        SmartPill {
-            label: card.cycling ? "❚❚ Cycle" : "▶ Cycle"
-            active: card.cycling
-            onClicked: {
-                if (card.liveTime) card.testHour = card.liveHour;
-                card.liveTime = false;
-                card.cycling = !card.cycling;
+    // ---------- Saved style settings ----------
+    StyleEditorGroup {
+        title: "Style settings"
+        badge: "Saved"
+
+        StyleEditorChoices {
+            label: "Sun & Moon arc"
+            current: card.arcOn ? "on" : "off"
+            options: [{ id: "off", name: "Off" }, { id: "on", name: "On" }]
+            onChosen: (id) => Config.setSetting("panel.smartWeather.arc", id === "on")
+        }
+
+        StyleEditorChoices {
+            label: "Surface tone"
+            current: card.tone === "theme" ? "theme" : "mirror"
+            options: [{ id: "mirror", name: "Mirror White" }, { id: "theme", name: "Theme Tint" }]
+            onChosen: (id) => Config.setSetting("panel.smartWeather.tone", id)
+        }
+    }
+
+    // ---------- Preview time ----------
+    StyleEditorGroup {
+        title: "Preview time"
+        badge: "Preview"
+
+        StyleEditorChoices {
+            columns: 3
+            current: card.timePreset
+            options: [
+                { id: "dawn", name: "Dawn" },
+                { id: "noon", name: "Noon" },
+                { id: "sunset", name: "Sunset" },
+                { id: "night", name: "Night" },
+                { id: "live", name: "Live" },
+                { id: "cycle", name: card.cycling ? "❚❚ Cycle" : "▶ Cycle" }
+            ]
+            onChosen: (id) => {
+                if (id === "dawn") card.setHour(6.2);
+                else if (id === "noon") card.setHour(12.5);
+                else if (id === "sunset") card.setHour(17.75);
+                else if (id === "night") card.setHour(23.25);
+                else if (id === "live") { card.liveTime = true; card.cycling = false; }
+                else if (id === "cycle") {
+                    if (card.liveTime) card.testHour = card.liveHour;
+                    card.liveTime = false;
+                    card.cycling = !card.cycling;
+                }
             }
         }
-        SmartSlider {
-            trackWidth: card.s(128)
+
+        StyleEditorSlider {
+            label: "Time of day"
             from: 0; to: 23.98; stepSize: 1 / 60
             value: card.shownHour
             valueText: card.clock(card.shownHour)
             onMoved: (v) => card.setHour(v)
         }
-        SmartDivider {}
-        SmartPill { label: I18n.t("widgets.redactor.done"); onClicked: card.finished() }
     }
 
-    // ---------- the weather, the wind, the arc and the tone ----------
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: card.s(5)
-        SmartChoices {
+    // ---------- Preview sky ----------
+    StyleEditorGroup {
+        title: "Preview sky"
+        badge: "Preview"
+
+        StyleEditorChoices {
+            label: "Condition"
+            columns: 4
             current: card.condition
             options: [{ id: "", name: "Auto" }, { id: "clear", name: "Clear" }, { id: "cloudy", name: "Cloudy" },
                       { id: "overcast", name: "Overcast" }, { id: "mist", name: "Mist" }, { id: "rain", name: "Rain" },
                       { id: "snow", name: "Snow" }, { id: "storm", name: "Storm" }]
             onChosen: (id) => { card.conditionPicked(); card.condition = id; }
         }
-        SmartDivider {}
-        SmartSlider {
+
+        StyleEditorSlider {
             label: "Wind"
-            trackWidth: card.s(76)
             from: 0; to: 20; stepSize: 0.5
             value: Math.max(0, card.wind)
-            valueText: card.wind < 0 ? "auto" : Math.round(card.wind) + ""
+            valueText: card.wind < 0 ? "Auto" : Math.round(card.wind) + " m/s"
+            resetLabel: "Auto"
+            resetActive: card.wind < 0
             onMoved: (v) => card.wind = v
-        }
-        SmartDivider {}
-        SmartPill {
-            label: card.arcOn ? "Arc On" : "Arc Off"
-            active: card.arcOn
-            onClicked: Config.setSetting("panel.smartWeather.arc", !card.arcOn)
-        }
-        SmartPill {
-            label: card.tone === "theme" ? "Theme Tint" : "Mirror White"
-            active: card.tone === "theme"
-            onClicked: Config.setSetting("panel.smartWeather.tone", card.tone === "theme" ? "mirror" : "theme")
+            onResetClicked: card.wind = -1
         }
     }
 }

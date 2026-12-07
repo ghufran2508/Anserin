@@ -356,25 +356,26 @@ PanelWindow {
             }
         }
 
-        // ---------- the style editor: its Smart bar at the top, the big preview in the middle below it ----------
+        // ---------- the style editor: vertical left card (replacing PanelEditorRail) beside the large live preview ----------
         Item {
             id: sceneStage
             anchors.fill: parent
             visible: win.sceneEdit
             opacity: win.shown
-            readonly property real barTop: win.s(28)
-            readonly property real gap: win.s(22)
-            readonly property real barH: sceneCard.visible ? sceneCard.implicitHeight : smartCard.visible ? smartCard.implicitHeight
-                                       : smartSystemCard.visible ? smartSystemCard.implicitHeight
-                                       : minimalCard.visible ? minimalCard.implicitHeight
-                                       : gargantuaCard.visible ? gargantuaCard.implicitHeight : musicCard.implicitHeight
-            readonly property real areaTop: barTop + barH + gap
-            readonly property real k: Math.min(1.25, (width - win.s(96)) / win.s(win.sceneDesign.width), (height - areaTop - win.s(40)) / win.s(win.sceneDesign.height))
+            readonly property real cardW: stage.railW
+            readonly property real gap: win.s(48)
+            readonly property real padX: win.s(40)
+            readonly property real padY: win.s(36)
+            readonly property real availW: Math.max(win.s(260), width - cardW - gap - padX * 2)
+            readonly property real availH: Math.max(win.s(260), height - padY * 2)
+            readonly property real k: Math.min(1.25, availW / win.s(win.sceneDesign.width), availH / win.s(win.sceneDesign.height))
             readonly property real toW: win.s(win.sceneDesign.width) * k
             readonly property real toH: win.s(win.sceneDesign.height) * k
-            readonly property real toX: (width - toW) / 2
-            readonly property real toY: areaTop + Math.max(0, (height - areaTop - win.s(40) - toH) / 2)
-            readonly property real cardIn: Math.max(0, Math.min(1, (win.sceneT - 0.45) / 0.55))
+            readonly property real sceneGroupX: Math.max(padX, (width - cardW - gap - toW) / 2)
+            readonly property real cardIn: Math.max(0, Math.min(1, (win.sceneT - 0.35) / 0.65))
+            readonly property real cardX: sceneGroupX - (1 - cardIn) * win.s(28)
+            readonly property real toX: sceneGroupX + cardW + gap
+            readonly property real toY: (height - toH) / 2
 
             // a click beside the preview and the card closes the editor
             MouseArea { anchors.fill: parent; onClicked: win.closeScene() }
@@ -477,15 +478,14 @@ PanelWindow {
                 color: Qt.alpha(ThemeBackend.mauve, 0.14)
             }
 
-            // the bars come down from above once the preview is nearly in place
+            // the vertical style editor cards slide in from the left column (same column as PanelEditorRail)
             SceneEditor {
                 id: sceneCard
                 visible: win.sceneKind === "weather"
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: sceneStage.barTop - (1 - sceneStage.cardIn) * win.s(24)
-                width: implicitWidth
-                height: implicitHeight
-                maxWidth: parent.width - win.s(48)
+                x: sceneStage.cardX
+                y: Math.max(sceneStage.padY, (sceneStage.height - height) / 2)
+                width: sceneStage.cardW
+                maxHeight: sceneStage.height - sceneStage.padY * 2
                 opacity: sceneStage.cardIn
                 enabled: win.sceneEdit && !sceneClose.running
                 readonly property Item liveBox: bigPage.item && win.sceneKind === "weather" ? bigPage.item.box : null
@@ -497,11 +497,10 @@ PanelWindow {
                 id: smartCard
                 visible: win.sceneKind === "smart"
                 open: win.sceneEdit && visible
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: sceneStage.barTop - (1 - sceneStage.cardIn) * win.s(24)
-                width: implicitWidth
-                height: implicitHeight
-                maxWidth: parent.width - win.s(48)
+                x: sceneStage.cardX
+                y: Math.max(sceneStage.padY, (sceneStage.height - height) / 2)
+                width: sceneStage.cardW
+                maxHeight: sceneStage.height - sceneStage.padY * 2
                 opacity: sceneStage.cardIn
                 enabled: win.sceneEdit && !sceneClose.running
                 onFinished: win.closeScene()
@@ -509,11 +508,10 @@ PanelWindow {
             SmartSystemEditor {
                 id: smartSystemCard
                 visible: win.sceneKind === "smartSystem"
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: sceneStage.barTop - (1 - sceneStage.cardIn) * win.s(24)
-                width: implicitWidth
-                height: implicitHeight
-                maxWidth: parent.width - win.s(48)
+                x: sceneStage.cardX
+                y: Math.max(sceneStage.padY, (sceneStage.height - height) / 2)
+                width: sceneStage.cardW
+                maxHeight: sceneStage.height - sceneStage.padY * 2
                 opacity: sceneStage.cardIn
                 enabled: win.sceneEdit && !sceneClose.running
                 onFinished: win.closeScene()
@@ -522,11 +520,10 @@ PanelWindow {
                 id: minimalCard
                 visible: win.sceneKind === "minimalWeather"
                 open: win.sceneEdit && visible
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: sceneStage.barTop - (1 - sceneStage.cardIn) * win.s(24)
-                width: implicitWidth
-                height: implicitHeight
-                maxWidth: parent.width - win.s(48)
+                x: sceneStage.cardX
+                y: Math.max(sceneStage.padY, (sceneStage.height - height) / 2)
+                width: sceneStage.cardW
+                maxHeight: sceneStage.height - sceneStage.padY * 2
                 opacity: sceneStage.cardIn
                 enabled: win.sceneEdit && !sceneClose.running
                 onFinished: win.closeScene()
@@ -534,11 +531,10 @@ PanelWindow {
             GargantuaEditor {
                 id: gargantuaCard
                 visible: win.sceneKind === "gargantua"
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: sceneStage.barTop - (1 - sceneStage.cardIn) * win.s(24)
-                width: implicitWidth
-                height: implicitHeight
-                maxWidth: parent.width - win.s(48)
+                x: sceneStage.cardX
+                y: Math.max(sceneStage.padY, (sceneStage.height - height) / 2)
+                width: sceneStage.cardW
+                maxHeight: sceneStage.height - sceneStage.padY * 2
                 opacity: sceneStage.cardIn
                 enabled: win.sceneEdit && !sceneClose.running
                 onFinished: win.closeScene()
@@ -547,11 +543,10 @@ PanelWindow {
                 id: musicCard
                 visible: win.sceneMusic
                 styleId: win.sceneMusic ? win.sceneKind : "original"
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: sceneStage.barTop - (1 - sceneStage.cardIn) * win.s(24)
-                width: implicitWidth
-                height: implicitHeight
-                maxWidth: parent.width - win.s(48)
+                x: sceneStage.cardX
+                y: Math.max(sceneStage.padY, (sceneStage.height - height) / 2)
+                width: sceneStage.cardW
+                maxHeight: sceneStage.height - sceneStage.padY * 2
                 opacity: sceneStage.cardIn
                 enabled: win.sceneEdit && !sceneClose.running
                 onFinished: win.closeScene()

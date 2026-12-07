@@ -1,26 +1,24 @@
 import QtQuick
 import "../../"
-import "../../ui"
 
-// Edit module's Smart bar for the Smart System Monitor style (panel.smartSystem.tone: "mirror" | "theme").
-SmartBar {
+// Edit module's vertical style editor card for the Smart System Monitor style (panel.smartSystem.tone: "mirror" | "theme").
+StyleEditorCard {
     id: card
-    signal finished()
+    icon: "󰍛"
+    title: "Smart system"
+    subtitle: "System monitor style"
 
     readonly property string tone: Config.getSetting("panel.smartSystem.tone", "mirror") === "theme" ? "theme" : "mirror"
 
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: card.s(6)
-        SmartLabel { strong: true; text: "Smart system"; rightPadding: card.s(4) }
-        SmartDivider {}
-        SmartLabel { text: "Tone" }
-        SmartChoices {
+    StyleEditorGroup {
+        title: "Appearance"
+        badge: "Saved"
+
+        StyleEditorChoices {
+            label: "Surface tone"
             current: card.tone
-            options: [{ id: "mirror", name: "Mirror" }, { id: "theme", name: "Theme" }]
+            options: [{ id: "mirror", name: "Mirror White" }, { id: "theme", name: "Theme Tint" }]
             onChosen: (id) => Config.setSetting("panel.smartSystem.tone", id)
         }
-        SmartDivider {}
-        SmartPill { label: I18n.t("widgets.redactor.done"); onClicked: card.finished() }
     }
 }

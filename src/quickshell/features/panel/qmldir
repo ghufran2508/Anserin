@@ -17,3 +17,7 @@ PanelPagesHost 1.0 PanelPagesHost.qml
 PanelEditorRail 1.0 PanelEditorRail.qml
 MinimalWeatherEditor 1.0 MinimalWeatherEditor.qml
 HubDefaultView 1.0 HubDefaultView.qml
+StyleEditorCard 1.0 StyleEditorCard.qml
+StyleEditorGroup 1.0 StyleEditorGroup.qml
+StyleEditorChoices 1.0 StyleEditorChoices.qml
+StyleEditorSlider 1.0 StyleEditorSlider.qml

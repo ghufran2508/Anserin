@@ -1,15 +1,16 @@
 import QtQuick
 import "../../"
-import "../../ui"
 
-// Edit module's Smart bar for the Dashboard Weather scene, above the big preview. Adjust sets what is saved
-// (panel.weatherScene.*: look, moon, strength, arc line and its colour), at once, as the Style previews do. Test
-// changes the time, date, weather and wind of the big preview only (nothing is saved; `test` is null outside Test).
-SmartBar {
+// Edit module's vertical style editor card for the Dashboard Weather scene, sitting in the left column beside the
+// large live preview. Adjust saves panel.weatherScene.* at once; Test overrides time, date, weather and wind on
+// the big preview only (`test` is null outside Test).
+StyleEditorCard {
     id: card
+    icon: "󰖐"
+    title: "Weather scene"
+    subtitle: "Dashboard backdrop"
 
     property string mode: "adjust"            // adjust, test
-    signal finished()
 
     // ---------- saved settings ----------
     readonly property var settings: Config.getSetting("panel.weatherScene", {}) || {}
@@ -21,8 +22,6 @@ SmartBar {
     function save(key, value) { Config.setSetting("panel.weatherScene." + key, value); }
 
     // ---------- test values ----------
-    // the big preview's live time, day, weather and wind ({ hour, dayOffset, condition, wind }): Test starts from
-    // them, so switching modes shows the same scene
     property var live: null
     onModeChanged: {
         if (mode !== "test" || !live) return;
@@ -42,40 +41,34 @@ SmartBar {
         return String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
     }
 
-    // the title, the two modes and Done
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: card.s(6)
-        SmartLabel { strong: true; text: "Weather scene"; rightPadding: card.s(4) }
-        SmartChoices {
-            current: card.mode
-            options: [{ id: "adjust", name: "Adjust" }, { id: "test", name: "Test" }]
-            onChosen: (id) => card.mode = id
-        }
-        SmartDivider {}
-        SmartPill { label: I18n.t("widgets.redactor.done"); onClicked: card.finished() }
+    // ---------- Mode switcher ----------
+    StyleEditorChoices {
+        current: card.mode
+        options: [{ id: "adjust", name: "Adjust" }, { id: "test", name: "Test preview" }]
+        onChosen: (id) => card.mode = id
     }
 
     // ---------- Adjust ----------
-    Row {
+    StyleEditorGroup {
         visible: card.mode === "adjust"
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: card.s(6)
-        SmartChoices {
-            name: "Look"
+        title: "Look & Moon"
+        badge: "Saved"
+
+        StyleEditorChoices {
+            label: "Look"
             current: card.look
             options: [{ id: "flat", name: "Flat" }, { id: "pixel", name: "Pixel" }, { id: "soft", name: "Soft" }]
             onChosen: (id) => card.save("look", id)
         }
-        SmartDivider {}
-        SmartChoices {
-            name: "Moon"
+
+        StyleEditorChoices {
+            label: "Moon"
             current: card.moon
             options: [{ id: "yellow", name: "Yellow" }, { id: "white", name: "White" }]
             onChosen: (id) => card.save("moon", id)
         }
-        SmartDivider {}
-        SmartSlider {
+
+        StyleEditorSlider {
             label: "Strength"
             from: 0.2; to: 1; stepSize: 0.05
             value: card.strength
@@ -83,19 +76,21 @@ SmartBar {
             onMoved: (v) => card.save("strength", Math.round(v * 100) / 100)
         }
     }
-    Row {
+
+    StyleEditorGroup {
         visible: card.mode === "adjust"
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: card.s(6)
-        SmartChoices {
-            name: "Arc line"
+        title: "Sun & Moon Path"
+        badge: "Saved"
+
+        StyleEditorChoices {
+            label: "Arc line"
             current: card.arcOn ? "on" : "off"
             options: [{ id: "off", name: "Off" }, { id: "on", name: "On" }]
             onChosen: (id) => card.save("path", id === "on")
         }
-        SmartDivider {}
-        SmartChoices {
-            name: "Arc colour"
+
+        StyleEditorChoices {
+            label: "Arc colour"
             enabledRow: card.arcOn
             current: card.arcTone
             options: [{ id: "theme", name: "Theme" }, { id: "daynight", name: "Day & night" }]
@@ -103,23 +98,22 @@ SmartBar {
         }
     }
 
-    // ---------- Test (the big preview only) ----------
-    Row {
+    // ---------- Test (preview only) ----------
+    StyleEditorGroup {
         visible: card.mode === "test"
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: card.s(10)
-        SmartSlider {
+        title: "Time & Moon Phase"
+        badge: "Preview"
+
+        StyleEditorSlider {
             label: "Time"
-            trackWidth: card.s(150)
             from: 0; to: 23 + 59 / 60; stepSize: 1 / 60
             value: card.testHour
             valueText: card.clock(value)
             onMoved: (v) => card.testHour = v
         }
-        SmartDivider {}
-        SmartSlider {
+
+        StyleEditorSlider {
             label: "Date (moon)"
-            trackWidth: card.s(120)
             from: 0; to: 29; stepSize: 1
             value: card.testDay
             valueText: {
@@ -130,18 +124,22 @@ SmartBar {
             onMoved: (v) => card.testDay = Math.round(v)
         }
     }
-    Row {
+
+    StyleEditorGroup {
         visible: card.mode === "test"
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: card.s(6)
-        SmartChoices {
+        title: "Weather & Wind"
+        badge: "Preview"
+
+        StyleEditorChoices {
+            label: "Condition"
+            columns: 4
             current: card.testWeather
             options: [{ id: "clear", name: "Clear" }, { id: "cloudy", name: "Cloudy" }, { id: "overcast", name: "Overcast" },
                       { id: "mist", name: "Mist" }, { id: "rain", name: "Rain" }, { id: "snow", name: "Snow" }, { id: "storm", name: "Storm" }]
             onChosen: (id) => card.testWeather = id
         }
-        SmartDivider {}
-        SmartSlider {
+
+        StyleEditorSlider {
             label: "Wind"
             from: 0; to: 30; stepSize: 1
             value: card.testWind
