@@ -14,7 +14,7 @@ import "../../ui"
 Item {
     id: root
     // what the GlassFill tiles inside refract: the panel's own glass (EdgeBackground), as the bar does
-    readonly property Item glassBackdropItem: look.item && !root.night ? look.item.glassBackdrop : null
+    readonly property Item glassBackdropItem: (look.item && !root.night && look.item.glassBackdrop) ? look.item.glassBackdrop : null
     visible: false
     focus: true
     enabled: visible

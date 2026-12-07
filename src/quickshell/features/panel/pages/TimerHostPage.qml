@@ -1,5 +1,7 @@
 import QtQuick
 import "../../../"
+import ".."
+import "../../night" as NightLooks
 
 // Lazy-loaded host for BlankPanel's Timer page.
 Item {
@@ -9,7 +11,11 @@ Item {
 
     function s(v) { return panel ? panel.s(v) : Scaler.s(v); }
 
+    property string style: PanelLayout.style("timer")
+    readonly property bool horizon: style === "horizon"
+
     Loader {
+        active: !host.horizon
         readonly property real factor: 1.3
         property var scaleFunc: v => host.s(v) * factor
         property string activeEdge: "left"
@@ -19,5 +25,10 @@ Item {
         height: host.s(330) * factor
         asynchronous: true
         source: Qt.resolvedUrl("../../quickactions/actions/Timer.qml")
+    }
+    Loader {
+        anchors.fill: parent
+        active: host.horizon
+        sourceComponent: NightLooks.HorizonModule { module: "timer"; active: host.active }
     }
 }

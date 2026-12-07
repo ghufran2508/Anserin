@@ -25,3 +25,6 @@ SystemMinimalHardware 1.0 SystemMinimalHardware.qml
 SystemMinimalCpu 1.0 SystemMinimalCpu.qml
 SystemMinimalProcs 1.0 SystemMinimalProcs.qml
 SystemMinimalVault 1.0 SystemMinimalVault.qml
+TimerHostPage 1.0 TimerHostPage.qml
+LauncherHostPage 1.0 LauncherHostPage.qml
+WallpaperHostPage 1.0 WallpaperHostPage.qml

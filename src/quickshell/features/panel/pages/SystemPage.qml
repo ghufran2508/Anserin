@@ -1,21 +1,22 @@
 import QtQuick
 import "../../../"
+import "../../night" as NightLooks
 import "."
 
-// The left edge panel's System page in the chosen style (panel.styles.system: "graphs", "rings", "bubble", "smart", "minimal").
+// The left edge panel's System page in the chosen style (panel.styles.system: "graphs", "rings", "bubble", "smart", "minimal", "horizon").
 // Data flows only while the page is shown; Bubble reads its own feed, and detailed telemetry runs ONLY for "smart"/"minimal".
 Item {
     id: page
     property bool active: false
-    readonly property string style: Config.getSetting("panel.styles.system", "graphs")
+    readonly property string style: PanelLayout.style("system")
 
     SystemFeed {
         id: sysFeed
-        active: page.active && page.style !== "bubble"
+        active: page.active && page.style !== "bubble" && page.style !== "horizon"
         detailed: page.style === "smart" || page.style === "minimal"
     }
     // the Quick Actions System monitor's sound, each time the page is shown
-    onActiveChanged: if (active) Sounds.playSfx("quickactions/usage.wav", 0.25)
+    onActiveChanged: if (active && style !== "horizon") Sounds.playSfx("quickactions/usage.wav", 0.25)
 
     Loader {
         anchors.fill: parent
@@ -23,8 +24,10 @@ Item {
                        : page.style === "bubble" ? bubble
                        : page.style === "smart" ? smart
                        : page.style === "minimal" ? minimal
+                       : page.style === "horizon" ? horizon
                        : graphs
     }
+    Component { id: horizon; NightLooks.HorizonModule { module: "system"; active: page.active } }
     Component { id: graphs; SystemGraphs { feed: sysFeed; visible: page.active } }
     Component { id: rings; SystemRings { feed: sysFeed; visible: page.active } }
     Component { id: bubble; BubbleMonitor { active: page.active } }

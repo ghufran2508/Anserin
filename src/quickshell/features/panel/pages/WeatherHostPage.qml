@@ -59,6 +59,6 @@ Item {
         anchors.fill: parent
         active: host.style === "horizon"
         visible: active
-        sourceComponent: NightLooks.HorizonModule { module: "weather"; active: host.active }
+        sourceComponent: NightLooks.HorizonModule { module: "weather"; hub: host.panel; active: host.active }
     }
 }

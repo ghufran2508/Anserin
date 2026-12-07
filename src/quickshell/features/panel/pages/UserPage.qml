@@ -9,7 +9,7 @@ Item {
     id: page
     property bool active: false
     property string screenName: ""
-    readonly property string style: Config.getSetting("panel.styles.user", "hero")
+    readonly property string style: PanelLayout.style("user")
 
     PowerActions { id: powerActions }
 
