@@ -87,27 +87,46 @@ Column {
         }
     }
 
-    // ---------- Preset swatches (clicking any swatch switches to Custom live) ----------
+    // ---------- Preset colours, each named (clicking one switches to Custom live) ----------
     Grid {
+        id: presetsGrid
         width: parent.width
-        columns: 5
-        columnSpacing: Math.floor((width - 5 * 36) / 4)
-        rowSpacing: 10
+        columns: 2
+        columnSpacing: 8
+        rowSpacing: 6
+        readonly property real cellW: Math.floor((width - columnSpacing) / columns)
         Repeater {
             model: picker.presets
             Item {
                 id: sw
                 required property var modelData
                 readonly property bool active: modeBar.isCustom && Night.customHex.toLowerCase() === modelData.hex.toLowerCase() && Night.previewHex === ""
-                width: 36; height: 36
+                width: presetsGrid.cellW; height: 36
                 Rectangle {
-                    anchors.centerIn: parent
-                    width: sw.active ? 34 : (swMa.containsMouse ? 32 : 28)
-                    height: width; radius: width / 2
-                    color: sw.modelData.hex
-                    border.width: sw.active ? 2.5 : 1
-                    border.color: sw.active ? "#ffffff" : Qt.rgba(1, 1, 1, 0.22)
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    anchors.fill: parent; radius: 12
+                    color: sw.active ? Qt.alpha(Night.accent, 0.18)
+                                     : swMa.containsMouse ? Qt.alpha(Night.accent, 0.08) : Night.veil
+                    border.width: 1
+                    border.color: sw.active ? Qt.alpha(Night.accent, 0.55)
+                                            : swMa.containsMouse ? Night.hair : Qt.alpha(Night.accent, 0)
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on border.color { ColorAnimation { duration: 160 } }
+                    Rectangle {
+                        id: dot
+                        anchors.left: parent.left; anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: sw.active ? 12 : 10; height: width; radius: width / 2
+                        color: sw.modelData.hex
+                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.26)
+                        Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    }
+                    NightText {
+                        anchors.left: dot.right; anchors.leftMargin: 8
+                        anchors.right: parent.right; anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: sw.modelData.name; font.pixelSize: 12
+                        color: sw.active || swMa.containsMouse ? Night.text : Night.sub
+                    }
                 }
                 MouseArea {
                     id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -124,12 +143,12 @@ Column {
     // ---------- Custom Hue slider ----------
     Column {
         width: parent.width; spacing: 6
-        Row {
-            width: parent.width
-            NightText { text: "Hue"; font.pixelSize: 12; color: Night.sub }
-            Item { width: parent.width - 78; height: 1 }
+        Item {
+            width: parent.width; height: 16
+            NightText { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "Hue"; font.pixelSize: 12; color: Night.sub }
             NightText {
-                width: 56; horizontalAlignment: Text.AlignRight; font.pixelSize: 12; color: Night.pale
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: 12; color: Night.pale
                 text: modeBar.isCustom ? (Night.previewHex !== "" ? Night.previewHex : Night.customHex).toUpperCase() : "AUTO"
             }
         }
@@ -172,12 +191,12 @@ Column {
     // ---------- Custom Saturation slider ----------
     Column {
         width: parent.width; spacing: 6
-        Row {
-            width: parent.width
-            NightText { text: "Saturation"; font.pixelSize: 12; color: Night.sub }
-            Item { width: parent.width - 104; height: 1 }
+        Item {
+            width: parent.width; height: 16
+            NightText { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "Saturation"; font.pixelSize: 12; color: Night.sub }
             NightText {
-                width: 44; horizontalAlignment: Text.AlignRight; font.pixelSize: 12; color: Night.pale
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: 12; color: Night.pale
                 text: Math.round(picker.sat * 100) + "%"
             }
         }
