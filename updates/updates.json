@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "0.4.3",
+      "date": "2026-12-09",
+      "posts": [
+        {
+          "id": "close-window-quits-app",
+          "tag": "feature",
+          "title": "Closing a window quits its app",
+          "details": "Closing a window now also quits the app behind it. Before, the close key only asked the app to close its window, so apps that like to stay in the background (Discord, Brave with background apps) kept running with no window and had to be killed by hand. Now the close key and the close button on a Stage Dock card remember the window and close it the normal way; Hyprland reports the moment the window is really gone, and a short check then quits the app if it is still running and has no other window. Flatpak apps are stopped through their sandbox; other apps get a polite signal first and a forced one only if they ignore it for 3 seconds. An app that still shows a window, for example a save question, is never killed, and answering that question later still quits it.",
+          "resources": {
+            "ram": "about 4 MB for roughly 1.5 s after a window close, nothing at rest",
+            "cpu": "0 at rest; one short check per close",
+            "disk": "+4 KB"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.4.2",
       "date": "2026-12-07",
       "posts": [
