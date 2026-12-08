@@ -64,16 +64,37 @@ Singleton {
     }
 
     // ---------- colours ----------
-    // Fixed built-in Horizon multi-shade & starlight defaults (HorizonLookEditor removed per Mo)
+    // Fixed built-in Horizon multi-shade & starlight defaults
     readonly property var horizon: ({
         spread: 0.30,
         tileBorder: 0.72,
         starSliders: 0.88,
         headerStars: 1.00
     })
+    // Global colour source for both Night panels (Hub + Control Center): "matugen" (wallpaper) or "custom"
+    readonly property string colorMode: Config.getSetting("panel.nightColor.mode", "matugen") === "custom" ? "custom" : "matugen"
+    readonly property string customHex: {
+        const s = String(Config.getSetting("panel.nightColor.custom", "#b79cf6") || "");
+        return /^#[0-9a-fA-F]{6}$/.test(s) ? s : "#b79cf6";
+    }
+    property string previewHex: ""       // live drag preview in LookEditor (cleared on release/close; avoids disk thrash)
+    function setColorMode(mode) {
+        const m = mode === "custom" ? "custom" : "matugen";
+        previewHex = "";
+        if (colorMode !== m) Config.setSetting("panel.nightColor.mode", m);
+    }
+    function setCustomColor(hex) {
+        const h = String(hex || "").trim();
+        if (!/^#[0-9a-fA-F]{6}$/.test(h)) return;
+        previewHex = "";
+        if (colorMode !== "custom") Config.setSetting("panel.nightColor.mode", "custom");
+        if (customHex.toLowerCase() !== h.toLowerCase()) Config.setSetting("panel.nightColor.custom", h);
+    }
 
     readonly property color accent: {
-        const c = ThemeBackend.mauve, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = lum < 0.6 ? (0.6 - lum) / (1 - lum) : 0;
+        const hasPreview = /^#[0-9a-fA-F]{6}$/.test(previewHex);
+        const c = hasPreview ? Qt.color(previewHex) : (colorMode === "custom" ? Qt.color(customHex) : ThemeBackend.mauve);
+        const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = lum < 0.6 ? (0.6 - lum) / (1 - lum) : 0;
         return Qt.rgba(c.r + (1 - c.r) * k, c.g + (1 - c.g) * k, c.b + (1 - c.b) * k, 1);
     }
     function shiftShade(hueDeg, satDelta, lumDelta) {

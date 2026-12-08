@@ -142,7 +142,7 @@ PanelWindow {
             shown: win.shown * (1 - win.sceneT)
             icon: "󰀻"
             title: "Edit module"
-            subtitle: PanelLayout.order.length + " modules" + (PanelLayout.star !== "" ? ", opens on " + PanelLayout.modules[PanelLayout.star].name : "")
+            subtitle: ""
             onDone: win.done()
         }
         Item {

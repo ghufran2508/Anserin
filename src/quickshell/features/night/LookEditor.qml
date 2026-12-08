@@ -23,6 +23,8 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
     readonly property int at: indexIn(side)
     readonly property int rowH: 64
     readonly property int rows: Math.max(Night.looks.hub.length, Night.looks.control.length)
+    property bool colorMode: false
+    onColorModeChanged: if (!colorMode) Qt.callLater(shine, false)
     property real shown: 0
     function indexIn(s) { return Math.max(0, Night.looks[s].findIndex(x => x.id === Night[s])); }
 
@@ -70,14 +72,15 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
         NumberAnimation { target: win; property: "shown"; to: 0; duration: 200; easing.type: Easing.InCubic }
         ScriptAction { script: Night.endEdit() }
     }
-    function done() { if (!fadeOut.running) { fadeIn.stop(); fadeOut.start(); } }
+    function done() { Night.previewHex = ""; if (!fadeOut.running) { fadeIn.stop(); fadeOut.start(); } }
+    Component.onDestruction: Night.previewHex = ""
 
     Item {
         id: root
         anchors.fill: parent
         focus: true
         opacity: win.shown
-        Keys.onEscapePressed: win.done()
+        Keys.onEscapePressed: { if (win.colorMode) { win.colorMode = false; return; } win.done(); }
         Keys.onReturnPressed: win.done()
         Keys.onDownPressed: if (win.at < win.looks.length - 1) win.take(win.at + 1)
         Keys.onUpPressed: if (win.at > 0) win.take(win.at - 1)
@@ -86,7 +89,7 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
 
         readonly property real cw: Math.min(860, width - 620)
         readonly property real ch: cw * height / Math.max(1, width)
-        readonly property real x0: (width - 340 - 64 - cw) / 2
+        readonly property real x0: Math.max(76, (width - 340 - 64 - cw) / 2)
         readonly property real mid: height / 2 + 26
 
         Rectangle { anchors.fill: parent; color: Qt.rgba(5 / 255, 7 / 255, 10 / 255, 0.86) }
@@ -107,12 +110,8 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
                 height: parent.height
                 spacing: 14
                 NightIcon { id: badge; anchors.verticalCenter: parent.verticalCenter; text: "󰏫"; color: Night.accent }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(290, line.implicitWidth)
-                    NightText { text: "Edit panel"; font.pixelSize: 16; weight: Font.Medium }
-                    NightText { id: line; text: win.sides.map(s => Night.names[s] + " is " + Night.looks[s][win.indexIn(s)].name).join(", "); font.pixelSize: 13; color: Night.sub }
-                }
+                NightText { id: titleText; anchors.verticalCenter: parent.verticalCenter; text: "Edit panel"; font.pixelSize: 16; weight: Font.Medium }
+                Item { width: 8; height: 1 }
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: doneText.implicitWidth + 44; height: 44; radius: 22
@@ -125,12 +124,44 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
             }
         }
 
-        // ---------- the list ----------
+        // ---------- outer gear button beside Hub (outside card) for global Night colour ----------
+        Rectangle {
+            id: gearBtn
+            x: card.x - width - 12
+            y: card.y + 14
+            width: 48; height: 48; radius: 24
+            color: win.colorMode ? Qt.alpha(Night.accent, 0.24) : (gearMa.containsMouse ? "#202830" : "#161c21")
+            border.width: 1
+            border.color: win.colorMode ? Qt.alpha(Night.accent, 0.65) : Qt.rgba(1, 1, 1, 0.08)
+            scale: gearMa.pressed ? 0.92 : gearMa.containsMouse ? 1.06 : 1
+            Behavior on color { ColorAnimation { duration: 180 } }
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
+            NightIcon {
+                anchors.centerIn: parent
+                text: "󰒓"
+                font.pixelSize: 20
+                color: win.colorMode || gearMa.containsMouse ? Night.text : Night.sub
+                rotation: win.colorMode ? 60 : 0
+                Behavior on rotation { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+            }
+            MouseArea {
+                id: gearMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    Sounds.playSfx("reusables/clickbutton/click.wav");
+                    win.colorMode = !win.colorMode;
+                }
+            }
+        }
+
+        // ---------- the list (or colour picker when gear is toggled) ----------
         Rectangle {
             id: card
             x: root.x0; y: root.mid - height / 2
-            width: 340; height: 14 + 48 + 12 + list.height + 8; radius: 28
+            width: 340
+            height: 14 + 48 + 14 + (win.colorMode ? colorPicker.implicitHeight + 14 : list.height + 6)
+            radius: 28
             color: "#161c21"
+            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
             MouseArea { anchors.fill: parent }
             Rectangle {
                 id: tabs
@@ -156,6 +187,7 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
             }
             ListView {
                 id: list
+                visible: !win.colorMode
                 x: 14; y: 74; width: parent.width - 28
                 height: Math.min(win.rows * win.rowH, root.height - 380)
                 interactive: false
@@ -181,6 +213,11 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
                     }
                     MouseArea { id: rowArea; width: parent.width; height: 58; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.take(row.index) }
                 }
+            }
+            NightColorPicker {
+                id: colorPicker
+                visible: win.colorMode
+                x: 16; y: 76; width: parent.width - 32
             }
         }
 
@@ -224,6 +261,6 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
             }
         }
 
-        LookStars { id: stars; anchors.fill: parent; enabled: false }
+        LookStars { id: stars; anchors.fill: parent; enabled: false; visible: !win.colorMode }
     }
 }
