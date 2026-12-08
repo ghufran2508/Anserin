@@ -180,13 +180,17 @@ function buildSwapParkOutLua(outNorm, inAddr, specialName, isTiledSwap) {
 }
 
 function buildCloseWindowLua(addr) {
+    // Close the window and quit its app: the window-close hook in config/terminal/desktop-profile.lua starts
+    // src/scripts/close_window.sh once the window is really gone (a plain close leaves tray apps running).
     const inner = ""
         + "local want = " + luaStr(addr) + "; "
         + "local function same(w) if not w or not w.address then return false end; local a = tostring(w.address):lower(); return a == want or ('0x' .. a) == want end; "
         + "for _, c in ipairs(hl.get_windows() or {}) do "
         + "  if same(c) then "
-        + "    hl.dispatch(hl.dsp.window.close({ window = c })); "
-        + "    break; "
+        + "    if not (_G._anserinCloseAndQuit and _G._anserinCloseAndQuit(c)) then "
+        + "      hl.dispatch(hl.dsp.window.close({ window = 'address:' .. tostring(c.address) })); "
+        + "    end "
+        + "    break "
         + "  end "
         + "end; ";
     return wrapNoWarp(inner);

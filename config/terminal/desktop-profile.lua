@@ -18,6 +18,29 @@ load_if_present(home .. "/.config/anserin/hyprland/user-keybinds.lua")
 -- Your close-window keys close the Claude Code panel instead while the pointer is over it (it floats over the windows,
 -- so it is closed like a program of its own). The keys come from your own hl.dsp.window.close() binds, written to
 -- close-keys by src/scripts/hypr-keybinds.py; the panel writes where it is to panel-rect ("x y w h", layout pixels).
+-- Closing a window also quits its app (src/scripts/close_window.sh). A window close alone leaves tray and background
+-- apps (Discord, Brave with background apps) running with no window. Only windows closed here are remembered, and the
+-- quit check starts when Hyprland reports that the window really went away: an app that still shows a window (a "save
+-- changes?" question) is never killed, and a question answered slowly is handled too. Reloading the config cannot lose
+-- the check, because it runs as a normal process, not as a timer.
+if not _G._anserinCloseAndQuit then
+    local pending = {}
+    _G._anserinCloseAndQuit = function(win)
+        local addr = (win and win.address) and tostring(win.address):lower() or ""
+        local pid = win and tonumber(win.pid) or nil
+        if addr == "" or not pid then return false end
+        pending[addr] = pid
+        hl.dispatch(hl.dsp.window.close({ window = "address:" .. addr }))
+        return true
+    end
+    hl.on("window.close", function(w)
+        local addr = (w and w.address) and tostring(w.address):lower() or ""
+        local pid = addr ~= "" and pending[addr] or nil
+        if not pid then return end
+        pending[addr] = nil
+        hl.dispatch(hl.dsp.exec_cmd("anserin close_window " .. tostring(pid)))
+    end)
+end
 local function pointer_over_claude_panel()
     local run = (os.getenv("XDG_RUNTIME_DIR") or "") .. "/anserin"
     -- a panel-rect left behind by a shell that crashed must not stop the key from closing windows
@@ -44,9 +67,13 @@ if close_keys then
                 if pointer_over_claude_panel() then
                     hl.dispatch(hl.dsp.exec_cmd("anserin ipc call claude close"))
                 else
-                    hl.dispatch(hl.dsp.window.close())
+                    -- Remember the window, close it; its close event starts the app quit check.
+                    local win = hl.get_active_window and hl.get_active_window() or nil
+                    if not (_G._anserinCloseAndQuit and _G._anserinCloseAndQuit(win)) then
+                        hl.dispatch(hl.dsp.window.close())
+                    end
                 end
-            end, { description = "Close window (or the Claude Code panel under the pointer)" })
+            end, { description = "Close window and quit the app (or the Claude Code panel under the pointer)" })
             if not ok then print("Anserin: close key " .. keys .. ": " .. tostring(err)) end
         end
     end

@@ -265,6 +265,7 @@ fi
 
 ALLOWED_SCRIPTS=(
     "exit"
+    "close_window"
     "lock"
     "volume"
     "reload"
