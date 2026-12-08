@@ -42,9 +42,11 @@ Item {
     property var bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     NumberAnimation { id: rise; target: page; property: "dawn"; from: 0; to: 1; duration: 1500; easing.type: Easing.OutCubic }
     function tick(dt) {
-        const to = total > 0 ? Math.max(0, Math.min(0.9999, now() / total)) : 0, d = to - part;
-        if (!pulling) part = Math.abs(d) < 0.004 ? to : part + d * Math.min(1, dt * 6);
-        sec = Math.floor(pulling ? part * total : now());
+        if (!holding) {
+            const to = total > 0 ? Math.max(0, Math.min(0.9999, now() / total)) : 0, d = to - part;
+            if (!pulling) part = Math.abs(d) < 0.004 ? to : part + d * Math.min(1, dt * 6);
+            sec = Math.floor(pulling ? part * total : now());
+        }
         play += ((playing ? 1 : 0) - play) * Math.min(1, dt * 5);
         const l = Cava.barLevels, k = Math.min(1, dt * 9), B = _bands, hasCava = playing && l.length >= 64;
         for (let i = 0; i < 16; i++) {
@@ -72,10 +74,37 @@ Item {
             if (wantLyrics) Lyrics.subscribe(); else Lyrics.unsubscribe();
         }
     }
-    onPlayingChanged: listen()
+    onPlayingChanged: {
+        listen();
+        if (!holding && (!player || song === Night.songSeen)) displayPlaying = playing;
+        if (!active) return;
+        // Extend settle window if player briefly drops to Paused (e.g. Chromium fallback tab), shorten once Playing resumes
+        if (landSettle.running) {
+            landSettle.interval = (departWasPlaying && !playing) ? 950 : 260;
+            landSettle.restart();
+        } else if (soon.running) {
+            soon.interval = (autoWasPlaying && !playing) ? 950 : 280;
+            soon.restart();
+        }
+    }
     onTabChanged: listen()
-    onActiveChanged: { listen(); if (active) { rise.restart(); look(); } else { pulling = false; soon.stop(); late.stop(); prevRetry.stop(); } }
-    Component.onCompleted: { listen(); if (active) { rise.restart(); look(); } }
+    onActiveChanged: {
+        listen();
+        if (active) {
+            rise.restart();
+            syncNow();
+        } else {
+            pulling = false;
+            soon.stop(); landSettle.stop(); late.stop(); prevRetry.stop();
+            again = false; asked = 0; holding = false;
+            departFromSong = ""; departWasPlaying = false; autoWasPlaying = false;
+        }
+    }
+    Component.onCompleted: {
+        listen();
+        if (active) { rise.restart(); syncNow(); }
+        else { syncDisplay(); }
+    }
     Component.onDestruction: {
         if (hearingCava) Cava.unregisterConsumer();
         if (hearingLyrics) Lyrics.unsubscribe();
@@ -84,74 +113,164 @@ Item {
     // ---------- from song to song ----------
     readonly property string song: player ? MprisController.plainTitle(MprisController.trackTitle) : ""
     readonly property string art: MprisController.artUrl
+    readonly property string liveTitle: player ? MprisController.trackTitle || "Unknown song" : "Nothing playing"
+    readonly property string liveArtist: player ? MprisController.trackArtist : "Start a song and it shows up here"
+    property string displayTitle: ""
+    property string displayArtist: ""
+    property real displayTotal: 0
+    property bool displayPlaying: false
+    property bool holding: false         // keep previous song metadata & lyrics until the next song settles
     property string cover: Night.coverSeen
     property double asked: 0             // Previous or Next was pressed, and which
     property int want: 1
     property bool again: false           // it changed once more on the way
     property string prevSnapSong: ""
+    property string departFromSong: ""
+    property bool departWasPlaying: false
+    property bool autoWasPlaying: false
+    function syncDisplay() {
+        displayTitle = liveTitle;
+        displayArtist = liveArtist;
+        displayTotal = total;
+        displayPlaying = playing;
+    }
+    function releaseHold() {
+        holding = false;
+        syncDisplay();
+    }
+    function syncNow() {
+        soon.stop(); landSettle.stop(); late.stop(); prevRetry.stop();
+        again = false; asked = 0;
+        departFromSong = ""; departWasPlaying = false; autoWasPlaying = false;
+        holding = false;
+        Night.songSeen = song;
+        if (song !== "") arrive();
+        syncDisplay();
+    }
+    onLiveTitleChanged: if (!holding && (!player || song === Night.songSeen)) displayTitle = liveTitle
+    onLiveArtistChanged: if (!holding && (!player || song === Night.songSeen)) displayArtist = liveArtist
+    onTotalChanged: if (!holding && (!player || song === Night.songSeen)) displayTotal = total
     function goPrev() {
         if (!player || !player.canGoPrevious) return;
         const pos = now();
         asked = Date.now(); want = -1;
         prevSnapSong = song;
-        prevRetry.stop();
+        if (!flight.going) {
+            departFromSong = song;
+            departWasPlaying = playing;
+        }
+        holding = true;
+        prevRetry.stop(); soon.stop(); landSettle.stop();
         player.previous();
         flight.depart(-1, cover);
-        // Most MPRIS players rewind to 0:00 on the first Previous when > 2s in -> fire a 2nd Previous if song stayed the same
+        // Some MPRIS players rewind to 0:00 on the first Previous when > 2s in -> fire a 2nd Previous only if it actually rewound
         if (pos > 2.0) prevRetry.restart();
     }
     function goNext() {
         if (!player || !player.canGoNext) return;
         asked = Date.now(); want = 1;
-        prevRetry.stop();
+        if (!flight.going) {
+            departFromSong = song;
+            departWasPlaying = playing;
+        }
+        holding = true;
+        prevRetry.stop(); soon.stop(); landSettle.stop();
         player.next();
         flight.depart(1, cover);
     }
     Timer {
         id: prevRetry
-        interval: 160
+        interval: 280
         onTriggered: {
-            if (page.active && page.player && page.player.canGoPrevious && page.song === page.prevSnapSong) {
+            if (page.active && page.player && page.player.canGoPrevious && page.song === page.prevSnapSong && page.now() < 2.0) {
                 page.player.previous();
             }
         }
     }
     onSongChanged: look()
-    onArtChanged: if (active && art !== "" && song !== "") { if (flight.going) flight.cover(art); else late.restart(); }
+    onArtChanged: {
+        if (!active || art === "" || song === "") return;
+        if (flight.going) {
+            if (!flight.waitingForTrack && song === Night.songSeen) {
+                flight.cover(art);
+                if (flight.landingStarted) arrive();
+            }
+        } else if (!holding) {
+            late.restart();
+        }
+    }
     // it may come before the name of its song does
-    Timer { id: late; interval: 420; onTriggered: if (page.active && !flight.going && !soon.running && page.song === Night.songSeen) page.arrive() }
+    Timer { id: late; interval: 420; onTriggered: if (page.active && !flight.going && !soon.running && !landSettle.running && page.song === Night.songSeen) page.arrive() }
     function arrive() { cover = art; Night.coverSeen = art; }
-    // between two songs a player may say nothing for a moment
+    function scheduleLand() {
+        landSettle.interval = (departWasPlaying && !playing) ? 950 : 260;
+        landSettle.restart();
+    }
+    // between two songs a player may say nothing for a moment (or flash a paused background browser tab)
     function look() {
         if (!active || song === "") return;
+        if (flight.going && !flight.landingStarted) {
+            if (song !== departFromSong) prevRetry.stop();
+            scheduleLand();
+            return;
+        }
+        if (flight.going && flight.landingStarted) {
+            // Late correction from the same Next/Prev switch (e.g. slow network): update landing target in place, no 2nd flight
+            if (Date.now() - asked < 3500) {
+                Night.songSeen = song;
+                flight.cover(art);
+                arrive();
+                releaseHold();
+                return;
+            }
+            if (song !== Night.songSeen) again = true;
+            return;
+        }
         if (Night.songSeen === "" || Night.songSeen === song) {
+            soon.stop();
             Night.songSeen = song;
-            if (!flight.going) arrive();
+            arrive();
+            releaseHold();
             return;
         }
         prevRetry.stop();
-        // Already cruising in warp after clicking Next/Prev -> land on the new planet right away!
-        if (flight.going && flight.waitingForTrack) {
-            Night.songSeen = song;
-            asked = 0;
-            flight.land(art);
-            return;
+        if (!soon.running) {
+            autoWasPlaying = playing || play > 0.5;
+            holding = true;
         }
+        soon.interval = (autoWasPlaying && !playing) ? 950 : 280;
         soon.restart();
     }
     Timer {
-        id: soon                         // short debounce for spontaneous track changes (e.g. autoplay)
-        interval: 220
+        id: landSettle                   // wait for transient browser tab / metadata bursts to settle before landing once
+        interval: 260
         onTriggered: {
-            if (!page.active || page.song === "" || page.song === Night.songSeen) return;
+            if (!page.active || !flight.going || flight.landingStarted || page.song === "") return;
+            Night.songSeen = page.song;
+            page.releaseHold();
+            flight.land(page.art);
+        }
+    }
+    Timer {
+        id: soon                         // debounce for spontaneous track changes (e.g. autoplay)
+        interval: 280
+        onTriggered: {
+            if (!page.active || page.song === "") { page.releaseHold(); return; }
+            if (page.song === Night.songSeen) { page.releaseHold(); return; }
             if (flight.going) {
-                if (flight.waitingForTrack) { Night.songSeen = page.song; flight.land(page.art); }
-                else page.again = true;
+                if (!flight.landingStarted) {
+                    Night.songSeen = page.song;
+                    page.releaseHold();
+                    flight.land(page.art);
+                } else {
+                    page.again = true;
+                }
                 return;
             }
             const dir = Date.now() - page.asked < 6000 ? page.want : 1;
             page.asked = 0;
             Night.songSeen = page.song;
+            page.releaseHold();
             flight.go(dir, page.cover, page.art);
         }
     }
@@ -161,8 +280,17 @@ Item {
         frame: page.frame
         active: page.active
         play: page.play
-        onArriving: if (page.cover !== page.art) page.arrive()
-        onLanded: { page.arrive(); if (page.again) { page.again = false; page.look(); } }
+        onArriving: {
+            if (!page.active) return;
+            if (page.holding) page.releaseHold();
+            if (page.cover !== page.art) page.arrive();
+        }
+        onLanded: {
+            if (!page.active) return;
+            if (page.holding) page.releaseHold();
+            page.arrive();
+            if (page.again) { page.again = false; page.look(); }
+        }
     }
     NightCover { id: worn; art: page.cover }
     NightPicture {
@@ -197,8 +325,8 @@ Item {
         width: 428
         Item {
             width: 428; height: 358
-            NightText { anchors.bottom: parent.bottom; text: page.clock(page.sec); font.pixelSize: 13; color: Night.sub; font.features: ({ "tnum": 1 }); visible: page.total > 0 }
-            NightText { anchors.bottom: parent.bottom; anchors.right: parent.right; text: page.clock(page.total); font.pixelSize: 13; color: Night.sub; font.features: ({ "tnum": 1 }); visible: page.total > 0 }
+            NightText { anchors.bottom: parent.bottom; text: page.clock(page.sec); font.pixelSize: 13; color: Night.sub; font.features: ({ "tnum": 1 }); visible: page.displayTotal > 0 }
+            NightText { anchors.bottom: parent.bottom; anchors.right: parent.right; text: page.clock(page.displayTotal); font.pixelSize: 13; color: Night.sub; font.features: ({ "tnum": 1 }); visible: page.displayTotal > 0 }
             MouseArea {
                 id: ring
                 anchors.fill: parent
@@ -227,9 +355,9 @@ Item {
                     width: 248; size: 34; height: 40; ends: implicitWidth > 248 ? 34 : 0
                     elide: Text.ElideNone
                     font.letterSpacing: -1
-                    text: page.player ? MprisController.trackTitle || "Unknown song" : "Nothing playing"
+                    text: page.displayTitle
                 }
-                NightText { y: 39; width: 240; text: page.player ? MprisController.trackArtist : "Start a song and it shows up here"; color: Night.sub }
+                NightText { y: 39; width: 240; text: page.displayArtist; color: Night.sub }
             }
             Row {
                 anchors.right: parent.right
@@ -242,7 +370,7 @@ Item {
                     color: playArea.containsMouse ? "#ffffff" : Night.text
                     scale: playArea.pressed ? 0.9 : playArea.containsMouse ? 1.05 : 1
                     Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
-                    NightIcon { anchors.centerIn: parent; text: page.playing ? "󰏤" : "󰐊"; font.pixelSize: 27; color: Night.ink }
+                    NightIcon { anchors.centerIn: parent; text: page.displayPlaying ? "󰏤" : "󰐊"; font.pixelSize: 27; color: Night.ink }
                     MouseArea { id: playArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { MprisController.togglePlaying(page.player); Night.burst(playArea, 30, 30, 7, 110, 6, 26); } }
                 }
                 NightButton { y: 6; width: 48; height: 48; icon: "󰒭"; onClicked: page.goNext() }
@@ -274,7 +402,7 @@ Item {
             }
         }
     }
-    Component { id: words; NightLyrics { active: page.active && page.tab === 0; clock: page.now; onSeek: (s) => page.jump(s) } }
+    Component { id: words; NightLyrics { active: page.active && page.tab === 0; hold: page.holding; clock: page.now; onSeek: (s) => page.jump(s) } }
     Component { id: eq; NightSea { active: page.active && page.tab === 1; bands: page.bands; play: page.play } }
     Component { id: sound; NightSound { active: page.active && page.tab === 2; bands: page.bands; play: page.play } }
 }
