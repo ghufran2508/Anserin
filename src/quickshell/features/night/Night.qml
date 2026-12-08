@@ -64,34 +64,13 @@ Singleton {
     }
 
     // ---------- colours ----------
-    readonly property var horizonDefaults: ({
+    // Fixed built-in Horizon multi-shade & starlight defaults (HorizonLookEditor removed per Mo)
+    readonly property var horizon: ({
         spread: 0.30,
-        rim: 0.60,
-        wave: 0.00,
-        cornerStars: 0.00,
         tileBorder: 0.72,
         starSliders: 0.88,
         headerStars: 1.00
     })
-    readonly property var horizon: {
-        const stored = Config.getSetting("panel.horizon", {}) || {};
-        return {
-            spread: stored.spread !== undefined ? Math.max(0, Math.min(1, Number(stored.spread))) : horizonDefaults.spread,
-            rim: stored.rim !== undefined ? Math.max(0, Math.min(1, Number(stored.rim))) : horizonDefaults.rim,
-            wave: stored.wave !== undefined ? Math.max(0, Math.min(1, Number(stored.wave))) : horizonDefaults.wave,
-            cornerStars: stored.cornerStars !== undefined ? Math.max(0, Math.min(1, Number(stored.cornerStars))) : horizonDefaults.cornerStars,
-            tileBorder: stored.tileBorder !== undefined ? Math.max(0, Math.min(1, Number(stored.tileBorder))) : horizonDefaults.tileBorder,
-            starSliders: stored.starSliders !== undefined ? Math.max(0, Math.min(1, Number(stored.starSliders))) : horizonDefaults.starSliders,
-            headerStars: stored.headerStars !== undefined ? Math.max(0, Math.min(1, Number(stored.headerStars))) : horizonDefaults.headerStars
-        };
-    }
-    function setHorizon(key, value) {
-        const v = Math.max(0, Math.min(1, Math.round(Number(value) * 100) / 100));
-        Config.setSetting("panel.horizon." + key, v);
-    }
-    function resetHorizon() {
-        Config.setSetting("panel.horizon", Object.assign({}, horizonDefaults));
-    }
 
     readonly property color accent: {
         const c = ThemeBackend.mauve, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = lum < 0.6 ? (0.6 - lum) / (1 - lum) : 0;
