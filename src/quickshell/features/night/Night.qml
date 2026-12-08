@@ -64,10 +64,57 @@ Singleton {
     }
 
     // ---------- colours ----------
+    readonly property var horizonDefaults: ({
+        spread: 0.30,
+        rim: 0.60,
+        wave: 0.00,
+        cornerStars: 0.00,
+        tileBorder: 0.72,
+        starSliders: 0.88,
+        headerStars: 1.00
+    })
+    readonly property var horizon: {
+        const stored = Config.getSetting("panel.horizon", {}) || {};
+        return {
+            spread: stored.spread !== undefined ? Math.max(0, Math.min(1, Number(stored.spread))) : horizonDefaults.spread,
+            rim: stored.rim !== undefined ? Math.max(0, Math.min(1, Number(stored.rim))) : horizonDefaults.rim,
+            wave: stored.wave !== undefined ? Math.max(0, Math.min(1, Number(stored.wave))) : horizonDefaults.wave,
+            cornerStars: stored.cornerStars !== undefined ? Math.max(0, Math.min(1, Number(stored.cornerStars))) : horizonDefaults.cornerStars,
+            tileBorder: stored.tileBorder !== undefined ? Math.max(0, Math.min(1, Number(stored.tileBorder))) : horizonDefaults.tileBorder,
+            starSliders: stored.starSliders !== undefined ? Math.max(0, Math.min(1, Number(stored.starSliders))) : horizonDefaults.starSliders,
+            headerStars: stored.headerStars !== undefined ? Math.max(0, Math.min(1, Number(stored.headerStars))) : horizonDefaults.headerStars
+        };
+    }
+    function setHorizon(key, value) {
+        const v = Math.max(0, Math.min(1, Math.round(Number(value) * 100) / 100));
+        Config.setSetting("panel.horizon." + key, v);
+    }
+    function resetHorizon() {
+        Config.setSetting("panel.horizon", Object.assign({}, horizonDefaults));
+    }
+
     readonly property color accent: {
         const c = ThemeBackend.mauve, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = lum < 0.6 ? (0.6 - lum) / (1 - lum) : 0;
         return Qt.rgba(c.r + (1 - c.r) * k, c.g + (1 - c.g) * k, c.b + (1 - c.b) * k, 1);
     }
+    function shiftShade(hueDeg, satDelta, lumDelta) {
+        const sp = horizon.spread;
+        if (sp <= 0.001) return accent;
+        const h0 = accent.hslHue < 0 ? 0.56 : accent.hslHue;
+        const s0 = accent.hslSaturation;
+        const l0 = accent.hslLightness;
+        const h = (((h0 + (hueDeg * sp) / 360) % 1) + 1) % 1;
+        const satBoost = s0 < 0.18 ? sp * 0.12 : 0;
+        const s = Math.max(0.08, Math.min(0.92, s0 + satDelta * sp + satBoost));
+        const l = Math.max(0.62, Math.min(0.88, l0 + lumDelta * sp));
+        return Qt.hsla(h, s, l, 1);
+    }
+    function paleOf(c) { return Qt.rgba((c.r + 1) / 2, (c.g + 1) / 2, (c.b + 1) / 2, 1); }
+    readonly property color shadeMain: accent
+    readonly property color shadeCool: shiftShade(36, 0.05, -0.025)
+    readonly property color shadeMint: shiftShade(-31, 0.04, 0.02)
+    readonly property color shadeWarm: shiftShade(-52, -0.08, 0.075)
+    readonly property color shadeDusk: shiftShade(56, 0.04, 0.025)
     readonly property color pale: Qt.rgba((accent.r + 1) / 2, (accent.g + 1) / 2, (accent.b + 1) / 2, 1)
     readonly property color ink: "#07090e"
     readonly property color text: "#f1f5f6"

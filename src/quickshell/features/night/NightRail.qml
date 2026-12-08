@@ -8,6 +8,7 @@ Item {
     property real value: 0
     property real step: 0.04
     property bool wheel: true            // false: the wheel only moves it with Shift (inside a page that scrolls)
+    property color tone: Night.accent
     readonly property bool dragging: area.pressed
     signal pressed()
     signal moved(real v)
@@ -28,19 +29,23 @@ Item {
     implicitHeight: 44
 
     readonly property real shown: Math.max(0, Math.min(1, knob.at))
+    readonly property real starAmt: Night.horizon.starSliders
+    readonly property real railH: 2.5 + starAmt * 2.5
     NightKnob { id: knob; visible: root.visible; to: Math.max(0, Math.min(1, root.value)); px: root.width; grip: area.pressed }
-    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 3; radius: 1.5; color: Night.hair }
+    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: root.railH; radius: height / 2; color: Night.hair }
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width * root.shown; height: 3; radius: 1.5
+        width: parent.width * root.shown; height: root.railH; radius: height / 2
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Qt.alpha(Night.accent, 0.18) }
-            GradientStop { position: 1; color: Night.pale }
+            GradientStop { position: 0; color: Qt.alpha(root.tone, 0.22 + root.starAmt * 0.28) }
+            GradientStop { position: 0.82; color: root.tone }
+            GradientStop { position: 1; color: Night.paleOf(root.tone) }
         }
     }
     NightStar {
-        size: 14
+        size: 13 + root.starAmt * 4
+        accent: root.tone
         x: root.width * Math.max(-0.02, Math.min(1.02, knob.at)) - width / 2; rotation: knob.lean; anchors.verticalCenter: parent.verticalCenter
         scale: area.pressed ? 1.9 : area.containsMouse ? 1.35 : 1
         Behavior on scale { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
