@@ -8,6 +8,7 @@ import "."
 Item {
     id: box
     property bool active: false
+    property bool hold: false            // freeze lyrics during planet-change warp until the new song settles
     property var clock: () => 0          // the player's time now
     property var rows: []                // [{ start, text, ws: [{ x, w, t, end }], wide }]
     property int row: -1
@@ -21,7 +22,8 @@ Item {
 
     FontMetrics { id: metrics; font: sample.font }
     NightText { id: sample; visible: false; font.pixelSize: 21; weight: Font.Medium; font.letterSpacing: -0.2 }
-    Connections { target: Lyrics; function onKaraokeLinesChanged() { box.lay(); } }
+    Connections { target: Lyrics; function onKaraokeLinesChanged() { if (!box.hold) box.lay(); } }
+    onHoldChanged: if (!hold) lay()
     Component.onCompleted: lay()
 
     // a piece too long for a row is cut between letters, never before a mark above or below one or after a vowel that leads
@@ -72,7 +74,7 @@ Item {
     }
 
     FrameAnimation {
-        running: box.active && box.visible && box.rows.length > 0
+        running: box.active && box.visible && !box.hold && box.rows.length > 0
                  && (MprisController.isPlaying || box.roaming || Math.abs(box.scroll - Math.max(0, box.row) * 42) > 0.5 || comet.ret !== null)
         onTriggered: box.step(Math.min(0.05, Math.max(0.001, frameTime)))
     }

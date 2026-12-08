@@ -18,6 +18,8 @@ Item {
     property real cruiseOffset: 0        // continuous warp star travel while cruising
     property bool waitingForTrack: false
     property bool pendingArrive: false
+    property bool arrivingSent: false
+    readonly property bool landingStarted: arriveAnim.running || finishPause.running
     signal arriving()                    // the other planet is nearly there
     signal landed()
     readonly property bool framed: frame.width > 0
@@ -26,16 +28,19 @@ Item {
 
     // Immediate departure on Next/Prev button click -> cruises in warp until land(to) is called
     function depart(dir, from) {
-        if (going && cruising) {
-            way = dir;
+        if (going && !landingStarted && way === dir) {
+            waitingForTrack = true;
+            pendingArrive = false;
+            coverWait.stop();
             cruiseGuard.restart();
             return;
         }
-        wait.stop(); departAnim.stop(); arriveAnim.stop(); finishPause.stop();
+        wait.stop(); coverWait.stop(); departAnim.stop(); arriveAnim.stop(); finishPause.stop();
         way = dir;
         departP = 0; arriveP = 0; cruiseOffset = 0;
         waitingForTrack = true;
         pendingArrive = false;
+        arrivingSent = false;
         cruising = false;
         if (dir > 0) { near.art = from; far.art = ""; }
         else { far.art = from; near.art = ""; }
@@ -52,17 +57,19 @@ Item {
         if (way > 0) far.art = to;
         else near.art = to;
         waitingForTrack = false;
+        if (landingStarted) return;
         pendingArrive = true;
         if (!departAnim.running) beginArrive();
     }
 
     // One-shot flight for spontaneous track changes (e.g. autoplay)
     function go(dir, from, to) {
-        wait.stop(); departAnim.stop(); arriveAnim.stop(); finishPause.stop(); cruiseGuard.stop();
+        wait.stop(); coverWait.stop(); departAnim.stop(); arriveAnim.stop(); finishPause.stop(); cruiseGuard.stop();
         way = dir;
         departP = 0; arriveP = 0; cruiseOffset = 0;
         waitingForTrack = false;
         pendingArrive = true;
+        arrivingSent = false;
         cruising = false;
         near.art = dir > 0 ? from : to;
         far.art = dir > 0 ? to : from;
@@ -80,6 +87,7 @@ Item {
     function beginArrive() {
         if (!going || arriveAnim.running) return;
         pendingArrive = false;
+        arrivingSent = false;
         const target = way > 0 ? far : near;
         if (target.ready || target.art === "") {
             cruising = false;
@@ -94,7 +102,7 @@ Item {
         if (!going) return;
         wait.stop(); coverWait.stop(); cruiseGuard.stop();
         departAnim.stop(); arriveAnim.stop(); finishPause.stop();
-        going = away = cruising = waitingForTrack = pendingArrive = false;
+        going = away = cruising = waitingForTrack = pendingArrive = arrivingSent = false;
         departP = 0; arriveP = 0; cruiseOffset = 0;
         landed();
     }
@@ -131,12 +139,18 @@ Item {
             finishPause.restart();
         }
     }
-    onArrivePChanged: if (arriveP > 0.78 && arriveAnim.running) arriving()
+    onArrivePChanged: {
+        if (arriveP > 0.78 && arriveAnim.running && !arrivingSent) {
+            arrivingSent = true;
+            arriving();
+        }
+    }
     Timer {
-        id: finishPause; interval: 180
+        id: finishPause; interval: 280
         onTriggered: {
             root.going = false;
             root.cruising = false;
+            root.arrivingSent = false;
             root.departP = 0; root.arriveP = 0; root.cruiseOffset = 0;
             root.landed();
         }
