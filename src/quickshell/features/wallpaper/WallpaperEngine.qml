@@ -609,11 +609,8 @@ ShellRoot {
                         property rect drawBox: Qt.rect(0, 0, 0, 0)
                         property real scrollRemainder: 0
                         onWheel: wheel => {
-                            // inf desktop: scroll down on empty desktop pulls the GPU camera out (BubbleMonitor style)
+                            // inf desktop: no wheel action for now (view zoom is on hold)
                             if (TerminalAppearance.infiniteActive) {
-                                if ((wheel.angleDelta.y || 0) < 0 && !TerminalAppearance.infiniteCameraOpen) {
-                                    TerminalAppearance.openInfiniteCamera(barWindow.screen.name, wheel.x, wheel.y);
-                                }
                                 wheel.accepted = true;
                                 return;
                             }

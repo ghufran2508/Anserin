@@ -30,7 +30,6 @@ return function(options)
     local move_keys = mod_list(options.move_keys, "SUPER + SHIFT")
     local resize_keys = mod_list(options.resize_keys, "SUPER + CTRL")
     local originals, groups = {}, {}
-    local focused_full = {}
     local motion, tap, timer, dirty
     local session = os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or ""
     local legacy_zoom
@@ -148,29 +147,23 @@ return function(options)
         hl.dispatch(hl.dsp.window.move({window = address, x = math.floor(x + .5), y = math.floor(y + .5), relative = false}))
     end
     local function render(group, skip)
-        local key = group_key(group.monitor, group.workspace)
-        local ff = focused_full[key]
         for _, window in ipairs(windows(group, true)) do
-            if window.floating and window.stable_id ~= skip and (not ff or window.stable_id ~= ff.id) then
+            if window.floating and window.stable_id ~= skip then
                 local r = originals[window.stable_id]
                 geometry(window, group.x + r.cx, group.y + r.cy)
             end
         end
     end
     local function sync_positions(group)
-        local key = group_key(group.monitor, group.workspace)
-        local ff = focused_full[key]
         local changed = false
         for _, window in ipairs(windows(group, true)) do
-            if not ff or window.stable_id ~= ff.id then
-                local r = originals[window.stable_id]
-                if window.floating and (math.abs(window.at.x - group.x - r.cx) > .75
-                    or math.abs(window.at.y - group.y - r.cy) > .75) then
-                    r.cx, r.cy = window.at.x - group.x, window.at.y - group.y
-                    changed, dirty = true, true
-                end
-                r.cw, r.ch = window.size.x, window.size.y
+            local r = originals[window.stable_id]
+            if window.floating and (math.abs(window.at.x - group.x - r.cx) > .75
+                or math.abs(window.at.y - group.y - r.cy) > .75) then
+                r.cx, r.cy = window.at.x - group.x, window.at.y - group.y
+                changed, dirty = true, true
             end
+            r.cw, r.ch = window.size.x, window.size.y
         end
         return changed
     end
@@ -191,17 +184,6 @@ return function(options)
         local w = (area.right - area.left - side(outer, "left") - side(outer, "right") - side(inner, "left") - side(inner, "right")) / 2 - 2 * border
         local h = (area.bottom - area.top - side(outer, "top") - side(outer, "bottom") - side(inner, "top") - side(inner, "bottom")) / 2 - 2 * border
         return math.max(1, math.floor(w * cell_scale + .5)), math.max(1, math.floor(h * cell_scale + .5))
-    end
-    local function full_usable_rect(monitor)
-        local area = bounds(monitor)
-        local function side(value, key) return type(value) == "table" and (value[key] or 0) or (tonumber(value) or 0) end
-        local outer = hl.get_config("general:gaps_out")
-        local border = tonumber(hl.get_config("general:border_size")) or 0
-        local x = area.left + side(outer, "left") + border
-        local y = area.top + side(outer, "top") + border
-        local w = math.max(MIN_SIZE, (area.right - area.left) - side(outer, "left") - side(outer, "right") - 2 * border)
-        local h = math.max(MIN_SIZE, (area.bottom - area.top) - side(outer, "top") - side(outer, "bottom") - 2 * border)
-        return math.floor(x + .5), math.floor(y + .5), math.floor(w + .5), math.floor(h + .5)
     end
     local function attach(window, group)
         local record = remember(window)
@@ -236,7 +218,6 @@ return function(options)
     end
     local function restore(group)
         motion = nil
-        if group then focused_full[group_key(group.monitor, group.workspace)] = nil else focused_full = {} end
         local current, live = {}, {}
         local focus, cursor = hl.get_active_window(), hl.get_cursor_pos()
         local trees, exact = {}, true
@@ -544,81 +525,6 @@ return function(options)
         hl.dispatch(hl.dsp.focus({direction = direction}))
         center(hl.get_active_window())
     end
-    -- Restores a full-size focused window (2.2) back to its exact pre-click canvas position & size.
-    function api.exit_focused_full()
-        local group = current_group()
-        if not group then return false end
-        local key = group_key(group.monitor, group.workspace)
-        local ff = focused_full[key]
-        if not ff then return false end
-        focused_full[key] = nil
-        for _, w in ipairs(windows(group, true)) do
-            if w.stable_id == ff.id then
-                local r = originals[w.stable_id]
-                if r then
-                    r.cx, r.cy, r.cw, r.ch = ff.cx, ff.cy, ff.cw, ff.ch
-                    geometry(w, group.x + r.cx, group.y + r.cy, r.cw, r.ch)
-                end
-                break
-            end
-        end
-        save()
-        return true
-    end
-    -- Commits a QML GPU-camera zoom/pan landing: shifts canvas by (pan_dx, pan_dy), applies any individually
-    -- dragged window deltas ({addr, dx, dy}), moves real windows once, and if expand_full is true expands the
-    -- clicked window to the usable non-fullscreen work area while remembering its exact canvas geometry.
-    function api.apply_camera(pan_dx, pan_dy, focus_addr, moved_list, expand_full)
-        local group = current_group()
-        if not group then return end
-        motion = nil
-        sync_positions(group)
-        local pdx, pdy = tonumber(pan_dx) or 0, tonumber(pan_dy) or 0
-        group.x = group.x + pdx
-        group.y = group.y + pdy
-        local by_addr = {}
-        for _, w in ipairs(windows(group, true)) do
-            local a = tostring(w.address or ""):lower():gsub("^0x", "")
-            by_addr[a] = w
-        end
-        if type(moved_list) == "table" and #moved_list > 0 then
-            for _, item in ipairs(moved_list) do
-                if type(item) == "table" and item.addr then
-                    local key = tostring(item.addr):lower():gsub("^0x", "")
-                    local w = by_addr[key]
-                    local r = w and originals[w.stable_id]
-                    if r then
-                        r.cx = r.cx + (tonumber(item.dx) or 0)
-                        r.cy = r.cy + (tonumber(item.dy) or 0)
-                    end
-                end
-            end
-        end
-        local key = group_key(group.monitor, group.workspace)
-        focused_full[key] = nil
-        local target_win = nil
-        if type(focus_addr) == "string" and focus_addr ~= "" then
-            target_win = by_addr[focus_addr:lower():gsub("^0x", "")]
-        end
-        if expand_full == true and target_win then
-            local r = originals[target_win.stable_id]
-            if r then
-                focused_full[key] = { id = target_win.stable_id, addr = target_win.address, cx = r.cx, cy = r.cy, cw = r.cw, ch = r.ch }
-                render(group, target_win.stable_id)
-                local fx, fy, fw, fh = full_usable_rect(target_win.monitor)
-                geometry(target_win, fx, fy, fw, fh)
-            else
-                render(group)
-            end
-        else
-            render(group)
-        end
-        if type(focus_addr) == "string" and focus_addr ~= "" then
-            local target = focus_addr:match("^0x") and focus_addr or ("0x" .. focus_addr)
-            hl.dispatch(hl.dsp.focus({window = "address:" .. target}))
-        end
-        save()
-    end
 
     local function bind(key, callback, flags)
         flags = flags or {}; flags.description = "Anserin inf desktop: " .. key
@@ -745,7 +651,6 @@ return function(options)
     hl.on("window.close", function(window)
         if not window or not window.monitor or not window.workspace or type(window.workspace.id) ~= "number" or window.workspace.id <= 0 then return end
         local key = group_key(window.monitor.id, window.workspace.id)
-        if focused_full[key] and focused_full[key].id == window.stable_id then focused_full[key] = nil end
         if groups[key] and originals[window.stable_id] then pending[key] = true; if timer then timer:set_timeout(16) end end
     end)
 

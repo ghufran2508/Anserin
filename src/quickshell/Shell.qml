@@ -4,7 +4,6 @@ import Quickshell.Io
 import "features/widgets"
 import "features/anserin"
 import "features/claude"
-import "features/infinitedesktop"
 
 ShellRoot {
     readonly property bool performanceMode: !!(Config.getSetting("general", {}).performance)
@@ -141,11 +140,6 @@ ShellRoot {
     Loader {
         active: TerminalAppearance.infiniteActive
         sourceComponent: PanCursor {}
-    }
-    // inf desktop: BubbleMonitor-style GPU camera zoom overlay (lazy-loaded only while zoomed out -> 0% idle cost)
-    Loader {
-        active: TerminalAppearance.infiniteActive && TerminalAppearance.infiniteCameraOpen
-        sourceComponent: InfiniteCameraOverlay {}
     }
     Lock { id: sessionLock }
     // whole-desktop theme reveal: a still picture of each screen with a growing circle cut into it, only while it runs
