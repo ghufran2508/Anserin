@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Networking
 import "../../../"
+import ".."
 
 // The Radar and Gargantua Network styles' state: the real Wi-Fi (NetworkManager, through Quickshell.Networking) and
 // Bluetooth (BlueZ, through Quickshell.Bluetooth), in the shape the styles were drawn for (the WS 8 preview's
@@ -96,17 +97,8 @@ Item {
 
     // scanning runs only while the style is shown, in its own mode, with the radio on
     Binding { target: store.wifiDevice; property: "scannerEnabled"; value: store.activeMode === "wifi" && store.wifiPower; when: !!store.wifiDevice && store.live }
-    // `discovering` is also true while only another program scans, and then our start is skipped: the timer starts
-    // again when that scan ends, or when a start failed.
-    readonly property bool btScanWanted: live && activeMode === "bt" && btPower
-    onBtScanWantedChanged: setBtScan(btScanWanted)
-    function setBtScan(on) { if (adapter && adapter.enabled) adapter.discovering = on; }
-    Timer {
-        interval: 2000
-        repeat: true
-        running: store.btScanWanted && !store.adapter?.discovering
-        onTriggered: store.setBtScan(true)
-    }
+    readonly property int btUse: live && activeMode === "bt" ? 2 : 0
+    onBtUseChanged: BluetoothSession.use(store, btUse)
 
     // ---------- rebuilding the lists (debounced; every change of a network or device asks for it) ----------
     function requestRebuild() { rebuildTimer.restart(); }
@@ -199,7 +191,7 @@ Item {
                 sig: paired ? 72 : 55, sigKnown: false,
                 battery: d.batteryAvailable ? Math.round(d.battery * 100) : -1,
                 profile: profile, hasAudioProfile: profile === "Hi-Fi (A2DP)" || profile === "Headset (HFP)",
-                paired: paired, connected: d.connected
+                paired: paired, connected: d.connected && !d.pairing
             });
         }
         bt.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name));
@@ -244,7 +236,8 @@ Item {
             required property var modelData
             target: modelData
             function onConnectedChanged() { store.requestRebuild(); }
-            function onPairedChanged() { store.requestRebuild(); store.onBtPaired(modelData); }
+            function onPairedChanged() { store.requestRebuild(); }
+            function onPairingChanged() { store.requestRebuild(); }
             function onBondedChanged() { store.requestRebuild(); }
             function onNameChanged() { store.requestRebuild(); }
             function onDeviceNameChanged() { store.requestRebuild(); }
@@ -549,7 +542,7 @@ Item {
     }
     function cancelPsk() { if (pskId !== "") pskDone(false); }
     // closing the style mid-check cancels it (and forgets the half-tried profile), so no unchecked password stays
-    Component.onDestruction: { cancelPsk(); if (btScanWanted) setBtScan(false); }
+    Component.onDestruction: { cancelPsk(); BluetoothSession.use(store, 0); }
 
     function pskDone(ok) {
         if (pskId === "") return;
@@ -622,16 +615,9 @@ Item {
             connectingId = id;
             d.trusted = true;
             if (d.paired || d.bonded) d.connect();
-            else { pairThenConnect = id; d.pair(); }
+            else BluetoothSession.pair(d);
         }
         connectTimeout.restart();
-    }
-    property string pairThenConnect: ""
-    function onBtPaired(d) {
-        if (d && d.paired && d.address === pairThenConnect) {
-            pairThenConnect = "";
-            d.connect();
-        }
     }
     function markWifiSaved(id) {}
     // may this be connected without a password? (open, saved, or a Bluetooth device)

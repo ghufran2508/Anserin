@@ -1,6 +1,34 @@
 {
   "versions": [
     {
+      "version": "0.4.2",
+      "date": "2026-12-07",
+      "posts": [
+        {
+          "id": "bluetooth-pairing-stays",
+          "tag": "fixbug",
+          "title": "Fix pairing new Bluetooth devices",
+          "details": "New Bluetooth devices now pair from the Network page and stay paired, in all three styles: Classic, Radar and Gargantua.\n\nA device that asks you to type a code, like some keyboards, may still need another Bluetooth app.",
+          "report": {
+            "where": "Network page, Bluetooth tab (BluetoothSession.qml)",
+            "wrong": "Pairing a new headset failed, or it dropped right after and was forgotten. Anserin had no pairing agent, so the system did not remember the device, and it tried to connect before pairing had finished.",
+            "changed": "A pairing agent runs while the Bluetooth page is open, and Anserin connects the device once pairing is done."
+          }
+        },
+        {
+          "id": "bluetooth-slow-connection",
+          "tag": "fixbug",
+          "title": "Fix slow Bluetooth connections shown as failed",
+          "details": "A device that takes longer to connect is no longer shown as failed after 5 seconds in the Classic style. The search for new devices also pauses while a device connects.",
+          "report": {
+            "where": "Network page, Bluetooth tab (NetworkPopup.qml, BluetoothSession.qml)",
+            "wrong": "Classic gave up after 5 seconds and started searching again while the device was still connecting. Closing the page very quickly could also leave the search running.",
+            "changed": "The page waits for the real answer, and the search always stops when the page closes."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.4.1",
       "date": "2026-12-06",
       "posts": [
