@@ -12,13 +12,14 @@ Column {
             id: level
             required property string modelData
             readonly property real value: root.desk.value(modelData)
+            readonly property color railTone: modelData === "bri" ? Night.shadeWarm : modelData === "vol" ? Night.shadeDusk : Night.shadeMint
             width: root.width; height: 44
             NightIcon {
                 id: ic
                 width: 24; height: 44
                 horizontalAlignment: Text.AlignLeft
                 text: root.desk.icon(level.modelData)
-                color: iconArea.containsMouse ? Night.text : Night.sub
+                color: iconArea.containsMouse ? Night.text : Qt.alpha(level.railTone, 0.88)
                 MouseArea {
                     id: iconArea
                     anchors.fill: parent; anchors.leftMargin: -8; anchors.rightMargin: -4
@@ -32,6 +33,7 @@ Column {
             NightSwell { id: swell; target: ic }
             NightRail {
                 x: 34; width: parent.width - 72; height: 44
+                tone: level.railTone
                 value: level.value / 100
                 onPressed: root.desk.actions.hold(level.modelData)
                 onMoved: (v) => root.desk.apply(level.modelData, v * 100)

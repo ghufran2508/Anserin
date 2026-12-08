@@ -36,6 +36,48 @@ Item {
     property string error: ""
     property string lastPayload: ""
     property bool infiniteActive: false
+    property bool infiniteCameraOpen: false
+    property string infiniteCameraScreen: ""
+    property point infiniteCameraAnchor: Qt.point(0, 0)
+    onInfiniteActiveChanged: if (!infiniteActive) infiniteCameraOpen = false
+    function openInfiniteCamera(screenName, x, y) {
+        if (!infiniteActive || infiniteCameraOpen) return;
+        infiniteCameraScreen = screenName || "";
+        infiniteCameraAnchor = Qt.point(x || 0, y || 0);
+        infiniteCameraOpen = true;
+    }
+    property string _pendingFocusAddr: ""
+    Timer {
+        id: focusAfterCamera
+        interval: 40
+        onTriggered: {
+            const addr = root._pendingFocusAddr;
+            root._pendingFocusAddr = "";
+            if (!addr) return;
+            const target = addr.indexOf("0x") === 0 ? addr : ("0x" + addr);
+            Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({window=" + JSON.stringify("address:" + target) + "})"]);
+        }
+    }
+    function closeInfiniteCamera(focusAddr) {
+        infiniteCameraOpen = false;
+        if (focusAddr) {
+            _pendingFocusAddr = String(focusAddr);
+            focusAfterCamera.restart();
+        }
+    }
+    function applyInfiniteCamera(panDx, panDy, focusAddr, movedList, expandFull) {
+        const items = [];
+        const list = movedList || [];
+        for (let i = 0; i < list.length; i++) {
+            const it = list[i];
+            if (!it || !it.addr) continue;
+            items.push("{addr=" + JSON.stringify(String(it.addr)) + ",dx=" + Math.round(it.dx || 0) + ",dy=" + Math.round(it.dy || 0) + "}");
+        }
+        const lua = "if MoInfiniteDesktop and MoInfiniteDesktop.apply_camera then MoInfiniteDesktop.apply_camera("
+            + Math.round(panDx || 0) + "," + Math.round(panDy || 0) + ","
+            + JSON.stringify(String(focusAddr || "")) + ",{" + items.join(",") + "}," + (expandFull ? "true" : "false") + ") end";
+        Quickshell.execDetached(["hyprctl", "eval", lua]);
+    }
     property string shortcutError: ""
     // the last refusal for each inf desktop action's keys (panKeys, navigateKeys, moveKeys, resizeKeys)
     property var keysError: ({})

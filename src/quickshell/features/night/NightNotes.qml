@@ -32,7 +32,18 @@ Item {
     Item {
         id: head
         width: parent.width; height: 40
-        NightText { anchors.verticalCenter: parent.verticalCenter; text: "Notifications"; weight: Font.Medium }
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            NightStar {
+                visible: Night.horizon.headerStars > 0.01
+                opacity: Night.horizon.headerStars
+                size: 8
+                accent: Night.shadeMain
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            NightText { anchors.verticalCenter: parent.verticalCenter; text: "Notifications"; weight: Font.Medium }
+        }
         Row {
             anchors.right: parent.right; anchors.rightMargin: -7
             NightButton {

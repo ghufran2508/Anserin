@@ -1,0 +1,2 @@
+module features.infinitedesktop
+InfiniteCameraOverlay 1.0 InfiniteCameraOverlay.qml

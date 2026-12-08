@@ -38,6 +38,7 @@ Item {
             anchors.fill: parent; anchors.margins: root.pad
             anchors.leftMargin: root.edge === "left" ? root.pad - root.beyond : root.pad
             anchors.rightMargin: root.edge === "right" ? root.pad - root.beyond : root.pad
+            edge: root.edge
             seed: root.seed
             running: root.running && root.visible
             calm: root.calm || root.open < 0.999

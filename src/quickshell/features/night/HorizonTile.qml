@@ -11,6 +11,7 @@ Item {
     property bool on: false
     property bool wide: false
     property bool flyOn: false           // Airplane: flies across diagonally when turned on
+    property color tone: Night.shadeMain
     signal clicked()
     signal rightClicked()
     implicitHeight: wide ? 80 : 76
@@ -33,11 +34,12 @@ Item {
         width: root.wide ? parent.width : 54; height: root.wide ? 80 : 54
         anchors.horizontalCenter: parent.horizontalCenter
         property vector2d size: Qt.vector2d(width, height)
-        property color accent: Night.accent
+        property color accent: root.tone
         property vector2d sun: root.wide ? Qt.vector2d(0.76, 0.68) : Qt.vector2d(0.5, 0.85)
         property real radius: root.wide ? 22 : 27
         property real plate: area.containsMouse ? 0.08 : 0.05
         property real rise: root.on ? 1 : 0
+        property real borderAmt: Night.horizon.tileBorder
         Behavior on rise { NumberAnimation { duration: 850; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
         Behavior on plate { NumberAnimation { duration: 200 } }
         fragmentShader: Night.shaders + "face.frag.qsb"
@@ -86,7 +88,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         text: root.on && root.note !== "" ? root.note : root.name
         font.pixelSize: 12
-        color: root.on && root.note !== "" ? Night.accent : root.on || area.containsMouse ? Night.text : Night.sub
+        color: root.on && root.note !== "" ? root.tone : root.on || area.containsMouse ? Night.text : Night.sub
         Behavior on color { ColorAnimation { duration: 250 } }
     }
     MouseArea {

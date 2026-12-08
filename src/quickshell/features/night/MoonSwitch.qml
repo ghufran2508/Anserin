@@ -32,6 +32,7 @@ Item {
         property real radius: 23
         property real plate: area.containsMouse ? 0.10 : 0.06
         property real rise: root.on ? 1 : 0
+        property real borderAmt: 0
         Behavior on rise { NumberAnimation { duration: 850; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.out } }
         fragmentShader: Night.shaders + "face.frag.qsb"
         scale: area.pressed ? 0.94 : area.containsMouse ? 1.1 : 1
