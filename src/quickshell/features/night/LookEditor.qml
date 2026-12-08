@@ -23,9 +23,6 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
     readonly property int at: indexIn(side)
     readonly property int rowH: 64
     readonly property int rows: Math.max(Night.looks.hub.length, Night.looks.control.length)
-    readonly property bool isHorizonFront: win.looks[win.at] && win.looks[win.at].id === "horizon"
-    property bool customizing: false
-    onIsHorizonFrontChanged: if (!isHorizonFront) customizing = false
     property real shown: 0
     function indexIn(s) { return Math.max(0, Night.looks[s].findIndex(x => x.id === Night[s])); }
 
@@ -80,7 +77,7 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
         anchors.fill: parent
         focus: true
         opacity: win.shown
-        Keys.onEscapePressed: { if (win.customizing) { win.customizing = false; return; } win.done(); }
+        Keys.onEscapePressed: win.done()
         Keys.onReturnPressed: win.done()
         Keys.onDownPressed: if (win.at < win.looks.length - 1) win.take(win.at + 1)
         Keys.onUpPressed: if (win.at > 0) win.take(win.at - 1)
@@ -128,13 +125,12 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
             }
         }
 
-        // ---------- the list (swaps with HorizonLookEditor when customizing Horizon) ----------
+        // ---------- the list ----------
         Rectangle {
             id: card
             x: root.x0; y: root.mid - height / 2
             width: 340; height: 14 + 48 + 12 + list.height + 8; radius: 28
             color: "#161c21"
-            visible: !win.customizing
             MouseArea { anchors.fill: parent }
             Rectangle {
                 id: tabs
@@ -184,31 +180,8 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
                         color: row.on || rowArea.containsMouse ? Night.text : Night.sub
                     }
                     MouseArea { id: rowArea; width: parent.width; height: 58; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.take(row.index) }
-                    // Customize pencil button on the selected Horizon row
-                    Rectangle {
-                        visible: row.on && row.modelData.id === "horizon"
-                        anchors.right: parent.right; anchors.rightMargin: 10
-                        y: 11; width: 36; height: 36; radius: 18
-                        color: tuneMa.containsMouse ? Qt.alpha(Night.accent, 0.28) : Qt.alpha(Night.accent, 0.14)
-                        border.width: 1; border.color: Qt.alpha(Night.accent, 0.45)
-                        NightIcon { anchors.centerIn: parent; text: "󰏫"; font.pixelSize: 16; color: Night.text }
-                        MouseArea {
-                            id: tuneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: { Sounds.playSfx("reusables/clickbutton/click.wav"); win.customizing = true; }
-                        }
-                    }
                 }
             }
-        }
-
-        HorizonLookEditor {
-            id: horizonCard
-            visible: win.customizing
-            x: root.x0 - 16
-            y: Math.max(96, root.mid - height / 2)
-            width: 372
-            maxHeight: root.height - 120
-            onFinished: win.customizing = false
         }
 
         // ---------- the looks, one in front, its neighbours half showing above and below ----------
@@ -251,6 +224,6 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
             }
         }
 
-        LookStars { id: stars; anchors.fill: parent; enabled: false; visible: !win.customizing }
+        LookStars { id: stars; anchors.fill: parent; enabled: false }
     }
 }
