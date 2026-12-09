@@ -46,12 +46,12 @@ Rectangle {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             height: 20
-            // the night looks keep the plain tag but give it an accent outline, so it still reads as a tag
+            // the night looks keep the plain tag with a clearer accent outline and the theme's pale text, so it reads
             width: tagTxt.implicitWidth + (card.night ? 8 : 13)
             radius: 10
             color: card.night ? "transparent" : card.tInfo.color
             border.width: card.night ? 1 : 0
-            border.color: card.night && card.app ? Qt.rgba(card.app.cAccent.r, card.app.cAccent.g, card.app.cAccent.b, 0.55) : "transparent"
+            border.color: card.night && card.app ? Qt.rgba(card.app.cAccent.r, card.app.cAccent.g, card.app.cAccent.b, 0.80) : "transparent"
             Text {
                 id: tagTxt
                 anchors.centerIn: parent
@@ -59,7 +59,7 @@ Rectangle {
                 font.family: card.app ? card.app.uiFont : "Noto Sans"
                 font.pixelSize: card.app ? card.app.fz(9) : 9
                 font.bold: !card.night
-                color: card.night ? card.app.cAccent : "#0b0e14"
+                color: card.night ? card.app.cAccent2 : "#0b0e14"
             }
         }
 
