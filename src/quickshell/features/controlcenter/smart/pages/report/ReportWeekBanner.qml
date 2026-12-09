@@ -89,14 +89,14 @@ Rectangle {
         // Score pill inside the week strip
         Rectangle {
             id: scorePill
-            readonly property bool bare: banner.night
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             height: 30
-            width: scoreRow.implicitWidth + (bare ? 0 : 20)
+            // the week's score keeps its default pill in the night looks too
+            width: scoreRow.implicitWidth + 20
             radius: 15
-            color: bare ? "transparent" : Qt.rgba(banner.tierColor.r, banner.tierColor.g, banner.tierColor.b, banner.app && !banner.app.darkMode ? 0.22 : 0.18)
-            border.width: bare ? 0 : 1.2
+            color: Qt.rgba(banner.tierColor.r, banner.tierColor.g, banner.tierColor.b, banner.app && !banner.app.darkMode ? 0.22 : 0.18)
+            border.width: 1.2
             border.color: Qt.rgba(banner.tierColor.r, banner.tierColor.g, banner.tierColor.b, 0.65)
 
             Row {

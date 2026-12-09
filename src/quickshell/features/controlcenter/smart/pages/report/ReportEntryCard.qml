@@ -46,9 +46,12 @@ Rectangle {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             height: 20
-            width: tagTxt.implicitWidth + (card.night ? 0 : 13)
+            // the night looks keep the plain tag but give it an accent outline, so it still reads as a tag
+            width: tagTxt.implicitWidth + (card.night ? 8 : 13)
             radius: 10
             color: card.night ? "transparent" : card.tInfo.color
+            border.width: card.night ? 1 : 0
+            border.color: card.night && card.app ? Qt.rgba(card.app.cAccent.r, card.app.cAccent.g, card.app.cAccent.b, 0.55) : "transparent"
             Text {
                 id: tagTxt
                 anchors.centerIn: parent
@@ -83,11 +86,12 @@ Rectangle {
             Rectangle {
                 visible: card.hasScore
                 height: 19
-                width: scTxt.implicitWidth + (card.night ? 0 : 12)
+                width: scTxt.implicitWidth + 12
                 radius: 9.5
                 anchors.verticalCenter: parent.verticalCenter
-                color: card.night ? "transparent" : Qt.rgba(card.scoreCol.r, card.scoreCol.g, card.scoreCol.b, card.app && !card.app.darkMode ? 0.20 : 0.16)
-                border.width: card.night ? 0 : 1
+                // default pill in every look (the score would otherwise lose its chip in the night looks)
+                color: Qt.rgba(card.scoreCol.r, card.scoreCol.g, card.scoreCol.b, card.app && !card.app.darkMode ? 0.20 : 0.16)
+                border.width: 1
                 border.color: Qt.rgba(card.scoreCol.r, card.scoreCol.g, card.scoreCol.b, 0.50)
                 Text {
                     id: scTxt
