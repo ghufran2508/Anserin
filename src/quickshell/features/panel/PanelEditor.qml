@@ -93,6 +93,7 @@ PanelWindow {
         if (sceneKind === "weather") sceneCard.mode = "adjust";
         if (sceneKind === "smart") smartCard.reset();
         if (sceneKind === "minimalWeather") minimalCard.reset();
+        if (sceneKind === "horizonWeather") horizonCard.reset();
         sceneEdit = true;
         sceneClose.stop();
         sceneOpen.restart();
@@ -337,6 +338,7 @@ PanelWindow {
                     IconButton {
                         visible: preview.front && ((["dashboard", "smart", "gargantua"].indexOf(preview.modelData.id) >= 0 && preview.chosen)
                                                    || (win.styleModule === "weather" && preview.modelData.id === "minimal" && preview.chosen)
+                                                   || (win.styleModule === "weather" && preview.modelData.id === "horizon" && preview.chosen)
                                                    || (win.styleModule === "music" && preview.modelData.id !== "horizon"))
                         x: frame.width + win.s(8)
                         y: 0
@@ -349,6 +351,7 @@ PanelWindow {
                         onClicked: win.openScene(frame, win.styleModule === "music" ? preview.modelData.id
                                                        : (win.styleModule === "system" && preview.modelData.id === "smart") ? "smartSystem"
                                                        : (win.styleModule === "weather" && preview.modelData.id === "minimal") ? "minimalWeather"
+                                                       : (win.styleModule === "weather" && preview.modelData.id === "horizon") ? "horizonWeather"
                                                        : (preview.modelData.id !== "dashboard" ? preview.modelData.id : "weather"))
                     }
                 }
@@ -399,6 +402,7 @@ PanelWindow {
                     sourceComponent: win.sceneMusic ? bigMusic : win.sceneKind === "smart" ? bigSmart
                                    : win.sceneKind === "smartSystem" ? bigSmartSystem
                                    : win.sceneKind === "minimalWeather" ? bigMinimalWeather
+                                   : win.sceneKind === "horizonWeather" ? bigHorizonWeather
                                    : win.sceneKind === "gargantua" ? bigGargantua : bigWeather
                 }
                 Component {
@@ -418,6 +422,17 @@ PanelWindow {
                     }
                 }
                 Component { id: bigWeather; WeatherPage { active: false; animate: true; dashboard: true; sceneTest: sceneCard.test } }
+                Component {
+                    id: bigHorizonWeather
+                    // the Horizon weather page, live, at the preview time the card carries (-1 = the real hour)
+                    NightLooks.HorizonModule {
+                        module: "weather"
+                        active: true
+                        preview: true
+                        previewHour: horizonCard.hour
+                        previewSky: horizonCard.condition
+                    }
+                }
                 Component {
                     id: bigMinimalWeather
                     // the bar and a click on the sky or the Earth both move between the scenes; each follows the other
@@ -519,6 +534,18 @@ PanelWindow {
             MinimalWeatherEditor {
                 id: minimalCard
                 visible: win.sceneKind === "minimalWeather"
+                open: win.sceneEdit && visible
+                x: sceneStage.cardX
+                y: Math.max(sceneStage.padY, (sceneStage.height - height) / 2)
+                width: sceneStage.cardW
+                maxHeight: sceneStage.height - sceneStage.padY * 2
+                opacity: sceneStage.cardIn
+                enabled: win.sceneEdit && !sceneClose.running
+                onFinished: win.closeScene()
+            }
+            HorizonWeatherEditor {
+                id: horizonCard
+                visible: win.sceneKind === "horizonWeather"
                 open: win.sceneEdit && visible
                 x: sceneStage.cardX
                 y: Math.max(sceneStage.padY, (sceneStage.height - height) / 2)

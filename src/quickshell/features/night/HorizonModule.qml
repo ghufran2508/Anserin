@@ -11,6 +11,8 @@ ClippingRectangle {
     property string module: "user"
     property bool active: false
     property bool preview: false         // Edit module: it only looks
+    property real previewHour: -1        // Edit module's preview time for the Weather page (-1 = live)
+    property string previewSky: ""       // Edit module's preview sky for the Weather page ("" = the hour's own)
     property alias nightFx: fx
     readonly property var pages: ({ user: user, weather: weather, system: system, music: music, timer: timer, network: network, launcher: launcher, wallpaper: wallpaper })
     readonly property bool fluid: module === "wallpaper"
@@ -32,7 +34,7 @@ ClippingRectangle {
     }
     NightFx { id: fx }
     Component { id: user; HorizonUser { hub: root.hub; width: 428; active: root.active } }
-    Component { id: weather; HorizonWeather { hub: root.hub; width: 428; active: root.active; frame: page.frame } }
+    Component { id: weather; HorizonWeather { hub: root.hub; width: 428; active: root.active; frame: page.frame; testHour: root.previewHour; skyOverride: root.previewSky } }
     Component { id: system; HorizonSystem { hub: root.hub; width: 428; active: root.active } }
     Component { id: music; HorizonMusic { hub: root.hub; width: 428; active: root.active; frame: page.frame } }
     Component { id: network; HorizonNetwork { hub: root.hub; width: 428; active: root.active; preview: root.preview; frame: page.frame } }
