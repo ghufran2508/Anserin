@@ -22,7 +22,7 @@
         },
         {
           "id": "horizon-soft-hem",
-          "tag": "improved",
+          "tag": "feature",
           "title": "The Horizon panel fades into the desktop",
           "image": "docs/updates/0.5.0-soft-hem-horizon.jpg",
           "images": [
@@ -58,6 +58,18 @@
             "ram": "no extra",
             "cpu": "no extra",
             "disk": "+7 KB"
+          }
+        },
+        {
+          "id": "agents-session-tabs",
+          "tag": "feature",
+          "title": "Antigravity joins the Agents panel",
+          "image": "docs/updates/0.5.0-agents-intro.jpg",
+          "details": "Antigravity is now one of the agents in the panel, beside Claude. Each session you open gets its own tab, so you can switch between Claude and Antigravity runs without closing the one you are in, and Antigravity's usage counts down in the panel the same way its CLI does.",
+          "resources": {
+            "ram": "about 40 MB while the panel is open with a session (measured), most released when it closes",
+            "cpu": "0 at rest; a session runs only while the panel is open",
+            "disk": "+21 KB"
           }
         },
         {
@@ -102,6 +114,17 @@
             "where": "Edit panel (LookEditor.qml)",
             "wrong": "The star could sit above the wrong row after the colour page closed, and the wheel over the colour page changed the selected look.",
             "changed": "The star waits for the card to settle and measures the real row; the wheel turns looks only on the empty backdrop."
+          }
+        },
+        {
+          "id": "agents-fixes",
+          "tag": "fixbug",
+          "title": "Fix the Agents panel: flashing menus, the logo and typing",
+          "details": "A button press no longer makes Antigravity's menus flash, its logo stays straight after /clear, and the stray u above Claude's logo is gone. Going to a folder puts the cursor back in the terminal so you can type at once, and Claude's trust question is answered when a session starts in your home folder. The panel's opening animation also starts at once instead of after a pause.",
+          "report": {
+            "where": "Agents panel (Claude and Antigravity Studio)",
+            "wrong": "Antigravity menus flashed on a press, its logo leaned after /clear, a stray u sat above Claude's logo, typing did nothing after going to a folder, the trust question had to be answered by hand, and the opening animation started late.",
+            "changed": "Menu and logo fixes, the terminal takes focus again, the trust question is answered in the home folder, and the animation starts immediately."
           }
         }
       ]
