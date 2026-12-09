@@ -15,7 +15,8 @@ Item {
 
     width: 428; height: 470
 
-    // [places, lines] by count: lone star, pair, Triangle, Cross, Cassiopeia, Auriga, Big Dipper; Swan for odd pages
+    // [places, lines] by count: lone star, pair, Triangle, Cross, Cassiopeia, Auriga, Big Dipper; every page after
+    // the first turns the seven apps into another seven-star figure (Swan, Crown, Orion, Scorpius, then round again)
     readonly property var forms: ({
         0: [[], []],
         1: [[[214, 150]], []],
@@ -24,9 +25,16 @@ Item {
         4: [[[222, 38], [86, 150], [372, 178], [232, 292]], [[0, 3], [1, 2]]],
         5: [[[44, 70], [124, 226], [218, 104], [304, 262], [388, 92]], [[0, 1], [1, 2], [2, 3], [3, 4]]],
         6: [[[206, 36], [356, 84], [384, 226], [246, 298], [84, 252], [64, 108]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]]],
-        7: [[[36, 62], [136, 48], [222, 106], [276, 206], [246, 320], [384, 352], [396, 214]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]]],
-        swan: [[[378, 44], [276, 132], [176, 216], [66, 288], [120, 60], [382, 256], [40, 150]], [[0, 1], [1, 2], [2, 3], [1, 4], [1, 5], [4, 6]]]
+        7: [[[36, 62], [136, 48], [222, 106], [276, 206], [246, 320], [384, 352], [396, 214]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]]]
     })
+    // the seven-app figures of the later pages, one per page
+    readonly property var alts: [
+        [[[378, 44], [276, 132], [176, 216], [66, 288], [120, 60], [382, 256], [40, 150]], [[0, 1], [1, 2], [2, 3], [1, 4], [1, 5], [4, 6]]],
+        [[[54, 148], [110, 92], [174, 58], [238, 50], [302, 66], [358, 108], [178, 206]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6]]],
+        [[[92, 84], [300, 84], [158, 190], [214, 190], [270, 190], [112, 306], [300, 306]], [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]]],
+        [[[58, 64], [128, 110], [192, 138], [258, 118], [318, 154], [352, 232], [298, 302]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]]
+    ]
+    function altForm(page) { return alts[((page % alts.length) + alts.length) % alts.length]; }
 
     property var slots: []
     property var shown: []               // slot indices currently on the constellation (0..7)
@@ -97,7 +105,7 @@ Item {
             });
         }
 
-        const nextForm = ((sea % 2 === 1) && items.length === 7) ? forms.swan : forms[items.length];
+        const nextForm = (items.length === 7 && sea > 0) ? altForm(sea - 1) : forms[items.length];
         const sig = items.map(x => x.key).join("\n") + "|" + sea;
         if (sig === lastSig && !first) {
             for (let k = 0; k < shown.length && k < items.length; k++) {
