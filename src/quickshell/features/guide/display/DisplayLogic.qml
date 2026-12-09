@@ -389,9 +389,9 @@ Item {
     function applyMonitorPower(monName, enabled) {
         if (!monName) return;
         if (logic.compositor === "niri") {
-            Quickshell.execDetached(["bash", "-c", enabled ? "niri msg output " + monName + " on" : "niri msg output " + monName + " off"]);
+            Quickshell.execDetached(["bash", "-c", 'niri msg output "$1" "$2"', "_", monName, enabled ? "on" : "off"]);
         } else if (logic.compositor === "sway") {
-            Quickshell.execDetached(["bash", "-c", "swaymsg output " + monName + (enabled ? " enable" : " disable")]);
+            Quickshell.execDetached(["bash", "-c", 'swaymsg output "$1" "$2"', "_", monName, enabled ? "enable" : "disable"]);
         } else {
             let mon = logic.monitorsList.find(m => m.name === monName);
             let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";

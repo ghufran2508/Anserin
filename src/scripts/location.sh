@@ -110,36 +110,8 @@ try_ipapi() {
     return 1
 }
 
-try_ip_api_com() {
-    log_debug "ipapi.co failed or rate-limited. Falling back to ip-api.com..."
-    local resp
-    resp="$(curl -s --max-time 5 "http://ip-api.com/json/?fields=status,message,query,lat,lon,city,regionName,region,country,countryCode,zip,timezone,currency,as,org" 2>/dev/null)"
-    if echo "$resp" | jq -e '.status == "success" and .lat != null and .lon != null' >/dev/null 2>&1; then
-        echo "$resp" | jq -c '{
-            ip: (.query // null),
-            latitude: .lat,
-            longitude: .lon,
-            city: (.city // "Unknown"),
-            region: (.regionName // "Unknown"),
-            region_code: (.region // null),
-            country_name: (.country // "Unknown"),
-            country_code: (.countryCode // null),
-            postal: (.zip // null),
-            timezone: (.timezone // "UTC"),
-            utc_offset: null,
-            currency: (.currency // null),
-            languages: null,
-            asn: (.as // null),
-            org: (.org // null),
-            source: "ip-api.com"
-        }'
-        return 0
-    fi
-    return 1
-}
-
 try_ipwhois() {
-    log_debug "ip-api.com failed. Falling back to ipwho.is..."
+    log_debug "ipapi.co failed or rate-limited. Falling back to ipwho.is..."
     local resp
     resp="$(curl -s --max-time 5 "https://ipwho.is/" 2>/dev/null)"
     if echo "$resp" | jq -e '.success == true and .latitude != null and .longitude != null' >/dev/null 2>&1; then
@@ -169,10 +141,6 @@ try_ipwhois() {
 fetch_ip_location() {
     local res
     if res="$(try_ipapi)" && [[ -n "$res" ]]; then
-        echo "$res"
-        return 0
-    fi
-    if res="$(try_ip_api_com)" && [[ -n "$res" ]]; then
         echo "$res"
         return 0
     fi

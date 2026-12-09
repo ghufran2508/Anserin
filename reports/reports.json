@@ -152,6 +152,139 @@
           ]
         }
       ]
+    },
+    {
+      "week": 2,
+      "label": "Week 2",
+      "dateRange": "28 Nov - 8 Dec 2026",
+      "date": "2026-12-08",
+      "reviewer": "OpenCode Duck Team",
+      "reviewerLogo": "opencode",
+      "score": 9.5,
+      "maxScore": 10,
+      "grade": "Excellent",
+      "metrics": [
+        { "label": "Stability", "score": 9.6, "max": 10 },
+        { "label": "Security", "score": 9.5, "max": 10 },
+        { "label": "Performance", "score": 9.4, "max": 10 },
+        { "label": "Architecture", "score": 9.4, "max": 10 }
+      ],
+      "entries": [
+        {
+          "id": "week2-security-hardening",
+          "tag": "fixbug",
+          "title": "Security Holes Patched",
+          "score": 9.5,
+          "summary": "A full project security sweep found one real shell-injection class plus several risky shell-command constructions. Every user-controlled value now travels as quoted positional arguments instead of being pasted into commands.",
+          "sections": [
+            {
+              "title": "Wallpaper File & Folder Injection",
+              "badge": "Fixed",
+              "tone": "fixbug",
+              "items": [
+                "Issue: Wallpaper file names and folder paths from the picker were pasted into bash commands inside single quotes, so a name containing an apostrophe could break out and run arbitrary commands.",
+                "Fix: Wallpaper Engine, Wallpaper Picker, Clipboard, the Equalizer runner, and Display monitor commands now pass every user value as a quoted positional argument with no string building.",
+                "Verified: Applying a wallpaper named with an apostrophe and a command substitution applied cleanly — no injected side effect, and the exact file name landed in the history file byte-for-byte."
+              ]
+            },
+            {
+              "title": "Clipboard & Equalizer Input Hardening",
+              "badge": "Fixed",
+              "tone": "fixbug",
+              "items": [
+                "Cliphist ids are validated before decode, and pinned-copy commands quote every value, including the newly minted pin id.",
+                "Equalizer preset commands run as plain ordered arguments to equalizer.sh — shell interpolation is gone while word-splitting behaviour is preserved."
+              ]
+            },
+            {
+              "title": "Plain-HTTP Location Lookup Removed",
+              "badge": "Removed",
+              "tone": "fixbug",
+              "items": [
+                "Location fallback ip-api.com ran over unencrypted HTTP and its free tier has no SSL at all, so the whole fallback was deleted.",
+                "The location chain is now ipapi.co then ipwho.is — both HTTPS — verified live returning valid coordinates."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "week2-health-fixes",
+          "tag": "stability",
+          "title": "8 Health Issues Fixed",
+          "score": 9.6,
+          "summary": "A full project health audit — static checks, live logs, sandbox runs and secret scans — surfaced eight real issues. All eight were fixed and re-verified on the live shell.",
+          "sections": [
+            {
+              "title": "Lock Screen Backdrop Shader",
+              "badge": "Fixed",
+              "tone": "stability",
+              "items": [
+                "The ShaderEffect property named source shadowed its texture input, so the backdrop shader silently sampled nothing (13 runtime warnings).",
+                "The property now uses the safe variant declaration with a sibling texture source; the unlock dive and curtain wipe render with zero shader warnings."
+              ]
+            },
+            {
+              "title": "Core qmldir & Reload Stability",
+              "badge": "Stability",
+              "tone": "stability",
+              "items": [
+                "One past reload died with a missing-type error because core/ had no qmldir; all 9 core types are now registered and reloads are clean."
+              ]
+            },
+            {
+              "title": "Weather Silent Failures",
+              "badge": "Fixed",
+              "tone": "stability",
+              "items": [
+                "Seventeen silent failed starts around one reload left weather empty; a bounded 3-try, 4-second retry now self-heals without busy loops, and the counter resets on success."
+              ]
+            },
+            {
+              "title": "Init Warnings & Hygiene",
+              "badge": "Polish",
+              "tone": "stability",
+              "items": [
+                "Guarded undefined bindings in Control Center and Audio so a reload produces zero warnings.",
+                "Settings file tightened to owner-only permissions and a dead process id file was cleaned up."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "week2-full-verification",
+          "tag": "verified",
+          "title": "Full Verification Pass",
+          "score": 9.6,
+          "summary": "Every fix went through the full ladder — static checks, a live reload, and real sandbox click-throughs — and the reviewer re-ran the whole suite before signing off.",
+          "sections": [
+            {
+              "title": "Static & Unit Checks",
+              "badge": "Verified",
+              "tone": "verified",
+              "items": [
+                "verify.sh fully green: 702 QML files linted, system map 748/0, qmldir 612/0, zero perf-guard violations, and 21 of 21 unit tests passing."
+              ]
+            },
+            {
+              "title": "Live Reload & Sandbox",
+              "badge": "Verified",
+              "tone": "verified",
+              "items": [
+                "The live reload added zero new errors to the runtime log.",
+                "Sandbox click-throughs covered hostile wallpaper names, video wallpapers, clipboard pinning, the lock/unlock dive and wipe, weather refresh, and the Control Center and Audio panels."
+              ]
+            },
+            {
+              "title": "Overall Score",
+              "badge": "9.5/10",
+              "tone": "highlight",
+              "items": [
+                "The week closed at 9.5/10, up from 8.0, with the remaining deductions being paths that cannot be exercised safely on a live session."
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

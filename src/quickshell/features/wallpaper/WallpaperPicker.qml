@@ -1825,7 +1825,7 @@ Item {
         searchStateObj: searchState
     }
     Component.onCompleted: {
-        Quickshell.execDetached(["bash", "-c", "mkdir -p '" + decodeURIComponent(window.searchDir.replace("file://", "")) + "'"]);
+        Quickshell.execDetached(["bash", "-c", 'mkdir -p "$1"', "_", decodeURIComponent(window.searchDir.replace("file://", ""))]);
         searchStateReader.running = true;
         indexDiskReader.running = true;
         window.syncFromSrcModel();

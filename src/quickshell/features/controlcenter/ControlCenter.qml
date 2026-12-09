@@ -16,7 +16,7 @@ import "../night" as NightLooks
 Item {
     id: root
     // what the GlassFill tiles inside refract: the panel's own glass (EdgeBackground), as the bar does
-    readonly property Item glassBackdropItem: look.item && !root.night ? look.item.glassBackdrop : null
+    readonly property Item glassBackdropItem: look.item && !root.night ? (look.item.glassBackdrop || null) : null
     // the look it wears (Edit panel); it changes once Edit panel is done
     property string worn: ""
     readonly property bool night: worn !== "" && worn !== "default"

@@ -145,7 +145,7 @@ Item {
                 property real time: 0
                 property vector2d uHitAt: lights.hitAt
                 property vector4d uEdge: lights.framed ? Qt.vector4d(60, 30, 30, 90) : Qt.vector4d(140, 60, 150, 90)
-                property vector4d uRound: Qt.vector4d(page.corners[0], page.corners[1], 0, 0)
+                property vector4d uRound: Qt.vector4d(page.corners[0], page.corners[1], page.corners[2], page.corners[3])
                 property real uSig: lights.sig
                 property real uFlare: lights.flare
                 property real uIn: lights.dawn

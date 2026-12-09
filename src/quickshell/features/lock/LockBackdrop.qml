@@ -146,6 +146,15 @@ Rectangle {
     }
 }
 
+// the frozen desktop curtain_wipe samples; a sibling id keeps the texture input out of the
+// ShaderEffect's property value (an inline ShaderEffectSource there is fragile on reload)
+ShaderEffectSource {
+    id: wipeSource
+    sourceItem: freezeBackdropLayer
+    hideSource: false
+    live: true
+}
+
 ShaderEffect {
     id: wipeCanvas
     anchors.fill: parent
@@ -162,11 +171,7 @@ ShaderEffect {
     property color color2: ThemeBackend.sapphire
     property color color3: ThemeBackend.blue
     property color color4: ThemeBackend.mauve
-    property variant source: ShaderEffectSource {
-        sourceItem: freezeBackdropLayer
-        hideSource: false
-        live: true
-    }
+    property variant source: wipeSource
 
     fragmentShader: "file://" + Caching.anserinDir + "/assets/shaders/effects/curtain_wipe.frag.qsb"
 }

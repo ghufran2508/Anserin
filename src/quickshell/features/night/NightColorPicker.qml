@@ -24,6 +24,8 @@ Column {
     property real hue: 0.74
     property real sat: 0.68
     property bool dragging: false
+    readonly property bool isThemed: Night.colorMode === "theme"
+    function activeTheme(id) { return Night.colorMode === "theme" && Night.themeId === id; }
 
     function syncFromColor(c) {
         if (dragging) return;
@@ -53,9 +55,11 @@ Column {
         width: parent.width; height: 42; radius: 21
         color: Night.veil
         readonly property bool isCustom: Night.colorMode === "custom" || Night.previewHex !== ""
+        readonly property bool themed: Night.colorMode === "theme"
         Rectangle {
             y: 4; width: parent.width / 2 - 4; height: 34; radius: 17
             x: 4 + (modeBar.isCustom ? width : 0)
+            visible: !modeBar.themed
             color: Qt.alpha(Night.accent, 0.24)
             border.width: 1; border.color: Qt.alpha(Night.accent, 0.55)
             Behavior on x { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: Night.spring } }
@@ -66,7 +70,7 @@ Column {
                 width: parent.width / 2; height: parent.height
                 NightText {
                     anchors.centerIn: parent; text: "Matugen"; font.pixelSize: 13; weight: Font.Medium
-                    color: !modeBar.isCustom || mMa.containsMouse ? Night.text : Night.sub
+                    color: (!modeBar.isCustom && !modeBar.themed) || mMa.containsMouse ? Night.text : Night.sub
                 }
                 MouseArea {
                     id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -82,6 +86,49 @@ Column {
                 MouseArea {
                     id: cMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: { Sounds.playSfx("reusables/iconbutton/click.wav"); Night.setColorMode("custom"); }
+                }
+            }
+        }
+    }
+
+    // ---------- Themed palettes: dark · accent · light ----------
+    Column {
+        width: parent.width; spacing: 6
+        NightText { text: "Themes"; font.pixelSize: 12; color: Night.sub }
+        Row {
+            width: parent.width; spacing: 8
+            Repeater {
+                model: [
+                    { id: "blood", name: "Blood", dark: "#1a0507", accent: "#b3121f", light: "#e6a3aa" },
+                    { id: "espresso", name: "Espresso", dark: "#1a120c", accent: "#7a5c45", light: "#c6a98f" }
+                ]
+                Rectangle {
+                    required property var modelData
+                    readonly property bool active: picker.activeTheme(modelData.id)
+                    width: (parent.width - 8) / 2; height: 64; radius: 14
+                    color: active ? Qt.alpha(Night.accent, 0.16) : thMa.containsMouse ? Qt.alpha(Night.accent, 0.07) : Night.veil
+                    border.width: 1
+                    border.color: active ? Qt.alpha(Night.accent, 0.62) : thMa.containsMouse ? Night.hair : Qt.alpha(Night.accent, 0)
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on border.color { ColorAnimation { duration: 160 } }
+                    Column {
+                        anchors.centerIn: parent; spacing: 6
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter; spacing: 5
+                            Rectangle { width: 18; height: 18; radius: 6; color: modelData.dark; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
+                            Rectangle { width: 18; height: 18; radius: 6; color: modelData.accent; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
+                            Rectangle { width: 18; height: 18; radius: 6; color: modelData.light; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
+                        }
+                        NightText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: modelData.name; font.pixelSize: 12; weight: Font.Medium
+                            color: active || thMa.containsMouse ? Night.text : Night.sub
+                        }
+                    }
+                    MouseArea {
+                        id: thMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { Sounds.playSfx("reusables/iconbutton/click.wav"); Night.setTheme(modelData.id); }
+                    }
                 }
             }
         }
@@ -149,7 +196,7 @@ Column {
             NightText {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: 12; color: Night.pale
-                text: modeBar.isCustom ? (Night.previewHex !== "" ? Night.previewHex : Night.customHex).toUpperCase() : "AUTO"
+                text: modeBar.themed ? Night.themeId.toUpperCase() : modeBar.isCustom ? (Night.previewHex !== "" ? Night.previewHex : Night.customHex).toUpperCase() : "AUTO"
             }
         }
         Item {

@@ -71,8 +71,29 @@ Singleton {
         starSliders: 0.88,
         headerStars: 1.00
     })
-    // Global colour source for both Night panels (Hub + Control Center): "matugen" (wallpaper) or "custom"
-    readonly property string colorMode: Config.getSetting("panel.nightColor.mode", "matugen") === "custom" ? "custom" : "matugen"
+    // Themed 3-colour palettes (Edit panel → gear → Themes): depth · main · highlight.
+    readonly property var themes: ({
+        blood: { name: "Blood", dark: "#1a0507", accent: "#b3121f", light: "#e6a3aa" },
+        espresso: { name: "Espresso", dark: "#1a120c", accent: "#7a5c45", light: "#c6a98f" }
+    })
+    readonly property string themeId: {
+        const id = String(Config.getSetting("panel.nightColor.theme", "") || "");
+        return themes[id] ? id : "";
+    }
+    // Global colour source for both Night panels (Hub + Control Center): "matugen" (wallpaper), "custom" or a theme
+    readonly property string colorMode: {
+        const m = String(Config.getSetting("panel.nightColor.mode", "matugen") || "matugen");
+        if (m === "theme") return themeId !== "" ? "theme" : "custom";
+        return m === "custom" ? "custom" : "matugen";
+    }
+    readonly property bool themeMode: colorMode === "theme"
+    readonly property var theme: themeMode ? themes[themeId] : null
+    function setTheme(id) {
+        if (!themes[id]) return;
+        previewHex = "";
+        if (themeId !== id) Config.setSetting("panel.nightColor.theme", id);
+        if (colorMode !== "theme") Config.setSetting("panel.nightColor.mode", "theme");
+    }
     readonly property string customHex: {
         const s = String(Config.getSetting("panel.nightColor.custom", "#b79cf6") || "");
         return /^#[0-9a-fA-F]{6}$/.test(s) ? s : "#b79cf6";
@@ -92,6 +113,7 @@ Singleton {
     }
 
     readonly property color accent: {
+        if (themeMode && theme && !/^#[0-9a-fA-F]{6}$/.test(previewHex)) return Qt.color(theme.accent);   // a theme keeps its exact hexes (no accent lighten)
         const hasPreview = /^#[0-9a-fA-F]{6}$/.test(previewHex);
         const c = hasPreview ? Qt.color(previewHex) : (colorMode === "custom" ? Qt.color(customHex) : ThemeBackend.mauve);
         const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = lum < 0.6 ? (0.6 - lum) / (1 - lum) : 0;
@@ -115,8 +137,9 @@ Singleton {
     readonly property color shadeMint: shiftShade(-31, 0.04, 0.02)
     readonly property color shadeWarm: shiftShade(-52, -0.08, 0.075)
     readonly property color shadeDusk: shiftShade(56, 0.04, 0.025)
-    readonly property color pale: Qt.rgba((accent.r + 1) / 2, (accent.g + 1) / 2, (accent.b + 1) / 2, 1)
-    readonly property color ink: "#07090e"
+    readonly property color pale: themeMode && theme ? Qt.color(theme.light)
+        : Qt.rgba((accent.r + 1) / 2, (accent.g + 1) / 2, (accent.b + 1) / 2, 1)
+    readonly property color ink: themeMode && theme ? Qt.color(theme.dark) : "#07090e"
     readonly property color text: "#f1f5f6"
     readonly property color sub: Qt.rgba(225 / 255, 234 / 255, 238 / 255, 0.68)
     readonly property color dim: Qt.rgba(225 / 255, 234 / 255, 238 / 255, 0.40)

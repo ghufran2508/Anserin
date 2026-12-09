@@ -12,6 +12,7 @@ Item {
         const key = String(reviewerLogo || "").toLowerCase().trim();
         if (key === "claude") return "reviewer-claude.svg";
         if (key === "antigravity") return "reviewer-antigravity.svg";
+        if (key === "opencode") return "reviewer-opencode.svg";
         return "";
     }
     readonly property string logoUrl: (rootDir !== "" && logoFile !== "")

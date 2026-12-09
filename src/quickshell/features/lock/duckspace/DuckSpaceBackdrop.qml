@@ -181,7 +181,7 @@ Item {
     ShaderEffect {
         anchors.fill: parent
         visible: root.dive > 0
-        property var source: snap
+        property variant source: snap
         property point center: Qt.point(0.5, 0.5)
         property real zoom: 1 + 7 * Math.pow(root.dive, 2.2)
         property real blur: root.dive

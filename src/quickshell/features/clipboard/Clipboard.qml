@@ -323,11 +323,14 @@ PanelWindow {
     }
 
     function copyClip(id, isPinned) {
+        if (!/^[0-9a-fA-F]+$/.test(String(id))) return;
         if (typeof Sounds !== "undefined") Sounds.playSfx("system/quick_click.wav");
+        const qsDir = (typeof Caching !== "undefined" && Caching.qsDir) ? Caching.qsDir : "";
+        const cacheDir = (typeof Caching !== "undefined" && Caching.getCacheDir) ? Caching.getCacheDir("clipboard") : "";
         if (isPinned) {
-            Quickshell.execDetached(["bash", "-c", "cliphist decode " + id + " | wl-copy && (sleep 0.15; NEW_ID=$(cliphist list | head -n 1 | awk '{print $1}'); python3 " + Caching.qsDir + "/features/clipboard/clip_fetcher.py pin $NEW_ID " + Caching.getCacheDir("clipboard") + ") &"]);
+            Quickshell.execDetached(["bash", "-c", 'cliphist decode "$1" | wl-copy && (sleep 0.15; NEW_ID=$(cliphist list | head -n 1 | awk "{print \\$1}"); python3 "$2" pin "$NEW_ID" "$3") &', "_", id, qsDir + "/features/clipboard/clip_fetcher.py", cacheDir]);
         } else {
-            Quickshell.execDetached(["bash", "-c", "cliphist decode " + id + " | wl-copy"]);
+            Quickshell.execDetached(["bash", "-c", 'cliphist decode "$1" | wl-copy', "_", id]);
         }
         closeClipboard();
     }
