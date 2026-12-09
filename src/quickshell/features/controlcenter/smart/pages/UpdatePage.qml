@@ -204,7 +204,11 @@ Column {
                         id: lrCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: page.app.night ? 0 : 10; anchors.topMargin: 10; spacing: page.app.night ? 2 : 5
                         Row {
                             spacing: 7
-                            Rectangle { height: 18; width: lrTag.implicitWidth + (page.app.night ? 0 : 12); radius: 9; color: page.app.night ? "transparent" : lrRow.tInfo.color
+                            // the night looks keep the plain tag with an accent outline (no bold, no fill)
+                            Rectangle { height: 18; width: lrTag.implicitWidth + (page.app.night ? 8 : 12); radius: 9
+                                color: page.app.night ? "transparent" : lrRow.tInfo.color
+                                border.width: page.app.night ? 1 : 0
+                                border.color: page.app.night ? Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.55) : "transparent"
                                 Text { id: lrTag; anchors.centerIn: parent; text: lrRow.tInfo.name; font.family: page.app.uiFont; font.pixelSize: page.app.fz(9); font.bold: !page.app.night; color: page.app.night ? page.app.cAccent : "#0b0e14" } }
                             Text { visible: page.hasAnyImage(lrRow.modelData); text: "󰋩"; font.family: page.app.iconFont; font.pixelSize: 11; color: page.app.cSub; anchors.verticalCenter: parent.verticalCenter }
                         }
@@ -256,7 +260,11 @@ Column {
                         id: hCol; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: page.app.night ? 0 : 10; anchors.topMargin: 10; spacing: page.app.night ? 2 : 5
                         Row {
                             spacing: 7
-                            Rectangle { height: 18; width: hTag.implicitWidth + (page.app.night ? 0 : 12); radius: 9; color: page.app.night ? "transparent" : hRow.tInfo.color
+                            // the night looks keep the plain tag with an accent outline (no bold, no fill)
+                            Rectangle { height: 18; width: hTag.implicitWidth + (page.app.night ? 8 : 12); radius: 9
+                                color: page.app.night ? "transparent" : hRow.tInfo.color
+                                border.width: page.app.night ? 1 : 0
+                                border.color: page.app.night ? Qt.rgba(page.app.cAccent.r, page.app.cAccent.g, page.app.cAccent.b, 0.55) : "transparent"
                                 Text { id: hTag; anchors.centerIn: parent; text: hRow.tInfo.name; font.family: page.app.uiFont; font.pixelSize: page.app.fz(9); font.bold: !page.app.night; color: page.app.night ? page.app.cAccent : "#0b0e14" } }
                             Text { visible: page.hasAnyImage(hRow.modelData); text: "󰋩"; font.family: page.app.iconFont; font.pixelSize: 11; color: page.app.cSub; anchors.verticalCenter: parent.verticalCenter }
                         }

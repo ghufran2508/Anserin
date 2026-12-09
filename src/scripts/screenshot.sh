@@ -14,6 +14,11 @@ MIC_NS="true"
 VIDEO_BACKEND="gpu-screen-recorder"
 TARGET_MON=""
 FORCE_MODE=""
+# A still taken when the capture mode opened (--freeze-file), and the logical rectangle in it to crop
+# (--freeze-crop "x,y WxH" on the monitor, --freeze-screen "WxH"): a photo is that frame, not the live screen.
+FREEZE_FILE=""
+FREEZE_CROP=""
+FREEZE_SCREEN=""
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
@@ -31,6 +36,9 @@ while [[ "$#" -gt 0 ]]; do
         --backend) VIDEO_BACKEND="$2"; shift 2 ;;
         --monitor) TARGET_MON="$2"; shift 2 ;;
         --mode) FORCE_MODE="$2"; shift 2 ;;
+        --freeze-file) FREEZE_FILE="$2"; shift 2 ;;
+        --freeze-crop) FREEZE_CROP="$2"; shift 2 ;;
+        --freeze-screen) FREEZE_SCREEN="$2"; shift 2 ;;
         *) shift ;;
     esac
 done
@@ -61,6 +69,7 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 source "$SCRIPT_DIR/caching.sh"
 source "$SCRIPT_DIR/i18n.sh"
+source "$SCRIPT_DIR/freeze_crop.sh"
 qs_ensure_cache "screenshot"
 qs_ensure_cache "recording"
 
@@ -218,6 +227,9 @@ if [ "$SCAN_QR_MODE" = false ] && [ "$RECORD_MODE" = false ] && [ "$FULL_MODE" =
 
     if [ "$QS_CACHED_MODE" = "true" ] || [ "$QS_CACHED_MODE" = "video-only" ]; then
         FREEZE_IMG=""
+    elif [ -n "$FREEZE_FILE" ] && [ -f "$FREEZE_FILE" ]; then
+        # taken by the caller at the moment of the press (Control Center), so the mode opens on that frame
+        FREEZE_IMG="$FREEZE_FILE"
     else
         FREEZE_IMG="$QS_RUN_SCREENSHOT/freeze_$$.png"
         if [ -n "$TARGET_MON" ]; then
@@ -238,7 +250,8 @@ if [ "$SCAN_QR_MODE" = true ]; then
     rm -f "$RES_FILE" "$DEBUG_LOG"
     
     TMP_IMG="$QS_RUN_SCREENSHOT/qr_temp_$$.png"
-    grim -l 0 -g "$GEOMETRY" "$TMP_IMG"
+    # read the code from the frame the mode opened on, the same still the user sees
+    crop_freeze "$FREEZE_FILE" "$FREEZE_CROP" "$FREEZE_SCREEN" "$TMP_IMG" || grim -l 0 -g "$GEOMETRY" "$TMP_IMG"
     
     export XML_OUT=$(zbarimg --xml -q "$TMP_IMG" 2>>"$DEBUG_LOG")
     if [ -n "$XML_OUT" ]; then
@@ -415,12 +428,16 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
     fi
 
     TMP_SCREENSHOT="$QS_RUN_SCREENSHOT/instant_snap_$$.png"
-    if [ -n "$GEOMETRY" ]; then
-        grim -l 0 -g "$GEOMETRY" "$TMP_SCREENSHOT"
-    elif [ -n "$TARGET_MON" ]; then
-        grim -o "$TARGET_MON" -l 0 "$TMP_SCREENSHOT" 2>/dev/null || grim -l 0 "$TMP_SCREENSHOT"
-    else
-        grim -l 0 "$TMP_SCREENSHOT"
+    # Crop the still taken when the mode opened (the frame the user framed), not the live screen: a playing
+    # video or a scrolling page has moved on by now.
+    if ! crop_freeze "$FREEZE_FILE" "$FREEZE_CROP" "$FREEZE_SCREEN" "$TMP_SCREENSHOT"; then
+        if [ -n "$GEOMETRY" ]; then
+            grim -l 0 -g "$GEOMETRY" "$TMP_SCREENSHOT"
+        elif [ -n "$TARGET_MON" ]; then
+            grim -o "$TARGET_MON" -l 0 "$TMP_SCREENSHOT" 2>/dev/null || grim -l 0 "$TMP_SCREENSHOT"
+        else
+            grim -l 0 "$TMP_SCREENSHOT"
+        fi
     fi
 
     if [ "$EDIT_MODE" = true ]; then

@@ -4,9 +4,11 @@
 #   ocr.sh list                   JSON: the downloadable languages, which are installed
 #   ocr.sh install <code>         download a language model (tessdata_fast) into Anserin's state
 #   ocr.sh remove <code>          remove a downloaded language model (English stays)
+#   --freeze-file/--freeze-crop/--freeze-screen read from the still the capture mode opened on, not the live screen
 SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 source "$SCRIPT_DIR/caching.sh"
 source "$SCRIPT_DIR/i18n.sh"
+source "$SCRIPT_DIR/freeze_crop.sh"
 
 OCR_DATA_DIR="$QS_STATE_DIR/tessdata"
 OCR_CACHE_DIR="$QS_CACHE_DIR/ocr"
@@ -188,13 +190,21 @@ ocr_recognize() {
 
 ocr_notify() { notify-send --app-name="Screenshot" --icon=edit-copy "$@"; }
 
-case "$1" in
-    list) ocr_list; exit $? ;;
-    install) ocr_install "$2"; exit $? ;;
-    remove) ocr_remove "$2"; exit $? ;;
-    --geometry) GEOMETRY="$2" ;;
-    *) echo "Usage: ocr.sh {--geometry \"X,Y WxH\"|list|install <code>|remove <code>}" >&2; exit 2 ;;
-esac
+FREEZE_FILE=""
+FREEZE_CROP=""
+FREEZE_SCREEN=""
+while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+        list) ocr_list; exit $? ;;
+        install) ocr_install "$2"; exit $? ;;
+        remove) ocr_remove "$2"; exit $? ;;
+        --geometry) GEOMETRY="$2"; shift 2 ;;
+        --freeze-file) FREEZE_FILE="$2"; shift 2 ;;
+        --freeze-crop) FREEZE_CROP="$2"; shift 2 ;;
+        --freeze-screen) FREEZE_SCREEN="$2"; shift 2 ;;
+        *) echo "Usage: ocr.sh {--geometry \"X,Y WxH\"|list|install <code>|remove <code>}" >&2; exit 2 ;;
+    esac
+done
 
 if ! command -v tesseract >/dev/null 2>&1; then
     ocr_notify --urgency=critical -- "Text recognition needs tesseract" "Install the tesseract package to read text from screenshots."
@@ -204,7 +214,8 @@ ocr_use_user_data
 qs_ensure_cache "screenshot"
 TMP_IMG="$QS_RUN_SCREENSHOT/ocr_temp_$$.png"
 OCR_BASE="$QS_RUN_SCREENSHOT/ocr_out_$$"
-grim -l 0 -g "$GEOMETRY" "$TMP_IMG" || exit 1
+# the still the capture mode opened on (what the user framed), or a fresh grab when there is none
+crop_freeze "$FREEZE_FILE" "$FREEZE_CROP" "$FREEZE_SCREEN" "$TMP_IMG" || grim -l 0 -g "$GEOMETRY" "$TMP_IMG" || exit 1
 ocr_recognize "$TMP_IMG" "$OCR_BASE"
 OCR_TEXT="$(cat "$OCR_BASE.txt" 2>/dev/null)"
 rm -f "$TMP_IMG" "$OCR_BASE".*
