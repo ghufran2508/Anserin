@@ -5,3 +5,4 @@ AgIntro 1.0 AgIntro.qml
 AgGreeting 1.0 AgGreeting.qml
 AgIntroPlayer 1.0 AgIntroPlayer.qml
 AgStore 1.0 AgStore.qml
+AgSession 1.0 AgSession.qml

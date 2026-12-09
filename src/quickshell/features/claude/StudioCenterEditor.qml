@@ -4,8 +4,8 @@ import QtQuick.Layouts
 import "StudioTheme.js" as Th
 
 // Center Workspace shared across VS Code Studio concepts:
-// - VS Code Tab bar: [ >_ Terminal ] | [ OpenedFile.qml × ]
-// - Content slot: the real terminal (ClaudeTerminal) with a "Claude is waiting" banner
+// - StudioTabBar: [ >_ Terminal ] [ OpenedFile.qml × ] [ + ]
+// - Content slot: the sessions' real terminals (StudioTerminals)
 //   OR line-numbered VS Code File/Diff Preview showing exact path & what Claude wrote.
 Rectangle {
     id: center
@@ -16,20 +16,21 @@ Rectangle {
     property string cliVersion: ""
     property string currentDir: "~"
     property string statusToast: ""
-    // the real terminal: launch.sh runs the panel's Claude Code session in it
-    property string launchScript: ""
-    property var launchArgs: []
-    property string workDir: ""
+    required property var store
+    property var nav: null             // StudioFolderNav
     property bool terminalAutoStart: false
-    property bool needsAttention: false
-    property string attentionText: ""
-    readonly property alias terminal: claudeTerm
+    readonly property alias terminal: terminals.current
     property var openTabs: []          // array of file objects from StudioMockData
     property string activeTabId: "terminal" // "terminal" | <file.id>
 
     signal selectTab(string tabId)
     signal closeTab(string tabId)
     signal foldRequested()
+
+    function showTerminal() {
+        center.selectTab("terminal");
+        Qt.callLater(() => { if (center.terminal) center.terminal.focusTerminal(); });
+    }
 
     readonly property var activeFile: {
         if (activeTabId === "terminal") return null;
@@ -61,200 +62,19 @@ Rectangle {
         anchors.fill: parent
         spacing: 0
 
-        // VS Code Editor / Terminal Tab Bar
-        Rectangle {
+        StudioTabBar {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
-            color: Th.c(center.agent, "#110E0C")
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: 1
-                color: Th.c(center.agent, "#1AFFFFFF")
-            }
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 1
-                color: Th.c(center.agent, "#22FFFFFF")
-            }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                spacing: 4
-
-                // Pinned Terminal Tab
-                Rectangle {
-                    id: termTab
-                    readonly property bool selected: center.activeTabId === "terminal"
-                    Layout.preferredWidth: termRow.implicitWidth + 24
-                    Layout.fillHeight: true
-                    color: selected ? Th.c(center.agent, "#0C0A09") : (termTabMa.containsMouse ? Th.c(center.agent, "#15FFFFFF") : "transparent")
-
-                    Rectangle {
-                        visible: termTab.selected
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: 2
-                        color: Th.c(center.agent, "#E2774A")
-                    }
-
-                    Row {
-                        id: termRow
-                        anchors.centerIn: parent
-                        spacing: 7
-                        Text {
-                            text: "❯_"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            font.weight: Font.Bold
-                            color: termTab.selected ? Th.c(center.agent, "#E2774A") : Th.c(center.agent, "#8E8379")
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Text {
-                            text: "Terminal"
-                            font.family: "Google Sans"
-                            font.pixelSize: 12
-                            font.weight: termTab.selected ? Font.DemiBold : Font.Medium
-                            color: termTab.selected ? Th.c(center.agent, "#FAF4EC") : Th.c(center.agent, "#B5ABA0")
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-
-                    MouseArea {
-                        id: termTabMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { center.selectTab("terminal"); claudeTerm.focusTerminal(); }
-                    }
-                }
-
-                // Dynamic File Preview Tabs
-                Repeater {
-                    model: center.openTabs
-                    delegate: Rectangle {
-                        id: fTab
-                        required property var modelData
-                        readonly property bool selected: center.activeTabId === fTab.modelData.id
-                        Layout.preferredWidth: Math.min(200, fTabRow.implicitWidth + 20)
-                        Layout.fillHeight: true
-                        color: selected ? Th.c(center.agent, "#0C0A09") : (fTabMa.containsMouse ? Th.c(center.agent, "#15FFFFFF") : "transparent")
-
-                        Rectangle {
-                            visible: fTab.selected
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            height: 2
-                            color: Th.c(center.agent, "#E2774A")
-                        }
-
-                        MouseArea {
-                            id: fTabMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: center.selectTab(fTab.modelData.id)
-                        }
-
-                        Row {
-                            id: fTabRow
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            Text {
-                                text: fTab.modelData.badge
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 10
-                                font.weight: Font.Bold
-                                color: fTab.modelData.badge === "A" ? Th.c(center.agent, "#7DD18A") : (fTab.modelData.badge === "M" ? Th.c(center.agent, "#F0A472") : Th.c(center.agent, "#8E8379"))
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Text {
-                                text: fTab.modelData.name
-                                font.family: "Google Sans"
-                                font.pixelSize: 12
-                                font.weight: fTab.selected ? Font.DemiBold : Font.Medium
-                                color: fTab.selected ? Th.c(center.agent, "#FAF4EC") : Th.c(center.agent, "#BEB4AA")
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Rectangle {
-                                width: 16
-                                height: 16
-                                radius: 8
-                                color: fCloseMa.containsMouse ? Th.c(center.agent, "#32FFFFFF") : "transparent"
-                                anchors.verticalCenter: parent.verticalCenter
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "✕"
-                                    font.pixelSize: 9
-                                    color: fCloseMa.containsMouse ? Th.c(center.agent, "#FAF4EC") : Th.c(center.agent, "#8E8379")
-                                }
-                                MouseArea {
-                                    id: fCloseMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: center.closeTab(fTab.modelData.id)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                // fold the panel into its corner dome (the session keeps running)
-                Rectangle {
-                    id: foldBtn
-                    Layout.preferredWidth: foldRow.implicitWidth + 20
-                    Layout.preferredHeight: 26
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: 8
-                    color: foldMa.containsMouse ? Th.c(center.agent, "#28E2774A") : Th.c(center.agent, "#14FFFFFF")
-                    border.width: 1
-                    border.color: foldMa.containsMouse ? Th.c(center.agent, "#68E2774A") : Th.c(center.agent, "#22FFFFFF")
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Row {
-                        id: foldRow
-                        anchors.centerIn: parent
-                        spacing: 6
-                        Text {
-                            text: "↙"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                            color: foldMa.containsMouse ? Th.c(center.agent, "#FFAA7A") : Th.c(center.agent, "#E2774A")
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Text {
-                            text: "Fold"
-                            font.family: "Google Sans"
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                            color: foldMa.containsMouse ? Th.c(center.agent, "#FAF4EC") : Th.c(center.agent, "#C9BEB3")
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                    MouseArea {
-                        id: foldMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: center.foldRequested()
-                    }
-                }
-            }
+            agent: center.agent
+            store: center.store
+            openTabs: center.openTabs
+            activeTabId: center.activeTabId
+            onSessionSelected: function(key) { center.store.tabs.select(key); center.showTerminal(); }
+            onSessionClosed: function(key) { center.store.tabs.close(key); center.showTerminal(); }
+            onSessionAdded: { center.store.tabs.add(center.store.cwd); center.showTerminal(); }
+            onSelectTab: function(id) { center.selectTab(id) }
+            onCloseTab: function(id) { center.closeTab(id) }
+            onFoldRequested: center.foldRequested()
         }
 
         // TAB BODY
@@ -262,65 +82,15 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            // VIEW 1: the real terminal (kept alive while a file tab is shown, so the session never stops)
-            Item {
+            // VIEW 1: the sessions' terminals (kept alive while a file tab is shown, so no session ever stops)
+            StudioTerminals {
+                id: terminals
                 anchors.fill: parent
                 visible: center.activeFile === null
-
-                ClaudeTerminal {
-                    agent: center.agent
-                    id: claudeTerm
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 8
-                    anchors.topMargin: 10
-                    anchors.bottomMargin: center.needsAttention ? 58 : 10
-                    program: "bash"
-                    args: [center.launchScript].concat(center.launchArgs)
-                    workDir: center.workDir
-                    colorScheme: "AnserinClaude"
-                    autoStart: center.terminalAutoStart
-                }
-
-                // Claude is waiting for an answer (a permission prompt, a question): point at the terminal
-                Rectangle {
-                    visible: center.needsAttention
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: 12
-                    height: 38
-                    radius: 10
-                    color: Th.c(center.agent, "#161210")
-                    border.width: 1
-                    border.color: Th.c(center.agent, "#8CE2774A")
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 8
-                        Text {
-                            text: "●"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            color: Th.c(center.agent, "#FFAA7A")
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: center.attentionText !== "" ? center.attentionText : Th.name(center.agent) + " is waiting for you in the terminal"
-                            font.family: "Google Sans"
-                            font.pixelSize: 12
-                            color: Th.c(center.agent, "#EFE6DC")
-                            elide: Text.ElideRight
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: claudeTerm.focusTerminal()
-                    }
-                }
+                agent: center.agent
+                store: center.store
+                nav: center.nav
+                autoStart: center.terminalAutoStart
             }
 
             // VIEW 2: VS Code File / Diff Preview (shows exact path & what Claude edited)

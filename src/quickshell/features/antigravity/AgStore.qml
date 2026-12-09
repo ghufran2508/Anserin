@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../claude"
 
 // The Agents panel's live data for Antigravity (the agy CLI), in the same shape as ClaudeStore, so the shared Studio
 // panes (features/claude/Studio*.qml) draw it unchanged. Like Claude's, the session reports itself through hooks:
@@ -18,10 +19,10 @@ Item {
     visible: false
 
     readonly property string defaultCwd: Quickshell.env("ANSERIN_AGY_CWD") || Quickshell.env("HOME") || "/"
-    property string cwd: defaultCwd
+    readonly property string cwd: session ? session.cwd : startCwd
     property bool autoCd: false
     property string savedCwd: ""
-    property var launchArgs: []               // extra agy arguments for the next start (Resume)
+    readonly property string startCwd: autoCd && savedCwd !== "" ? savedCwd : defaultCwd
     property bool active: true
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string runDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/anserin/antigravity"
@@ -78,7 +79,7 @@ Item {
                     if (typeof d[k] === "boolean") store[k] = d[k];
                 if (typeof d.autoCd === "boolean") store.autoCd = d.autoCd;
                 if (typeof d.savedCwd === "string") store.savedCwd = d.savedCwd;
-                if (store.autoCd && store.savedCwd !== "") store.cwd = store.savedCwd;
+                if (store.session && !store.session.started) store.session.cwd = store.startCwd;
                 // the last sign-in answer: agy usage takes seconds, so the panel opens with it and checks behind
                 if (typeof d.signedIn === "boolean") { store.loggedIn = d.signedIn; store.authChecked = true; }
             } catch (e) {}
@@ -86,51 +87,21 @@ Item {
         }
         onLoadFailed: store.prefsLoaded = true
     }
-    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", home + "/.local/state/anserin"])
+    Component.onCompleted: {
+        Quickshell.execDetached(["mkdir", "-p", home + "/.local/state/anserin"]);
+        tabs.add(startCwd);
+    }
 
-    // ---------- the session (hooks → events.jsonl → bridge.py watch) ----------
-    property bool agentRunning: false
-    property bool needsAttention: false       // agy has no hook for its permission prompts: never set
-    property string attentionText: ""
-    property string sessionId: ""             // the conversation id once agy has made it
-    property string sessionTitle: ""
-    property var editedFiles: []
-    property var checklist: []
-    property string watchId: ""               // a resumed conversation: shown (its history) before agy's first event
-    readonly property bool sessionLive: watchProc.running
-
-    // the terminal started agy: follow its events (a resumed conversation by its id); launchArgs are used up
-    function sessionStarted() {
-        watchId = launchArgs.length > 1 && launchArgs[0] === "--conversation" ? launchArgs[1] : "";
-        launchArgs = [];
-        sessionId = ""; sessionTitle = ""; editedFiles = []; checklist = []; agentRunning = false;
-        watchProc.running = false;
-        Qt.callLater(() => { if (store.active) watchProc.running = true; });
-    }
-    function sessionStopped() {
-        watchProc.running = false;
-        agentRunning = false;
-    }
-    function applyWatch(line) {
-        let d;
-        try { d = JSON.parse(line); } catch (e) { return; }
-        sessionId = d.id || "";
-        sessionTitle = d.title || "";
-        agentRunning = d.running === true;
-        editedFiles = (d.edits || []).map(e => ({
-            id: e.path, name: baseName(e.path), path: shortPath(e.path), badge: e.created ? "A" : "M",
-            adds: e.adds, dels: e.dels, lines: e.lines || [],
-            summary: "+" + e.adds + " / -" + e.dels
-        }));
-        checklist = (d.steps || []).map((s, i) => ({ id: "step-" + i, text: s.text, status: s.status }));
-    }
-    Process {
-        id: watchProc
-        command: ["python3", "-I", store.agBridge, "watch", store.runDir].concat(store.watchId ? [store.watchId] : [])
-        stdout: SplitParser { onRead: data => store.applyWatch(data) }
-    }
-    onActiveChanged: if (!active) watchProc.running = false
-    onAgentRunningChanged: if (!agentRunning) { refreshLists(); usageProc.refresh(); }
+    // ---------- the current tab's session (AgentTabs + AgSession) ----------
+    readonly property alias tabs: agentTabs
+    readonly property var session: agentTabs.current
+    AgentTabs { id: agentTabs; owner: store; session: Component { AgSession {} } }
+    readonly property bool agentRunning: session !== null && session.agentRunning
+    readonly property bool needsAttention: session !== null && session.needsAttention
+    readonly property string attentionText: session ? session.attentionText : ""
+    readonly property string sessionId: session ? session.sessionId : ""
+    readonly property var editedFiles: session ? session.editedFiles : []
+    readonly property var checklist: session ? session.checklist : []
 
     // ---------- model / effort (agy models: "<id>\t<Name> (<Effort>)") ----------
     property var models: [
@@ -206,9 +177,23 @@ Item {
     readonly property string contextSummaryText: ""
     readonly property string contextFreeText: ""
 
-    // ---------- plan limits (agy usage --json: "<group>\t<Weekly|Five Hour> Limit Remaining\t<n>%\t<reset>") ----------
-    property var usageRows: []                // [{ name, pct (used 0..1), reset }]
-    property bool usageKnown: false
+    // ---------- plan limits (agy usage --json: groups of buckets with remaining_fraction and reset_time) ----------
+    // counted down, as agy's own /usage does: what is left, and how long until it is full again
+    property var limits: []                   // [{ name, left (0..1), resetAt (ms, 0 = none) }]
+    property real now: Date.now()
+    readonly property var usageRows: limits.map(l => ({
+        name: l.name, pct: l.left, low: l.left <= 0.15, value: (l.left * 100).toFixed(2) + "% left", reset: resetLabel(l)
+    }))
+    readonly property bool usageKnown: limits.length > 0
+    Timer {
+        interval: 30000; repeat: true
+        running: store.active && store.usageKnown
+        onTriggered: {
+            const before = store.now;
+            store.now = Date.now();
+            if (store.limits.some(l => l.resetAt > before && l.resetAt <= store.now)) usageProc.refresh();
+        }
+    }
     Process {
         id: usageProc
         function refresh() { if (store.active && !running) running = true; }
@@ -219,30 +204,32 @@ Item {
             onStreamFinished: {
                 // signed out, agy answers "Error: Please sign in to view account usage…" (no JSON)
                 if (/please sign in|not logged in/i.test(text)) { store.loggedIn = false; store.authChecked = true; return; }
-                let resp = "";
-                try { resp = JSON.parse(text).response || ""; } catch (e) { store.authChecked = true; return; }
+                let data;
+                try { data = JSON.parse(text).command; } catch (e) { store.authChecked = true; return; }
+                const groups = (data && data.data && data.data.groups) || [];
                 store.loggedIn = true;
                 store.authChecked = true;
                 const rows = [];
-                for (const line of resp.split("\n")) {
-                    const c = line.split("\t");
-                    if (c.length < 4) continue;
-                    const left = parseFloat(c[2]);
-                    if (isNaN(left)) continue;
-                    const kind = c[1].indexOf("Weekly") >= 0 ? "Week" : "5 hours";
-                    const t = new Date(c[3]);
-                    rows.push({ name: c[0].replace(" models", "") + " · " + kind, pct: Math.max(0, Math.min(1, 1 - left / 100)),
-                                reset: t.getFullYear() > 2000 ? store.resetLabel(t) : "" });
+                for (const g of groups) for (const b of g.buckets || []) {
+                    if (typeof b.remaining_fraction !== "number") continue;
+                    const t = new Date(b.reset_time || 0).getTime();
+                    rows.push({
+                        name: String(g.name || "").replace(/ models$/i, "") + " · " + (b.window === "weekly" ? "Week" : "5 hours"),
+                        left: Math.max(0, Math.min(1, b.remaining_fraction)), resetAt: t > 0 ? t : 0
+                    });
                 }
-                store.usageRows = rows;
-                store.usageKnown = rows.length > 0;
+                store.now = Date.now();
+                store.limits = rows;
             }
         }
     }
     Timer { interval: 300000; repeat: true; running: store.active; onTriggered: usageProc.refresh() }
-    function resetLabel(d) {
-        const sameDay = d.toDateString() === new Date().toDateString();
-        return "Resets " + (sameDay ? Qt.formatTime(d, "h:mmap") : Qt.formatDateTime(d, "MMM d, h:mmap"));
+    function resetLabel(l) {
+        if (l.resetAt === 0 || l.left >= 1) return "Quota available";
+        const m = Math.floor((l.resetAt - now) / 60000);
+        if (m < 1) return "Refreshes in less than a minute";
+        const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+        return "Refreshes in " + (d ? d + "d " : "") + (d || h ? h + "h " : "") + m % 60 + "m";
     }
 
     // ---------- sign-in: agy keeps it in the system keyring; signed out, agy itself asks how to sign in ----------
@@ -259,6 +246,9 @@ Item {
     readonly property string userName: Quickshell.env("USER") || "there"
 
     // ---------- commands (agy's own slash commands) ----------
+    // agy takes typed text letter by letter and draws its / menu and lists on the way, which flash by; a paste goes in
+    // whole, so a button's command shows its result at once
+    function typed(text) { return "\x1b[200~" + text + "\x1b[201~"; }
     readonly property var builtinCommands: [
         { cmd: "/clear", cat: "Session", desc: "Start a fresh conversation" },
         { cmd: "/diff", cat: "Session", desc: "Uncommitted changes in the workspace" },
@@ -333,13 +323,8 @@ Item {
     // the panel's hook in agy's user hooks.json (kept up to date each time; other hooks are left as they are)
     Process { id: hooksProc; command: ["python3", "-I", store.agBridge, "install-hooks", store.scriptDir + "/hook.sh"] }
 
-    // ---------- the session process: launch.sh writes agy's PID; stop it by that PID, checked first ----------
-    function stopSession() {
-        watchProc.running = false;
-        Quickshell.execDetached(["bash", "-c",
-            'f="$1/agy.pid"; [ -f "$f" ] || exit 0; p=$(cat "$f"); case "$p" in ""|*[!0-9]*) exit 0;; esac; '
-            + 'tr "\\0" " " < "/proc/$p/cmdline" 2>/dev/null | grep -q "agy" && kill -TERM "$p"; rm -f "$f"', "_", runDir]);
-    }
+    function stopSession() { tabs.stopAll(); }
+    function refreshUsage() { usageProc.refresh(); }
 
     // ---------- helpers + the API the panes use (same as ClaudeStore) ----------
     function shortPath(p) {

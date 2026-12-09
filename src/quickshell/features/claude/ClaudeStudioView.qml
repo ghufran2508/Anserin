@@ -60,7 +60,7 @@ Item {
     function typeIntoTerminal(text, run) {
         activeTabId = "terminal";
         if (!terminal) return;
-        terminal.sendText(text + (run ? "\r" : ""));
+        terminal.sendText((store.typed ? store.typed(text) : text) + (run ? "\r" : ""));
         terminal.focusTerminal();
     }
     function runCommand(cmdName) {
@@ -69,20 +69,14 @@ Item {
     }
     // Claude Code resumes a session only in the folder it ran in: start the terminal again there with --resume
     function resumeSession(sessionObj) {
-        if (!sessionObj || sessionObj.id === store.sessionId || !terminal) return;
+        if (!sessionObj || !terminal) return;
         activeTabId = "terminal";
-        store.launchArgs = store.resumeArgs ? store.resumeArgs(sessionObj.id) : ["--resume", sessionObj.id];
-        if (sessionObj.cwd) store.cwd = sessionObj.cwd;
+        const open = store.tabs.open.find(s => s.started && s.sessionId === sessionObj.id);
+        if (open) { store.tabs.select(open.key); return; }
+        store.session.launchArgs = store.resumeArgs ? store.resumeArgs(sessionObj.id) : ["--resume", sessionObj.id];
+        if (sessionObj.cwd) store.session.cwd = sessionObj.cwd;
         terminal.restart();
         terminal.focusTerminal();
-    }
-
-    // agents that are followed through the terminal (AgStore): its start and end
-    Connections {
-        target: studio.terminal
-        ignoreUnknownSignals: true
-        function onStartedChanged() { if (studio.terminal.started && studio.store.sessionStarted) studio.store.sessionStarted(); }
-        function onFinished() { if (studio.store.sessionStopped) studio.store.sessionStopped(); }
     }
 
     // the Studio's boxes in `target`'s pixels, for the Antigravity intro's wireframe (AgIntro frameRects): 7 boxes
@@ -280,12 +274,19 @@ Item {
                             onFileActivated: function(f) { studio.openFileTab(f) }
                         }
 
-                        StudioCommandsPane {
-                            agent: studio.agent
+                        // made the first time it shows: the biggest pane
+                        Loader {
                             anchors.fill: parent
                             visible: studio.activeSection === "commands"
-                            store: studio.store
-                            onCommandTriggered: function(c) { studio.runCommand(c) }
+                            active: false
+                            onVisibleChanged: if (visible) active = true
+                            sourceComponent: Component {
+                                StudioCommandsPane {
+                                    agent: studio.agent
+                                    store: studio.store
+                                    onCommandTriggered: function(c) { studio.runCommand(c) }
+                                }
+                            }
                         }
 
                         StudioSessionsPane {
@@ -329,12 +330,9 @@ Item {
             statusToast: studio.statusToast
             cliVersion: studio.store.cliVersion
             currentDir: studio.store.shortPath(studio.store.cwd)
-            launchScript: studio.store.launchScript
-            launchArgs: studio.store.launchArgs
-            workDir: studio.store.cwd
+            store: studio.store
+            nav: folderNav
             terminalAutoStart: studio.terminalAutoStart && folderNav.cwdChecked
-            needsAttention: studio.store.needsAttention
-            attentionText: studio.store.attentionText
             openTabs: studio.openTabs
             activeTabId: studio.activeTabId
             onSelectTab: function(id) { studio.activeTabId = id }

@@ -43,12 +43,12 @@ Item {
     readonly property bool busy: foldFlow.running || unfoldFlow.running || introFlow.running || exitFlow.running
     readonly property bool isAg: agent === "antigravity"
     readonly property var curStore: isAg ? agStore : claudeStore
-    readonly property var curView: isAg ? agStudio.item : studioView
+    readonly property var curView: isAg ? studios.agView : studios.claudeView
     readonly property var agentList: [
-        { id: "claude", name: "Claude", running: claudeStore.agentRunning, attention: claudeStore.needsAttention,
-          started: !!(studioView.terminal && studioView.terminal.started) },
-        { id: "antigravity", name: "Antigravity", running: agStore.agentRunning, attention: false,
-          started: !!(agStudio.item && agStudio.item.terminal && agStudio.item.terminal.started) }
+        { id: "claude", name: "Claude", running: claudeStore.tabs.anyRunning,
+          attention: claudeStore.tabs.anyAttention, started: claudeStore.tabs.anyStarted },
+        { id: "antigravity", name: "Antigravity", running: agStore.tabs.anyRunning,
+          attention: agStore.tabs.anyAttention, started: agStore.tabs.anyStarted }
     ]
 
     // the live session: sign-in, running/idle and everything the Studio shows come from the store
@@ -56,16 +56,18 @@ Item {
     // agy signs in inside its own terminal: "Sign in" on its login card shows that terminal
     property bool agLoginInTerminal: false
     property bool loggedIn: curStore.loggedIn || (isAg && agLoginInTerminal)
-    property bool agentRunning: curStore.agentRunning
+    property bool agentRunning: curStore.tabs.anyRunning
     property string greetingMode: "auto"
     // the terminal takes the keyboard only while the open Studio is on screen
     readonly property bool wantsKeyboard: boxP > 0.99 && inStudio && !folded && exitP < 0.5 && !switching && !agPlayer.visible
 
-    ClaudeStore { id: claudeStore }
-    AgStore { id: agStore; active: stage.agUsed }
+    ClaudeStore { id: claudeStore; active: stage.onScreen }
+    AgStore { id: agStore; active: stage.agUsed && stage.onScreen }
     readonly property var terminal: curView ? curView.terminal : null
-    onWantsKeyboardChanged: if (wantsKeyboard && terminal) Qt.callLater(() => { if (stage.terminal) stage.terminal.focusTerminal(); })
-
+    onWantsKeyboardChanged: focusTerminal()
+    function focusTerminal() {
+        Qt.callLater(() => { if (stage.wantsKeyboard && stage.terminal) stage.terminal.focusTerminal(); });
+    }
 
     signal finished()
     signal loginLinkOpened(string url)
@@ -239,6 +241,9 @@ Item {
         if (still) { bulletP = 1; burstP = 1; boxP = 1; ambient = 1; inStudio = true; }
         else if (autoStart) introFlow.start();
     }
+    // the opening animation comes first: everything heavy waits for its first frame
+    property bool onScreen: still
+    FrameAnimation { running: !stage.onScreen; onTriggered: stage.onScreen = true }
 
     // Launch flow: corner streak -> bottom-left to top-right liquid wave -> Welcome Hero
     SequentialAnimation {
@@ -440,77 +445,15 @@ Item {
                 }
 
                 // STAGE 2: LOGIN GATE (!loggedIn) OR STUDIO TYPE C (loggedIn)
-                Item {
+                PanelStudios {
+                    id: studios
                     width: stage.cardW
                     height: stage.cardH
-                    visible: stage.studioP > 0.14
-                    opacity: Math.min(1, Math.max(0, (stage.studioP - 0.16) / 0.72)) * (1 - stage.studioFoldOut * 0.75)
-                    transformOrigin: Item.BottomLeft
-                    scale: (0.968 + 0.032 * stage.studioP) * (1 - stage.studioFoldOut * 0.04)
-                    transform: Translate { y: (1 - stage.studioP) * 52 }
-
-                    ClaudeStudioView {
-                        id: studioView
-                        anchors.fill: parent
-                        visible: !stage.isAg && claudeStore.loggedIn
-                        store: claudeStore
-                        // the session boots during the welcome, once sign-in is known (the first time Claude shows)
-                        terminalAutoStart: claudeStore.authChecked && claudeStore.loggedIn && stage.claudeUsed
-                        agents: stage.agentList
-                        agentsOpen: stage.agentsOpen
-                        onAgentsToggleRequested: stage.agentsOpen = !stage.agentsOpen
-                        onAgentSwitchRequested: function(id) { stage.switchTo(id) }
-                        stageWidth: stage.cardW
-                        stageHeight: stage.cardH
-                        showCloseButton: stage.showCloseButton
-                        agentRunning: claudeStore.agentRunning
-                        cursorActive: !stage.isAg && stage.loggedIn && stage.inStudio && !stage.folded && stage.exitP < 0.5
-                        onFoldRequested: stage.startFold()
-                        onCloseRequested: exitFlow.start()
-                    }
-
-                    // Antigravity's Studio: made the first time it shows, then kept (agy keeps working behind Claude)
-                    Loader {
-                        id: agStudio
-                        anchors.fill: parent
-                        active: stage.agUsed
-                        visible: stage.isAg && stage.loggedIn
-                        // under the intro until it reveals the Studio
-                        opacity: agPlayer.visible && !agPlayer.revealing ? 0 : 1
-                        sourceComponent: Component {
-                            ClaudeStudioView {
-                                agent: "antigravity"
-                                store: agStore
-                                terminalAutoStart: agStore.authChecked && (agStore.loggedIn || stage.agLoginInTerminal)
-                                stageWidth: stage.cardW
-                                stageHeight: stage.cardH
-                                showCloseButton: stage.showCloseButton
-                                agentRunning: agStore.agentRunning
-                                cursorActive: stage.isAg && stage.loggedIn && stage.inStudio && !stage.folded && stage.exitP < 0.5
-                                agents: stage.agentList
-                                agentsOpen: stage.agentsOpen
-                                onAgentsToggleRequested: stage.agentsOpen = !stage.agentsOpen
-                                onAgentSwitchRequested: function(id) { stage.switchTo(id) }
-                                onFoldRequested: stage.startFold()
-                                onCloseRequested: exitFlow.start()
-                            }
-                        }
-                    }
-
-                    ClaudeLoginView {
-                        anchors.fill: parent
-                        agent: stage.agent
-                        visible: !stage.loggedIn && (!stage.isAg || agStore.authChecked)
-                        active: visible && stage.inStudio && !stage.folded && stage.exitP < 0.5
-                        loginUrl: stage.curStore.loginUrl
-                        waiting: stage.curStore.loginRunning
-                        onActiveChanged: if (active) stage.curStore.startLogin()
-                        onTerminalSignInRequested: stage.agLoginInTerminal = true
-                        showCloseButton: stage.showCloseButton
-                        onCloseRequested: exitFlow.start()
-                        onOpenLoginRequested: function(url) { claudeStore.openUrl(url); stage.loginLinkOpened(url) }
-                        onSfxRequested: function(file, vol) { stage.sfxRequested(file, vol) }
-                    }
+                    stage: stage
+                    claudeStore: claudeStore
+                    agStore: agStore
+                    agPlayer: agPlayer
+                    onCloseRequested: exitFlow.start()
                 }
 
                 // Antigravity's intro: draws over its Studio, then opens it from where its lines hit
@@ -518,8 +461,9 @@ Item {
                     id: agPlayer
                     anchors.fill: parent
                     cardRadius: 22
+                    wanted: stage.isAg && introFlow.running && stage.onScreen
                     revealShader: stage.agRevealUrl
-                    studio: agStudio.item
+                    studio: studios.agView
                     userName: claudeStore.userName
                     onSfxRequested: function(file, vol) { stage.sfxRequested(file, vol) }
                 }

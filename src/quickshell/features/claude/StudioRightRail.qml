@@ -35,7 +35,8 @@ Rectangle {
     property string contextSummaryText: "28.4k / 1m tokens"
     property string contextFreeText: "938.6k free, 33k autocompact"
 
-    // agents whose plan limits come as a list (AgStore.usageRows: [{ name, pct, reset }]) instead of session + week
+    // agents whose plan limits come as a list (AgStore.usageRows: [{ name, pct, low, value, reset }]) instead of
+    // session + week
     property var usageRows: null
     property bool usageKnown: false
     property bool showContext: true
@@ -87,19 +88,19 @@ Rectangle {
                 }
                 Repeater {
                     model: rail.usageRows !== null
-                        ? rail.usageRows.map(r => ({ show: true, name: r.name, pct: r.pct, reset: r.reset }))
+                        ? rail.usageRows
                         : [
                             { show: rail.sessionLimitKnown, name: "Current session", pct: rail.sessionUsedPct, reset: rail.sessionResetText },
                             { show: rail.weekLimitKnown, name: "Current week", pct: rail.weekUsedPct, reset: rail.weekResetText }
-                        ]
+                        ].map(r => Object.assign(r, { low: r.pct >= 0.85, value: Math.round(r.pct * 100) + "% used" }))
                     delegate: ColumnLayout {
                         id: limitRow
                         required property var modelData
-                        visible: modelData.show
+                        visible: modelData.show !== false
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
-                            text: limitRow.modelData.name + "   " + Math.round(limitRow.modelData.pct * 100) + "% used"
+                            text: limitRow.modelData.name + "   " + limitRow.modelData.value
                             font.family: "Google Sans"
                             font.pixelSize: 11
                             color: Th.c(rail.agent, "#B8ADA2")
@@ -113,7 +114,7 @@ Rectangle {
                                 width: Math.round(parent.width * Math.max(0, Math.min(1, limitRow.modelData.pct)))
                                 height: parent.height
                                 radius: 2
-                                color: limitRow.modelData.pct >= 0.85 ? Th.c(rail.agent, "#FF6B5E") : Th.c(rail.agent, "#E2774A")
+                                color: limitRow.modelData.low ? Th.c(rail.agent, "#FF6B5E") : Th.c(rail.agent, "#E2774A")
                             }
                         }
                         Text {

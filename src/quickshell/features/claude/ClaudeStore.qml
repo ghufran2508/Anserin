@@ -3,9 +3,7 @@ import Quickshell
 import Quickshell.Io
 
 // The Claude Panel's live data, with the same shape the Studio panes were designed against (StudioMockData).
-// Everything comes from the real session in the panel's terminal, never from its screen:
-//   events.jsonl  hooks of that session (bridge.py hook): running/idle, attention, edited files, checklist
-//   status.json   its statusLine input (bridge.py status): model, effort, version, context window, plan limits
+// What belongs to one session (a tab) comes from ClaudeSession; the rest from here:
 //   bridge.py sessions / commands   recent sessions of the folder and its slash commands
 // Pins and pane toggles are kept in ~/.local/state/anserin/claude-panel.json.
 Item {
@@ -14,12 +12,11 @@ Item {
 
     // the folder the session starts in: $ANSERIN_CLAUDE_CWD, else home (Claude asks there to trust it each time)
     readonly property string defaultCwd: Quickshell.env("ANSERIN_CLAUDE_CWD") || Quickshell.env("HOME") || "/"
-    property string cwd: defaultCwd
+    readonly property string cwd: session ? session.cwd : startCwd
     // "Go to folder" (StudioFolderNav): with Auto cd on, new sessions (and the next panel) start in savedCwd
     property bool autoCd: false
     property string savedCwd: ""
-    // extra claude arguments for the next start of the terminal (Resume sets --resume <id>; cleared once it started)
-    property var launchArgs: []
+    readonly property string startCwd: autoCd && savedCwd !== "" ? savedCwd : defaultCwd
     property bool active: true              // read files / run lists only while the panel exists
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string runDir: (Quickshell.env("ANSERIN_CLAUDE_RUN")
@@ -78,13 +75,16 @@ Item {
                 if (typeof d.autoCd === "boolean") store.autoCd = d.autoCd;
                 if (typeof d.savedCwd === "string") store.savedCwd = d.savedCwd;
                 // a folder that is gone falls back to the default (StudioFolderNav checks it before the session starts)
-                if (store.autoCd && store.savedCwd !== "") store.cwd = store.savedCwd;
+                if (store.session && !store.session.started) store.session.cwd = store.startCwd;
             } catch (e) {}
             store.prefsLoaded = true;
         }
         onLoadFailed: store.prefsLoaded = true
     }
-    Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", home + "/.local/state/anserin"])
+    Component.onCompleted: {
+        Quickshell.execDetached(["mkdir", "-p", home + "/.local/state/anserin"]);
+        tabs.add(startCwd);
+    }
 
     // ---------- model / effort ----------
     readonly property var modelOptions: [
@@ -102,14 +102,17 @@ Item {
     ]
 
     // ---------- live session state ----------
-    property var status: ({})
-    property bool agentRunning: false
-    property bool needsAttention: false      // e.g. Claude waits for a permission answer
-    property string attentionText: ""
-    property string sessionId: ""
-    property bool sessionLive: false         // SessionStart seen and no SessionEnd after it
-    property var editedFiles: []
-    property var checklist: []               // [{ id, text, status: pending | in_progress | completed }]
+    // (the current tab's session, AgentTabs + ClaudeSession)
+    readonly property alias tabs: agentTabs
+    readonly property var session: agentTabs.current
+    AgentTabs { id: agentTabs; owner: store; session: Component { ClaudeSession {} } }
+    readonly property var status: session ? session.status : ({})
+    readonly property bool agentRunning: session !== null && session.agentRunning
+    readonly property bool needsAttention: session !== null && session.needsAttention
+    readonly property string attentionText: session ? session.attentionText : ""
+    readonly property string sessionId: session ? session.sessionId : ""
+    readonly property var editedFiles: session ? session.editedFiles : []
+    readonly property var checklist: session ? session.checklist : []
 
     readonly property string modelId: (status.model && status.model.id) || ""
     readonly property string modelName: (status.model && status.model.display_name) || ""
@@ -138,7 +141,9 @@ Item {
             return "Updates after Claude's first answer";
         return Math.round(contextWindow.remaining_percentage) + "% free";
     }
-    // plan limits (statusLine `rate_limits`, only sent for subscription plans once Claude has answered)
+    // plan limits (statusLine `rate_limits`, only sent for subscription plans once Claude has answered): the newest
+    // any session got, as they are the same for all
+    property var rateLimits: null
     readonly property var limitSession: limitOf(["five_hour", "session"])
     readonly property var limitWeek: limitOf(["seven_day", "weekly_all", "weekly"])
 
@@ -151,7 +156,7 @@ Item {
         return String(n);
     }
     function limitOf(keys) {
-        const rl = status.rate_limits;
+        const rl = rateLimits;
         if (!rl || typeof rl !== "object") return null;
         let v = null;
         for (const k of keys) if (rl[k]) { v = rl[k]; break; }
@@ -180,90 +185,6 @@ Item {
     function baseName(p) {
         const i = p.lastIndexOf("/");
         return i >= 0 ? p.substring(i + 1) : p;
-    }
-
-    // Rebuilds everything from the session's events (a session's file stays small: only these events are kept)
-    function applyEvents(text) {
-        const files = {}, order = [];
-        let running = false, attention = false, attnText = "", sid = "", live = false;
-        let tasks = [];
-        const lines = text.split("\n");
-        for (const line of lines) {
-            if (!line) continue;
-            let ev;
-            try { ev = JSON.parse(line); } catch (e) { continue; }
-            switch (ev.e) {
-            case "SessionStart": sid = ev.sid; live = true; break;
-            case "UserPromptSubmit": running = true; attention = false; break;
-            case "Stop": case "StopFailure": running = false; attention = false; break;
-            case "SessionEnd": running = false; attention = false; live = false; break;
-            case "Notification":
-                if (ev.kind !== "idle_prompt") { attention = true; attnText = ev.msg || ""; }
-                break;
-            case "edit": {
-                attention = false;
-                let f = files[ev.path];
-                if (!f) {
-                    f = files[ev.path] = { id: ev.path, name: baseName(ev.path), path: shortPath(ev.path),
-                                           badge: ev.created ? "A" : "M", adds: 0, dels: 0, edits: 0, lines: [] };
-                    order.push(ev.path);
-                }
-                f.adds += ev.adds || 0; f.dels += ev.dels || 0; f.edits += 1;
-                if (f.lines.length) f.lines.push({ num: "", kind: "ctx", code: "···" });
-                f.lines = f.lines.concat(ev.lines || []);
-                if (f.lines.length > 1200) f.lines = f.lines.slice(f.lines.length - 1200);
-                f.summary = "+" + f.adds + " / -" + f.dels + ", " + f.edits + (f.edits === 1 ? " edit" : " edits");
-                // newest first
-                order.splice(order.indexOf(ev.path), 1); order.unshift(ev.path);
-                break;
-            }
-            case "todos":
-                tasks = (ev.todos || []).map((t, i) => ({ id: "todo-" + i, text: t.text, status: t.status }));
-                break;
-            case "TaskCreated":
-                if (!tasks.some(t => t.id === ev.id)) tasks.push({ id: ev.id, text: ev.text, status: "pending" });
-                break;
-            case "taskUpdate":
-                tasks = tasks.map(t => t.id === ev.id ? { id: t.id, text: ev.text || t.text, status: ev.status || t.status } : t);
-                break;
-            case "TaskCompleted":
-                tasks = tasks.map(t => t.id === ev.id ? { id: t.id, text: t.text, status: "completed" } : t);
-                break;
-            }
-        }
-        editedFiles = order.map(p => files[p]);
-        checklist = tasks;
-        agentRunning = running && live;
-        needsAttention = attention && live;
-        attentionText = attnText;
-        sessionId = sid;
-        sessionLive = live;
-    }
-
-    FileView {
-        id: eventsFile
-        path: store.active ? store.runDir + "/events.jsonl" : ""
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: store.applyEvents(text())
-        onLoadFailed: store.applyEvents("")
-    }
-    FileView {
-        id: statusFile
-        path: store.active ? store.runDir + "/status.json" : ""
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: { try { store.status = JSON.parse(text()); } catch (e) {} }
-        onLoadFailed: store.status = ({})
-    }
-    // status.json is replaced whole on each update (a file watch can lose a replaced file) and the run folder may not
-    // exist before the first session: read again every 2 s while the panel exists (a ~2 KB file)
-    Timer {
-        interval: 2000; repeat: true
-        running: store.active
-        onTriggered: { statusFile.reload(); if (!eventsFile.loaded) eventsFile.reload(); }
     }
 
     // ---------- commands ----------
@@ -335,8 +256,7 @@ Item {
     onActiveChanged: { refreshLists(); if (active) workspaceProc.running = true; }
     onCwdChanged: { refreshLists(); if (active) workspaceProc.running = true; }
     // a session that just ended or started shows up in the list
-    onSessionIdChanged: { refreshLists(); if (sessionId !== "") launchArgs = []; }
-    onAgentRunningChanged: if (!agentRunning) refreshLists()
+    onSessionIdChanged: refreshLists()
 
     // ---------- workspace files: the folder's instruction files, read on demand ----------
     readonly property var workspaceCandidates: ["CLAUDE.md", "AGENTS.md", "README.md", ".claude/CLAUDE.md", home + "/.claude/CLAUDE.md"]
@@ -417,14 +337,7 @@ Item {
     onLoggedInChanged: { if (loggedIn) stopLogin(); accountFile.reload(); }
     function openUrl(url) { if (url) Quickshell.execDetached(["xdg-open", url]); }
 
-    // ---------- the session process ----------
-    // The terminal's shell runs launch.sh, which execs claude and writes its PID: stop it by that PID, checked first.
-    function stopSession() {
-        Quickshell.execDetached(["bash", "-c",
-            'f="$1/claude.pid"; [ -f "$f" ] || exit 0; p=$(cat "$f"); case "$p" in ""|*[!0-9]*) exit 0;; esac; '
-            + 'tr "\\0" " " < "/proc/$p/cmdline" 2>/dev/null | grep -q "^claude .*--settings $1/settings.json" && kill -TERM "$p"; '
-            + 'rm -f "$f"', "_", runDir]);
-    }
+    function stopSession() { tabs.stopAll(); }
     Component.onDestruction: stopLogin()
 
     // ---------- the API the panes use (same as StudioMockData) ----------

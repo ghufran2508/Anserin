@@ -43,7 +43,8 @@ ColumnLayout {
             spacing: 6
 
             Text {
-                text: "⌕"
+                text: "󰍉"                  // icons from the font: one it lacks is looked up in all fonts (270 ms the first time)
+                font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 13
                 color: Th.c(pane.agent, "#8E8379")
             }
@@ -98,7 +99,7 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         Text {
             visible: pane.canReorderStarred
-            text: "Hold ★ to reorder"
+            text: "Hold 󰓎 to reorder"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 9
             color: Th.c(pane.agent, "#7E7268")
@@ -281,7 +282,8 @@ ColumnLayout {
                                 color: unstarMa.containsMouse ? Th.c(pane.agent, "#28FFFFFF") : "transparent"
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "★"
+                                    text: "󰓎"
+                                    font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                     color: Th.c(pane.agent, "#E2774A")
                                 }
@@ -376,7 +378,8 @@ ColumnLayout {
                                 color: starMa.containsMouse ? Th.c(pane.agent, "#24FFFFFF") : "transparent"
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "☆"
+                                    text: "󰓒"
+                                    font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                     color: starMa.containsMouse ? Th.c(pane.agent, "#E2774A") : Th.c(pane.agent, "#6A6058")
                                 }

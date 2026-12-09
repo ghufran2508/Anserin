@@ -27,11 +27,15 @@ Item {
         Qt.callLater(() => { loader.active = true; Qt.callLater(root.start); });
     }
     function sendText(text) { if (available) loader.item.sendText(text); }
-    function focusTerminal() { if (available) loader.item.focusTerminal(); }
-    function historyText() { return available ? loader.item.historyText() : ""; }
+    property bool focusWanted: false       // asked for while the terminal is being made (restart)
+    function focusTerminal() {
+        focusWanted = !available;
+        if (available) loader.item.focusTerminal();
+    }
+    function shows(pattern) { return available && loader.item.shows(pattern); }
     function pressKey(key, modifiers) { if (available) loader.item.pressKey(key, modifiers); }
 
-    onAutoStartChanged: if (autoStart && available) start()
+    onAutoStartChanged: if (autoStart && available) Qt.callLater(root.start)
 
     Loader {
         id: loader
@@ -46,6 +50,7 @@ Item {
             item.fgColor = Qt.binding(() => Th.c(root.agent, "#EFE6DC"));
             item.finished.connect(() => { root.ended = true; root.finished(); });
             if (root.autoStart) Qt.callLater(root.start);
+            if (root.focusWanted) Qt.callLater(() => { if (root.visible) root.focusTerminal(); });
         }
     }
 
@@ -93,7 +98,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.restart()
+                    onClicked: { root.restart(); root.focusTerminal(); }
                 }
             }
         }
