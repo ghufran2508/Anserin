@@ -61,6 +61,8 @@ PanelWindow {
     property bool isLoading: false
     property bool animateChanges: false
     property string freezeImg: ""
+    // Still kept alive while a capture command that crops from it is on its way (it runs after this mode closed).
+    property string pendingFreeze: ""
     property bool isInitialized: false
     property bool isRefreezing: false
     property string videoBackend: "gpu-screen-recorder"
@@ -143,6 +145,7 @@ PanelWindow {
     property bool vidHasSelection: false
 
     function activate(img, editMode, audioPrefs, cGeom, cGeomVideo, cMode, cBackend, targetMon) {
+        root.pendingFreeze = "";
         root.targetMonitorName = (targetMon !== undefined && targetMon !== null) ? String(targetMon) : "";
         let resolved = null;
         if (root.targetMonitorName !== "") {
@@ -240,7 +243,9 @@ PanelWindow {
         refreezeProcess.running = false;
         root.isRefreezing = false;
         root.animateChanges = false;
-        if (root.freezeImg !== "") Quickshell.execDetached(["bash", "-c", "rm -f " + root.freezeImg]);
+        // a still a pending capture is about to crop must survive until that command has run
+        if (root.freezeImg !== "" && root.freezeImg !== root.pendingFreeze)
+            Quickshell.execDetached(["bash", "-c", "rm -f " + root.freezeImg]);
         root.freezeImg = "";
         root.isActive = false;
         root.showQrPopup = false;
@@ -817,10 +822,20 @@ PanelWindow {
         onTriggered: qrReaderProcess.running = true
     }
 
+    // The still taken when this mode opened: photos (and the text / QR read from them) are cropped from it, so
+    // a playing video does not move on while the region is chosen. Empty while recording, which shows live.
+    function freezeArgs() {
+        if (root.freezeImg === "") return "";
+        let crop = `${Math.round(root.selX)},${Math.round(root.selY)} ${Math.round(root.selW)}x${Math.round(root.selH)}`;
+        let sw = Math.round(root.screen ? root.screen.width : root.width);
+        let sh = Math.round(root.screen ? root.screen.height : root.height);
+        return ` --freeze-file "${root.freezeImg}" --freeze-crop "${crop}" --freeze-screen "${sw}x${sh}"`;
+    }
+
     function performQrScan() {
         Quickshell.execDetached(["bash", "-c", "rm -f " + Caching.getRunDir("screenshot") + "/qr_result"]);
         root.isScanningQr = true; root.showQrPopup = false; qrModel.clear();
-        let cmd = `bash ${Caching.anserinDir}/scripts/screenshot.sh --geometry "${root.geometryString}" --scan-qr`;
+        let cmd = `bash ${Caching.anserinDir}/scripts/screenshot.sh --geometry "${root.geometryString}" --scan-qr` + root.freezeArgs();
         Quickshell.execDetached(["bash", "-c", cmd]);
         qrWaitTimer.start();
     }
@@ -837,7 +852,13 @@ PanelWindow {
 
     // the overlay closes first, so the capture shows only what was under the selection
     function performOcr() {
-        captureTimer.pendingCmd = `bash ${Caching.anserinDir}/scripts/ocr.sh --geometry "${root.geometryString}"`;
+        let cmd = `bash ${Caching.anserinDir}/scripts/ocr.sh --geometry "${root.geometryString}"`;
+        if (root.freezeImg !== "") {
+            cmd += root.freezeArgs();
+            root.pendingFreeze = root.freezeImg;
+            cmd += `; rm -f "${root.freezeImg}"`;
+        }
+        captureTimer.pendingCmd = cmd;
         root.animateChanges = false;
         captureTimer.start();
         root.deactivate();
@@ -855,6 +876,11 @@ PanelWindow {
             if (root.micDevice !== "") cmd += ` --mic-dev "${root.micDevice}"`;
         }
         if (openEditor) cmd += " --edit";
+        if (!isRecord && root.freezeImg !== "") {
+            cmd += root.freezeArgs();
+            root.pendingFreeze = root.freezeImg;
+            cmd += `; rm -f "${root.freezeImg}"`;
+        }
 
         captureTimer.pendingCmd = cmd;
         root.animateChanges = false;

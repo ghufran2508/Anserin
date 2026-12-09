@@ -205,13 +205,46 @@ Item {
         }
     }
 
-    // Close the panel first, then start the screenshot / recording overlay so the panel is not in the picture.
+    // Photo: freeze the frame at the press (the panel is still on screen), then close the panel as usual and open
+    // the capture mode on that frame, so a playing video is exactly where it was when the button was pressed.
+    // Video: the overlay shows the live screen, so close first as before.
+    property string captureMode: "photo"
+    property string captureStill: ""
     function launchCapture(mode) {
-        root.startExit(function() {
-            Quickshell.execDetached(["bash", "-c",
-                'bash "$1/scripts/qs_manager.sh" close; sleep 0.4; exec bash "$1/scripts/screenshot.sh" --mode "$2"',
-                "_", Caching.anserinDir, mode]);
-        });
+        if (mode === "photo") {
+            if (freezeProcess.running) return;
+            root.captureMode = mode;
+            root.captureStill = Caching.getRunDir("screenshot") + "/freeze_" + Date.now() + ".png";
+            freezeProcess.running = true;
+            return;
+        }
+        root.captureMode = mode;
+        root.captureStill = "";
+        root.startExit(root.afterCapturePanelClosed);
+    }
+
+    function afterCapturePanelClosed() {
+        const mon = (typeof masterWindow !== "undefined" && masterWindow.screen) ? (masterWindow.screen.name || "") : "";
+        Quickshell.execDetached(["bash", "-c",
+            'bash "$1/scripts/qs_manager.sh" close; sleep 0.4; exec bash "$1/scripts/screenshot.sh" --mode "$2" --monitor "$3" --freeze-file "$4"',
+            "_", Caching.anserinDir, root.captureMode, mon, root.captureStill]);
+    }
+
+    // taken with the panel still up, before the close animation starts; an empty still falls back to a live grab
+    Process {
+        id: freezeProcess
+        running: false
+        command: {
+            const mon = (typeof masterWindow !== "undefined" && masterWindow.screen) ? (masterWindow.screen.name || "") : "";
+            const dir = Caching.getRunDir("screenshot");
+            return mon !== ""
+                ? ["bash", "-c", 'mkdir -p "$1" && grim -o "$2" -l 0 "$3"', "_", dir, mon, root.captureStill]
+                : ["bash", "-c", 'mkdir -p "$1" && grim -l 0 "$2"', "_", dir, root.captureStill];
+        }
+        onExited: (exitCode) => {
+            if (exitCode !== 0) root.captureStill = "";
+            root.startExit(root.afterCapturePanelClosed);
+        }
     }
 
     property real introContent: 0.0
