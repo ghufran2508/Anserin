@@ -65,7 +65,7 @@ Item {
 
     NightPicture {
         width: parent.width; height: Math.min(620, parent.height)
-        quality: 0.6; beat: 40
+        quality: 0.78; beat: 16
         running: root.running
         onTicked: (dt) => { root.tick(dt); air.time += dt; }
         ShaderEffect {

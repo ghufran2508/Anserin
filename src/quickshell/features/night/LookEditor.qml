@@ -28,13 +28,27 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
     property real shown: 0
     function indexIn(s) { return Math.max(0, Night.looks[s].findIndex(x => x.id === Night[s])); }
 
-    // where the sign of a row is on the screen
+    // where the sign of a row is on the screen (fallback when the row's delegate is not there yet)
     function signAt() {
         const p = list.mapToItem(root, 0, 0);
         return sign.sign.stars.map(q => [p.x + 16 + q[0], p.y + at * rowH - list.contentY + 7 + q[1]]);
     }
     LookSign { id: sign; visible: false; look: win.looks[win.at].id }
-    function shine(hop) { list.positionViewAtIndex(at, ListView.Contain); stars.fly(signAt(), sign.sign.lines, hop); }
+    property bool pendingHop: false
+    // The card grows and shrinks (300 ms) when the colour picker opens or closes, so the row's place on
+    // screen is only final after that: wait for the card to settle, then measure from the row's own
+    // delegate instead of arithmetic taken from a card that was still moving.
+    function shine(hop) { pendingHop = hop; settle.restart(); }
+    function shineNow() {
+        if (!win.colorMode) list.positionViewAtIndex(at, ListView.Contain);
+        const row = list.itemAtIndex(at);
+        const pts = row ? sign.sign.stars.map(q => {
+            const p = row.mapToItem(root, 0, 0);
+            return [p.x + 16 + q[0], p.y + 7 + q[1]];
+        }) : signAt();
+        stars.fly(pts, sign.sign.lines, pendingHop);
+    }
+    Timer { id: settle; interval: 340; onTriggered: win.shineNow() }
     function take(i) {
         if (i < 0 || i >= looks.length) return;
         if (i === at) { shine(true); return; }
@@ -95,7 +109,9 @@ PanelWindow {   // perf-guard: allow. A full-screen editor with the keyboard to 
         Rectangle { anchors.fill: parent; color: Qt.rgba(5 / 255, 7 / 255, 10 / 255, 0.86) }
         MouseArea {
             anchors.fill: parent
-            onWheel: (e) => win.turn(e)
+            // the wheel turns the looks only on the empty backdrop: inside the colour picker every wheel event
+            // (over a chip or a slider) used to fall through here and silently switched the look in use
+            onWheel: (e) => { if (!win.colorMode) win.turn(e); }
         }
 
         // ---------- the header ----------

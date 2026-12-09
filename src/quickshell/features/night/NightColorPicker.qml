@@ -91,102 +91,6 @@ Column {
         }
     }
 
-    // ---------- Themed palettes: dark · accent · light ----------
-    Column {
-        width: parent.width; spacing: 6
-        NightText { text: "Themes"; font.pixelSize: 12; color: Night.sub }
-        Row {
-            width: parent.width; spacing: 8
-            Repeater {
-                model: [
-                    { id: "blood", name: "Blood", dark: "#1a0507", accent: "#b3121f", light: "#e6a3aa" },
-                    { id: "espresso", name: "Espresso", dark: "#1a120c", accent: "#7a5c45", light: "#c6a98f" }
-                ]
-                Rectangle {
-                    required property var modelData
-                    readonly property bool active: picker.activeTheme(modelData.id)
-                    width: (parent.width - 8) / 2; height: 64; radius: 14
-                    color: active ? Qt.alpha(Night.accent, 0.16) : thMa.containsMouse ? Qt.alpha(Night.accent, 0.07) : Night.veil
-                    border.width: 1
-                    border.color: active ? Qt.alpha(Night.accent, 0.62) : thMa.containsMouse ? Night.hair : Qt.alpha(Night.accent, 0)
-                    Behavior on color { ColorAnimation { duration: 160 } }
-                    Behavior on border.color { ColorAnimation { duration: 160 } }
-                    Column {
-                        anchors.centerIn: parent; spacing: 6
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter; spacing: 5
-                            Rectangle { width: 18; height: 18; radius: 6; color: modelData.dark; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
-                            Rectangle { width: 18; height: 18; radius: 6; color: modelData.accent; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
-                            Rectangle { width: 18; height: 18; radius: 6; color: modelData.light; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.22) }
-                        }
-                        NightText {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: modelData.name; font.pixelSize: 12; weight: Font.Medium
-                            color: active || thMa.containsMouse ? Night.text : Night.sub
-                        }
-                    }
-                    MouseArea {
-                        id: thMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: { Sounds.playSfx("reusables/iconbutton/click.wav"); Night.setTheme(modelData.id); }
-                    }
-                }
-            }
-        }
-    }
-
-    // ---------- Preset colours, each named (clicking one switches to Custom live) ----------
-    Grid {
-        id: presetsGrid
-        width: parent.width
-        columns: 2
-        columnSpacing: 8
-        rowSpacing: 6
-        readonly property real cellW: Math.floor((width - columnSpacing) / columns)
-        Repeater {
-            model: picker.presets
-            Item {
-                id: sw
-                required property var modelData
-                readonly property bool active: modeBar.isCustom && Night.customHex.toLowerCase() === modelData.hex.toLowerCase() && Night.previewHex === ""
-                width: presetsGrid.cellW; height: 36
-                Rectangle {
-                    anchors.fill: parent; radius: 12
-                    color: sw.active ? Qt.alpha(Night.accent, 0.18)
-                                     : swMa.containsMouse ? Qt.alpha(Night.accent, 0.08) : Night.veil
-                    border.width: 1
-                    border.color: sw.active ? Qt.alpha(Night.accent, 0.55)
-                                            : swMa.containsMouse ? Night.hair : Qt.alpha(Night.accent, 0)
-                    Behavior on color { ColorAnimation { duration: 160 } }
-                    Behavior on border.color { ColorAnimation { duration: 160 } }
-                    Rectangle {
-                        id: dot
-                        anchors.left: parent.left; anchors.leftMargin: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: sw.active ? 12 : 10; height: width; radius: width / 2
-                        color: sw.modelData.hex
-                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.26)
-                        Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                    }
-                    NightText {
-                        anchors.left: dot.right; anchors.leftMargin: 8
-                        anchors.right: parent.right; anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: sw.modelData.name; font.pixelSize: 12
-                        color: sw.active || swMa.containsMouse ? Night.text : Night.sub
-                    }
-                }
-                MouseArea {
-                    id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        Sounds.playSfx("reusables/clickbutton/click.wav", 0.65);
-                        Night.setCustomColor(sw.modelData.hex);
-                        picker.syncFromColor(Qt.color(sw.modelData.hex));
-                    }
-                }
-            }
-        }
-    }
-
     // ---------- Custom Hue slider ----------
     Column {
         width: parent.width; spacing: 6
@@ -297,6 +201,114 @@ Column {
                     anchors.centerIn: parent; spacing: 4
                     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: modelData.col }
                     NightText { anchors.verticalCenter: parent.verticalCenter; text: modelData.name; font.pixelSize: 10; color: Night.sub }
+                }
+            }
+        }
+    }
+
+    // ---------- Themed palettes (dark · accent · light): a chip in the same language as the colours below ----------
+    Column {
+        width: parent.width; spacing: 6
+        NightText { text: "Themes"; font.pixelSize: 12; color: Night.sub }
+        Row {
+            width: parent.width; spacing: 8
+            Repeater {
+                model: [
+                    { id: "blood", name: "Blood", dark: "#1a0507", accent: "#b3121f", light: "#e6a3aa" },
+                    { id: "espresso", name: "Espresso", dark: "#1a120c", accent: "#7a5c45", light: "#c6a98f" }
+                ]
+                Rectangle {
+                    required property var modelData
+                    readonly property bool active: picker.activeTheme(modelData.id)
+                    width: (parent.width - 8) / 2; height: 36; radius: 12
+                    color: active ? Qt.alpha(Night.accent, 0.18) : thMa.containsMouse ? Qt.alpha(Night.accent, 0.08) : Night.veil
+                    border.width: 1
+                    border.color: active ? Qt.alpha(Night.accent, 0.55) : thMa.containsMouse ? Night.hair : Qt.alpha(Night.accent, 0)
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on border.color { ColorAnimation { duration: 160 } }
+                    Row {
+                        id: themeDots
+                        anchors.left: parent.left; anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+                        Repeater {
+                            model: [modelData.dark, modelData.accent, modelData.light]
+                            Rectangle {
+                                required property var modelData
+                                width: 10; height: 10; radius: 5
+                                color: modelData
+                                border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.26)
+                            }
+                        }
+                    }
+                    NightText {
+                        anchors.left: themeDots.right; anchors.leftMargin: 8
+                        anchors.right: parent.right; anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.name; font.pixelSize: 12
+                        color: active || thMa.containsMouse ? Night.text : Night.sub
+                    }
+                    MouseArea {
+                        id: thMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { Sounds.playSfx("reusables/iconbutton/click.wav"); Night.setTheme(modelData.id); }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------- Preset colours, each named (clicking one switches to Custom live) ----------
+    Column {
+        width: parent.width; spacing: 6
+        NightText { text: "Colours"; font.pixelSize: 12; color: Night.sub }
+        Grid {
+            id: presetsGrid
+            width: parent.width
+            columns: 2
+            columnSpacing: 8
+            rowSpacing: 6
+            readonly property real cellW: Math.floor((width - columnSpacing) / columns)
+            Repeater {
+                model: picker.presets
+                Item {
+                    id: sw
+                    required property var modelData
+                    readonly property bool active: modeBar.isCustom && Night.customHex.toLowerCase() === modelData.hex.toLowerCase() && Night.previewHex === ""
+                    width: presetsGrid.cellW; height: 36
+                    Rectangle {
+                        anchors.fill: parent; radius: 12
+                        color: sw.active ? Qt.alpha(Night.accent, 0.18)
+                                         : swMa.containsMouse ? Qt.alpha(Night.accent, 0.08) : Night.veil
+                        border.width: 1
+                        border.color: sw.active ? Qt.alpha(Night.accent, 0.55)
+                                                : swMa.containsMouse ? Night.hair : Qt.alpha(Night.accent, 0)
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                        Behavior on border.color { ColorAnimation { duration: 160 } }
+                        Rectangle {
+                            id: dot
+                            anchors.left: parent.left; anchors.leftMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: sw.active ? 12 : 10; height: width; radius: width / 2
+                            color: sw.modelData.hex
+                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.26)
+                            Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        }
+                        NightText {
+                            anchors.left: dot.right; anchors.leftMargin: 8
+                            anchors.right: parent.right; anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: sw.modelData.name; font.pixelSize: 12
+                            color: sw.active || swMa.containsMouse ? Night.text : Night.sub
+                        }
+                    }
+                    MouseArea {
+                        id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Sounds.playSfx("reusables/clickbutton/click.wav", 0.65);
+                            Night.setCustomColor(sw.modelData.hex);
+                            picker.syncFromColor(Qt.color(sw.modelData.hex));
+                        }
+                    }
                 }
             }
         }

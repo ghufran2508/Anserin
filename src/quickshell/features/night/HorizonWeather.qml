@@ -22,13 +22,28 @@ Item {
     readonly property var days: Weather.forecast || []
     readonly property var today: days.length > 0 ? days[0] : null
     property date now: new Date()
-    onActiveChanged: if (active) now = new Date(); else peek = -1
-    Timer { interval: 60000; repeat: true; running: page.active; onTriggered: page.now = new Date() }
+    property real smoothHour: 0         // the hour with seconds, so the sun and moon glide instead of stepping
+    onActiveChanged: {
+        if (active) { now = new Date(); tickClock(); } else peek = -1;
+    }
+    Component.onCompleted: tickClock()
+    // once a second for the sky; the forecast data itself is refreshed once a minute
+    function tickClock() {
+        const d = new Date();
+        smoothHour = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+        if (d.getHours() !== now.getHours() || d.getMinutes() !== now.getMinutes()) now = d;
+    }
+    Timer { interval: 1000; repeat: true; running: page.active; onTriggered: page.tickClock() }
 
     // ---------- hours count from the midnight today began with ----------
     property real peek: -1               // the hour looked at instead of now
+    property real testHour: -1           // Edit module's preview time (-1 = live)
+    property string skyOverride: ""      // Edit module's preview sky ("" = the hour's own weather)
+    property bool showArc: Config.getSetting("panel.horizonWeather.arc", true) !== false
+    readonly property bool looking: peek >= 0 || testHour >= 0
     readonly property real here: now.getHours() + now.getMinutes() / 60
-    readonly property real hour: peek >= 0 ? peek : here
+    readonly property real hour: peek >= 0 ? peek : testHour >= 0 ? testHour : here
+    readonly property real skyHour: peek >= 0 ? peek : testHour >= 0 ? testHour : smoothHour
     readonly property real up: { const h = clock(today ? today.sunrise : ""); return h >= 0 ? h : Hours.UP; }
     readonly property real down: { const h = clock(today ? today.sunset : ""); return h > up ? h : Hours.DOWN; }
     readonly property bool day: hour % 24 >= up && hour % 24 <= down
@@ -42,20 +57,20 @@ Item {
     }
     readonly property var coming: { const i = hours.findIndex(x => x.at > here); return i < 0 ? [] : hours.slice(i, i + 6); }
     readonly property var then: {        // the forecast for the hour looked at
-        if (peek < 0 || hours.length === 0) return null;
-        let i = hours.findIndex(x => x.at >= peek);
+        if (!looking || hours.length === 0) return null;
+        let i = hours.findIndex(x => x.at >= page.hour);
         if (i < 0) i = hours.length - 1;
-        const b = hours[i], a = hours[Math.max(0, i - 1)], k = b.at > a.at ? Math.max(0, Math.min(1, (peek - a.at) / (b.at - a.at))) : 1, n = k > 0.5 ? b : a;
+        const b = hours[i], a = hours[Math.max(0, i - 1)], k = b.at > a.at ? Math.max(0, Math.min(1, (page.hour - a.at) / (b.at - a.at))) : 1, n = k > 0.5 ? b : a;
         return { temp: a.temp + (b.temp - a.temp) * k, sky: SmartWeatherData.conditionFromCode(n.code, n.icon) };
     }
-    readonly property string sky: then ? then.sky : SmartWeatherData.conditionFromCode(Weather.data ? Weather.data.current_code : undefined, Weather.currentIcon)
+    readonly property string sky: skyOverride !== "" ? skyOverride : then ? then.sky : SmartWeatherData.conditionFromCode(Weather.data ? Weather.data.current_code : undefined, Weather.currentIcon)
 
     NightHeaven {
         id: heaven
         frame: page.frame
         corners: page.corners
         running: page.active
-        hour: Hours.hour(page.hour % 24, page.up, page.down)
+        hour: Hours.hour(page.skyHour % 24, page.up, page.down)
         sky: page.sky
         opacity: 0
         NumberAnimation on opacity { to: 1; duration: 900; easing.type: Easing.OutCubic }
@@ -73,6 +88,7 @@ Item {
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
+                    visible: page.showArc
                     ShapePath { strokeColor: Qt.rgba(1, 1, 1, 0.26); strokeWidth: 1.5; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathPolyline { path: stage.line(1) } }
                     ShapePath { strokeColor: Qt.rgba(1, 1, 1, 0.9); strokeWidth: 1.5; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathPolyline { path: stage.line(Math.max(0.001, stage.along)) } }
                 }
@@ -92,7 +108,7 @@ Item {
                         return [what, Location.city !== "Unknown" ? Location.city : ""].filter(x => x).join(" in ") || "No weather yet";
                     }
                 }
-                NightText { anchors.horizontalCenter: parent.horizontalCenter; y: 226; font.pixelSize: 13; color: Qt.rgba(1, 1, 1, 0.7); text: page.peek >= 0 ? "at " + page.hhmm(page.hour) : page.today && page.today.feels_like ? "feels like " + page.deg(page.today.feels_like) : "" }
+                NightText { anchors.horizontalCenter: parent.horizontalCenter; y: 226; font.pixelSize: 13; color: Qt.rgba(1, 1, 1, 0.7); text: page.looking ? "at " + page.hhmm(page.hour) : page.today && page.today.feels_like ? "feels like " + page.deg(page.today.feels_like) : "" }
                 NightText { y: 252; font.pixelSize: 13; color: Qt.rgba(1, 1, 1, 0.76); text: page.day ? "Sunrise " + page.hhmm(page.up) : "Sunset " + page.hhmm(page.down) }
                 NightText { anchors.right: parent.right; y: 252; font.pixelSize: 13; color: Qt.rgba(1, 1, 1, 0.76); text: page.day ? "Sunset " + page.hhmm(page.down) : "Sunrise " + page.hhmm(page.up) }
                 MouseArea {
