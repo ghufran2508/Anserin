@@ -1,7 +1,12 @@
 #version 440
 // The night behind the Horizon panels: velvet deep-space ink, 2-shade drifting FBM nebula/smoke,
-// 3-depth breathing starfield, 3 atmospheric horizon ridges separated by 2 drifting mist veils,
-// soft ambient outer halo, and optional rim (`softRim`, used when no curved star frame is drawn).
+// 3-depth breathing starfield, 3 atmospheric horizon ridges separated by 2 drifting mist veils.
+// The edge is a hem, not a cut: the seam itself breathes with a slow FBM wobble, the border fades
+// over ~6 px, a thin glass rim sits just inside, the interior deepens toward the seam, and a
+// breathing aura (38 px accent + 118 px cool) hugs the seam inside the panel only — nothing of it
+// reaches the desktop (hemMask). The top of the sky is kept deep ink (zenith) so the night reads as
+// dark as it did before the frame rewrite, while the stars keep their brightness.
+// Standalone modules (softRim > 0) keep their own softer rim, as before.
 // Compile: /usr/lib/qt6/bin/qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o sky.frag.qsb sky.frag
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -48,24 +53,28 @@ void main() {
     vec3 dusk = shadeDusk.rgb;
     vec2 box = size - 2. * pad, q = qt_TexCoord0 * size - pad;
     float d = rbox(q - box * .5, box * .5, radius);
-    if (d > 52.) { fragColor = vec4(0.); return; }
+    if (d > pad + 2.) { fragColor = vec4(0.); return; }
+    // the breathing seam: the hem's position itself wavers a few px, so the boundary is cloth, not a knife
+    float wob = (fbm2(q * .011 + vec2(seed * 7.3, time * .05)) - .5) * 7.0;
+    float d2 = d + wob;
     float v = clamp(q.y / max(1., box.y), 0., 1.);
     float u = clamp(q.x / max(1., box.x), 0., 1.);
-    float inA = smoothstep(.7, -.7, d);
+    float inA = softRim > .001 ? smoothstep(.7, -.7, d) : smoothstep(2.8, -3.6, d2);
     vec3 col = vec3(0.);
     if (inA > 0.001) {
         const float depth = 0.82;
         const float shimmer = 0.66;
+        float zenith = 1. - smoothstep(.02, .40, v);   // the top of the sky, kept deep ink
 
         // Layer 1: Velvet deep-space midnight base
-        col = mix(vec3(.016, .019, .030), vec3(.022, .026, .040) + acc * .048, v * v);
+        col = mix(vec3(.003, .004, .009), vec3(.022, .026, .040) + acc * .048, v * v);
 
         // Layer 2A: High-altitude slow drifting dual-tone nebula wisps (lightweight 2-octave FBM)
         vec2 spFar = q * .0031 + vec2(seed * 1.4, seed * .8);
         vec2 wFar = vec2(vn(spFar + vec2(time * .045, -time * .028)), vn(spFar + 5.7 + vec2(-time * .032, time * .038)));
         float nebFar = smoothstep(.42, .92, fbm2(spFar * 1.15 + wFar * 1.85 + vec2(time * .024, 0.)));
         float upperMask = smoothstep(0., .22, v) * (1. - smoothstep(.55, .95, v));
-        col += mix(cool, dusk, smoothstep(.15, .85, u)) * nebFar * (.14 * depth) * (.35 + .65 * upperMask);
+        col += mix(cool, dusk, smoothstep(.15, .85, u)) * nebFar * (.14 * depth) * (.35 + .65 * upperMask) * (1. - .88 * zenith);
 
         // Layer 2B: Mid-depth flowing space smoke
         vec2 spMid = q * .0046 + vec2(seed * 2.3, seed * 1.2);
@@ -74,6 +83,8 @@ void main() {
         col += mix(acc, vec3(1.), .20) * smoke * (.055 + .24 * v * v) * depth;
 
         // Layer 3: 3-depth breathing starfield
+        float ink = 1. - .55 * zenith;   // the ink settles before the stars are painted
+        col *= ink;
         float skyFade = .90 - .56 * v;
         float sFar  = starLayer(q, 23., .82, shimmer * .22, .55, 0.);
         float sMid  = starLayer(q + vec2(17., 9.), 34., .77, shimmer * .55, .90, .35);
@@ -117,11 +128,28 @@ void main() {
         col += (h21(gl_FragCoord.xy * .37) - .5) * .009;
     }
 
-    // Soft outer ambient halo + optional rim for standalone module (when curved star frame is off)
-    float lit = .28 + .72 * v * v;
-    float rim = exp(-abs(d) * 1.15) * lit * clamp(softRim, 0., 1.);
-    float halo = exp(-max(d, 0.) / 14.) * (1. - inA) * (.22 + .42 * v * v) * .28;
-    float a = clamp(inA * .972 + halo + rim * (1. - inA), 0., 1.);
-    col = col * inA * .972 + mix(acc, vec3(1.), .45) * rim * .64 + acc * halo;
+    // The hem: soft rim for standalone modules; for windows, a breathing seam + wide aura into the desktop
+    if (softRim > .001) {
+        float lit = .28 + .72 * v * v;
+        float rim = exp(-abs(d) * 1.15) * lit;
+        float halo = exp(-max(d, 0.) / 14.) * (1. - inA) * (.22 + .42 * v * v) * .28;
+        float a = clamp(inA * .972 + halo + rim * (1. - inA), 0., 1.);
+        col = col * inA * .972 + mix(acc, vec3(1.), .45) * rim * .64 + acc * halo;
+        fragColor = vec4(min(col, vec3(a)), a) * qt_Opacity;
+        return;
+    }
+    // windows: the night breathes inside its hem, never onto the desktop
+    float breath = .78 + .22 * sin(time * .4 + seed * 3.1);
+    float hemMask = smoothstep(1.5, -1.5, d2);                  // 1 inside the panel, 0 at/outside its seam
+    float aura1 = exp(-abs(d2) / 38.) * breath * hemMask * 1.55; // the accent's own reach, hugging the seam
+    float aura2 = exp(-abs(d2) / 118.) * (.55 + .45 * breath) * hemMask * 1.35; // the wider cool air around it
+    float rimG = exp(-abs(d2 + 1.2) * .62) * hemMask;            // a thin glass rim just inside
+    float vin = 1. - smoothstep(-130., -16., d2);                // the window deepens toward its seam
+    col *= 1. - .30 * vin;
+    float a = clamp(inA * .972 + aura1 * .14 + aura2 * .05 + rimG * .20, 0., 1.);
+    col = col * inA * .972
+        + mix(acc, vec3(1.), .45) * rimG * .22
+        + acc * aura1 * .14
+        + mix(cool, acc, .5) * aura2 * .05;
     fragColor = vec4(min(col, vec3(a)), a) * qt_Opacity;
 }

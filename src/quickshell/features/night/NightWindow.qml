@@ -18,7 +18,7 @@ Item {
     readonly property bool hovered: hover.hovered
     readonly property Item nightFx: fx
     readonly property real beyond: 40
-    readonly property real pad: 36       // its light
+    readonly property real pad: 56       // its light, with room for the hem's breathing aura
     readonly property real dots: { const w = QsWindow.window, m = w && w.screen ? Hyprland.monitorFor(w.screen) : null; return m && m.scale > 0 ? m.scale : 1; }
 
     HoverHandler { id: hover }

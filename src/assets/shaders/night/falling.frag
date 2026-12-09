@@ -10,6 +10,7 @@ layout(std140, binding = 0) uniform buf {
     float time;
     vec4 uLow;
     vec4 uRound;
+    vec4 uEdge;
     float uRain;
     float uSnow;
     float uStorm;
@@ -26,6 +27,20 @@ float vn(vec2 p) {
 float corner() {
     vec2 q = qt_TexCoord0 * size, c = size * .5, p = q - c; float r = p.x < 0. ? (p.y < 0. ? uRound.x : uRound.w) : (p.y < 0. ? uRound.y : uRound.z);
     vec2 d = abs(p) - c + r; return r < .5 ? 1. : smoothstep(.6, -.6, length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r);
+}
+// uEdge: (leftFade, topFade, rightFade, inset) for exposed Horizon panel borders; 0 = flush / full-bleed
+float edgeFade(vec2 q) {
+    if (uOval > .5 || (uEdge.x < .5 && uEdge.y < .5 && uEdge.z < .5)) return 1.;
+    float r = max(max(uRound.x, uRound.y), max(uRound.z, uRound.w));
+    float x0 = uEdge.x > .5 ? 0. : -1000.;
+    float x1 = uEdge.z > .5 ? size.x : size.x + 1000.;
+    float y0 = uEdge.y > .5 ? 0. : -1000.;
+    float y1 = size.y + 1000.;
+    vec2 bc = vec2(x0 + x1, y0 + y1) * .5, bh = vec2(x1 - x0, y1 - y0) * .5;
+    vec2 d = abs(q - bc) - bh + r;
+    float into = -(length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r);
+    float span = max(uEdge.y, max(uEdge.x, uEdge.z));
+    return smoothstep(uEdge.w, max(uEdge.w + 1., span), into);
 }
 float streaks(vec2 q, float cell, float len, float sp, float wide, float lean){
   q.x+=q.y*lean; float c=floor(q.x/cell), o=h21(vec2(c,3.7)), y=q.y/len-time*sp*(.85+.3*o)+o*31., k=floor(y), r=h21(vec2(c*1.7,k));
@@ -44,5 +59,5 @@ void main(){
   if(uSnow>.01){
     float s=flake(q,17.,16.,.9,.5,1.)*.42+flake(q+9.,29.,26.,1.5,.6,2.)*.62+flake(q+5.,53.,42.,2.5,.9,3.)*.85+flake(q,118.,70.,5.2,4.,4.)*.42;
     s*=uSnow*mix(1.-smoothstep(uDry*.75,uDry*1.15,q.y)*.75,oval,uOval); col=col*(1.-s)+vec3(.95,.98,1.)*s; a=a*(1.-s)+s; }
-  fragColor = (vec4(min(col,vec3(1.)),clamp(max(a,max(col.r,max(col.g,col.b))),0.,1.))) * qt_Opacity * corner();
+  fragColor = (vec4(min(col,vec3(1.)),clamp(max(a,max(col.r,max(col.g,col.b))),0.,1.))) * qt_Opacity * corner() * edgeFade(q);
 }

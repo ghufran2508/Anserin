@@ -13,6 +13,15 @@ Item {
     property real hour: 12               // of Hours' day
     property string sky: "clear"
     readonly property bool framed: frame.width > 0
+    readonly property bool exposedLeft: framed && (corners[0] > 0 || corners[3] > 0)
+    readonly property bool exposedRight: framed && (corners[1] > 0 || corners[2] > 0)
+    readonly property bool exposedTop: exposedLeft || exposedRight
+    readonly property vector4d edgeMask: Qt.vector4d(
+        exposedLeft ? 58 : 0,
+        exposedTop ? 62 : 0,
+        exposedRight ? 58 : 0,
+        exposedTop ? 10 : 0
+    )
     readonly property bool storming: sky === "storm"
     readonly property bool snowing: sky === "snow"
     x: framed ? frame.x : -152; y: framed ? frame.y : -150
@@ -70,7 +79,8 @@ Item {
             property color uTop: root.dull(Hours.top(root.at), 0.75)
             property color uLow: root.lowColor
             property color uSun: Qt.rgba(s[0] * (root.day ? 1 : 0.8), s[1] * (root.day ? 1 : 0.8), s[2] * (root.day ? 1 : 0.8), 1)
-            property vector4d uRound: Qt.vector4d(root.corners[0], root.corners[1], 0, 0)
+            property vector4d uRound: Qt.vector4d(root.corners[0], root.corners[1], root.corners[2], root.corners[3])
+            property vector4d uEdge: root.edgeMask
             property real uCloud: root.cloud
             property real uRain: root.rain
             property real uDay: root.day ? 1 : 0
@@ -95,6 +105,7 @@ Item {
             property real time: 0
             property color uLow: root.lowColor
             property vector4d uRound: Qt.vector4d(root.corners[0], root.corners[1], root.corners[2], root.corners[3])
+            property vector4d uEdge: root.edgeMask
             property real uRain: root.rain
             property real uSnow: root.snow
             property real uStorm: root.storm

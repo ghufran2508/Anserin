@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 uLow;
     vec4 uSun;
     vec4 uRound;
+    vec4 uEdge;
     float uCloud;
     float uRain;
     float uDay;
@@ -33,6 +34,20 @@ float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a *
 float corner() {
     vec2 q = qt_TexCoord0 * size, c = size * .5, p = q - c; float r = p.x < 0. ? (p.y < 0. ? uRound.x : uRound.w) : (p.y < 0. ? uRound.y : uRound.z);
     vec2 d = abs(p) - c + r; return r < .5 ? 1. : smoothstep(.6, -.6, length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r);
+}
+// uEdge: (leftFade, topFade, rightFade, inset) for exposed Horizon panel borders; 0 = flush / full-bleed
+float edgeFade(vec2 q) {
+    if (uOval > .5 || (uEdge.x < .5 && uEdge.y < .5 && uEdge.z < .5)) return 1.;
+    float r = max(max(uRound.x, uRound.y), max(uRound.z, uRound.w));
+    float x0 = uEdge.x > .5 ? 0. : -1000.;
+    float x1 = uEdge.z > .5 ? size.x : size.x + 1000.;
+    float y0 = uEdge.y > .5 ? 0. : -1000.;
+    float y1 = size.y + 1000.;
+    vec2 bc = vec2(x0 + x1, y0 + y1) * .5, bh = vec2(x1 - x0, y1 - y0) * .5;
+    vec2 d = abs(q - bc) - bh + r;
+    float into = -(length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r);
+    float span = max(uEdge.y, max(uEdge.x, uEdge.z));
+    return smoothstep(uEdge.w, max(uEdge.w + 1., span), into);
 }
 // a bolt from the clouds: a crooked way down, with two branches
 float bolt(vec2 q){ float y=q.y, s=uBolt.y; float off=(fbm(vec2(y*.011,s))-.5)*170.+(vn(vec2(y*.065,s+3.))-.5)*30.+(vn(vec2(y*.22,s+8.))-.5)*7.;
@@ -61,5 +76,5 @@ void main(){
   float low=1.-smoothstep(.46,1.,q.y/uFade+.05*(vn(vec2(q.x*.012,3.))-.5)); vec2 ov=(q/size-vec2(.5,.44))/vec2(.5,.5);
   float a=mix(low*low*(3.-2.*low),1.-smoothstep(.35,1.,length(ov)),uOval);
   col*=mix(.80,.92,v);
-  fragColor = (vec4(min(col,vec3(1.)),1.)*a*.97) * qt_Opacity * corner();
+  fragColor = (vec4(min(col,vec3(1.)),1.)*a*.97) * qt_Opacity * corner() * edgeFade(q);
 }
