@@ -155,7 +155,8 @@ ShellRoot {
                                 if (savedName !== "") {
                                     let histFile = barWindow.wpCacheDir + "/history.txt";
                                     Quickshell.execDetached(["bash", "-c",
-                                        "HIST='" + histFile + "'; if [ -f \"$HIST\" ]; then if [ \"$(head -n 1 \"$HIST\" 2>/dev/null)\" != '" + savedName + "' ]; then grep -v -F -x '" + savedName + "' \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\n' '" + savedName + "' | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; fi; else printf '%s\n' '" + savedName + "' > \"$HIST\"; fi"
+                                        "HIST=\"$1\"; if [ -f \"$HIST\" ]; then if [ \"$(head -n 1 \"$HIST\" 2>/dev/null)\" != \"$2\" ]; then grep -v -F -x \"$2\" \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\n' \"$2\" | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; fi; else printf '%s\n' \"$2\" > \"$HIST\"; fi",
+                                        "_", histFile, savedName
                                     ]);
                                 }
                             } else {
@@ -336,12 +337,22 @@ ShellRoot {
                     let snapshotPath = barWindow.wpSnapshotPath;
                     let monSnapshotPath = barWindow.wpMonitorSnapshotPath;
                     Quickshell.execDetached(["bash", "-c",
-                        "mkdir -p '" + wpCopyDir + "'" +
-                        " && printf '%s' '" + cleanPath + "' > '" + wpStatePath + "'" +
-                        " && printf '%s' '" + origName + "' > '" + wpStatePath + "_name'" +
-                        " && cp -f '" + cleanPath + "' '" + dest + "'" +
-                        (vid ? "" : " && cp -f '" + cleanPath + "' '" + snapshotPath + "' && cp -f '" + cleanPath + "' '" + monSnapshotPath + "'") +
-                        " && ( HIST='" + histFile + "'; if [ -f \"$HIST\" ]; then grep -v -F -x '" + origName + "' \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\n' '" + origName + "' | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; else printf '%s\n' '" + origName + "' > \"$HIST\"; fi )"
+                        "mkdir -p \"$1\""
+                        + " && printf '%s' \"$2\" > \"$3\""
+                        + " && printf '%s' \"$4\" > \"${3}_name\""
+                        + " && cp -f \"$2\" \"$5\""
+                        + " && { [ \"$9\" = \"1\" ] || { cp -f \"$2\" \"$6\" && cp -f \"$2\" \"$7\"; }; }"
+                        + " && ( HIST=\"$8\"; if [ -f \"$HIST\" ]; then grep -v -F -x \"$4\" \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\n' \"$4\" | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; else printf '%s\n' \"$4\" > \"$HIST\"; fi )",
+                        "_",
+                        wpCopyDir,
+                        cleanPath,
+                        wpStatePath,
+                        origName,
+                        dest,
+                        snapshotPath,
+                        monSnapshotPath,
+                        histFile,
+                        vid ? "1" : ""
                     ]);
 
                     if (vid) {

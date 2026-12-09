@@ -45,7 +45,11 @@ Item {
         wrote = Date.now();
         AudioProcessor.initialize();
         if (!AudioProcessor.ready) { waiting = waiting.concat([args]); return; }
-        Quickshell.execDetached(["bash", "-c", args.map(a => "bash \"$0\" " + a).join(" && "), Caching.qsDir + "/features/media/equalizer.sh"]);
+        // equalizer.sh execs equalizer.py "$@": each entry is one equalizer command whose words are split
+        // (preset names and numbers only) and run in order, like the old "&&" chain; no string building
+        Quickshell.execDetached(["bash", "-c",
+            'p="$0"; for c in "$@"; do bash "$p" $c || exit 1; done',
+            Caching.qsDir + "/features/media/equalizer.sh"].concat(args));
     }
     Connections { target: AudioProcessor; function onReadyChanged() { if (AudioProcessor.ready) late.restart(); } }
     Timer { id: late; interval: 700; onTriggered: { const w = sea.waiting; sea.waiting = []; for (const a of w) sea.run(a); } }
