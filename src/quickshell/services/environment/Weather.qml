@@ -43,6 +43,9 @@ Item {
     property bool isLoading: false
     property bool isReady: false
     property bool _forceFetchMode: false
+    // bounded retry when a fetch cannot start or exits with an error (at most 3 times)
+    property int _failedStarts: 0
+    property bool _fetchStarted: false
 
     property string _lastLocationFingerprint: ""
     property string _lastUnit: ""
@@ -115,6 +118,16 @@ Item {
     function forceFetch() {
         refresh(true);
         return root.data;
+    }
+
+    onIsReadyChanged: if (root.isReady) root._failedStarts = 0
+
+    // A fetch that cannot start or fails leaves the shell without weather; try a few more times,
+    // never forever and never in a busy loop (the timer is one-shot, 4 s apart).
+    function scheduleRetry() {
+        if (root._failedStarts >= 3) return;
+        root._failedStarts++;
+        retryTimer.restart();
     }
 
     function getData() {
@@ -202,9 +215,24 @@ Item {
                 root.parseJson(fetchOut.text);
             }
         }
-        onExited: {
+        onStarted: {
+            root._fetchStarted = true;
+        }
+        onExited: (exitCode) => {
             root.isLoading = false;
             root._forceFetchMode = false;
+            if (exitCode !== 0 && !root.isReady) root.scheduleRetry();
+        }
+        onRunningChanged: {
+            if (!fetchProcess.running) {
+                // Quickshell does not emit exited() when the process fails to start, only runningChanged()
+                if (!root._fetchStarted && !root.isReady) {
+                    root.isLoading = false;
+                    root._forceFetchMode = false;
+                    root.scheduleRetry();
+                }
+                root._fetchStarted = false;
+            }
         }
     }
 
@@ -214,6 +242,13 @@ Item {
         watchChanges: true
         onLoaded: root.parseJson(typeof weatherWatcher.text === "function" ? weatherWatcher.text() : weatherWatcher.text)
         onFileChanged: root.parseJson(typeof weatherWatcher.text === "function" ? weatherWatcher.text() : weatherWatcher.text)
+    }
+
+    Timer {
+        id: retryTimer
+        interval: 4000
+        repeat: false
+        onTriggered: if (!root.isReady) root.refresh(false)
     }
 
     Timer {

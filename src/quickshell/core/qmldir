@@ -1,0 +1,9 @@
+Dim 1.0 Dim.qml
+EdgeCursorProbe 1.0 EdgeCursorProbe.qml
+LazyOverlay 1.0 LazyOverlay.qml
+MainIpc 1.0 MainIpc.qml
+NotificationPopupHost 1.0 NotificationPopupHost.qml
+PanCursor 1.0 PanCursor.qml
+ScreenBorder 1.0 ScreenBorder.qml
+StartupTransition 1.0 StartupTransition.qml
+TopBarHole 1.0 TopBarHole.qml

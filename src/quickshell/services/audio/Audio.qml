@@ -9,7 +9,7 @@ Singleton {
     id: root
 
     PwObjectTracker {
-        objects: Pipewire.nodes.values
+        objects: Pipewire.nodes ? Pipewire.nodes.values : []
     }
 
     function isAnserinStream(node) {
@@ -57,7 +57,7 @@ Singleton {
     }
 
     readonly property bool hasActiveStream: {
-        for (const n of apps) {
+        for (const n of (apps || [])) {
             if (!n || !n.audio) continue;
             let p = n.properties;
             if (!p || p["media.class"] !== "Stream/Output/Audio") continue;
