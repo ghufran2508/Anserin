@@ -1,6 +1,112 @@
 {
   "versions": [
     {
+      "version": "0.5.0",
+      "date": "2026-12-10",
+      "posts": [
+        {
+          "id": "panel-colour-themes",
+          "tag": "feature",
+          "title": "Blood and Espresso panel themes, and named colours",
+          "image": "docs/updates/0.5.0-panel-colour-blood.jpg",
+          "images": [
+            { "label": "Blood", "src": "docs/updates/0.5.0-panel-colour-blood.jpg" },
+            { "label": "Espresso", "src": "docs/updates/0.5.0-panel-colour-espresso.jpg" }
+          ],
+          "details": "Two new panel themes join the look list: Blood, a deep red, and Espresso, a warm brown. Each keeps its exact accent and sets the dark and pale tones of the whole panel, so the Hub, Control Center and the sky follow it at once. The colour page also offers ten named colours in a tidy grid, and the theme cards and colour chips now sit together at the bottom of the page in one style.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "no extra",
+            "disk": "+6 KB"
+          }
+        },
+        {
+          "id": "horizon-soft-hem",
+          "tag": "improved",
+          "title": "The Horizon panel fades into the desktop",
+          "image": "docs/updates/0.5.0-soft-hem-horizon.jpg",
+          "images": [
+            { "label": "Horizon", "src": "docs/updates/0.5.0-soft-hem-horizon.jpg" },
+            { "label": "Fox", "src": "docs/updates/0.5.0-soft-hem-fox.jpg" },
+            { "label": "Moon", "src": "docs/updates/0.5.0-soft-hem-moon.jpg" }
+          ],
+          "details": "The panel's sky used to stop at a hard edge. Its border is now a soft hem: a breathing seam, a glass rim, a vignette and a wide aura that fades into the desktop, on the Hub and the Control Center alike. The 18 stars around the frame are alive now, breathing with the sky, and a small light walks the border. It moves at the sky's own pace (about 30 frames a second) and stops completely when the panel closes. Fox and Moon keep their own edge looks.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "about 1% of one core",
+            "disk": "+12 KB"
+          }
+        },
+        {
+          "id": "screenshot-freeze",
+          "tag": "feature",
+          "title": "The screenshot keeps the frame you pressed",
+          "details": "A screenshot now saves the frame that was on screen when the capture mode opened, not the live screen seconds later, so a playing video or a scrolling page stays where you framed it. Capture in Control Center takes the still at the moment of the press, with the panel still in the picture. The text reader and the QR reader read from that same still.",
+          "resources": {
+            "ram": "about 0.6 MB for a few seconds (one full-screen still)",
+            "cpu": "one extra grab at the press",
+            "disk": "+7 KB"
+          }
+        },
+        {
+          "id": "weekly-report-week-2",
+          "tag": "feature",
+          "title": "Week 2 report, with the OpenCode badge",
+          "image": "docs/updates/0.5.0-week-2-report.jpg",
+          "details": "The Report page has a second week: the Duck team's second week, the security fixes and the health pass, scored and dated like the first. The OpenCode mark on the duck's chest is redrawn as an ink emblem so it reads at badge size.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "no extra",
+            "disk": "+7 KB"
+          }
+        },
+        {
+          "id": "safe-arguments",
+          "tag": "fixbug",
+          "title": "Fix names with quotes breaking wallpaper, clipboard and colour settings",
+          "details": "Wallpapers, pinned clipboard items, display switches and the night equalizer now pass names and numbers as quoted arguments instead of pasting them into a shell command. A file called it's mine.png, or a name with $() in it, is now used exactly as typed and cannot run anything.",
+          "report": {
+            "where": "Wallpaper engine and picker, clipboard pins, display on/off, night equalizer",
+            "wrong": "A wallpaper or clipboard file whose name held a quote, a backtick or $() could break the action, or run a command from the name.",
+            "changed": "Values are passed as separate quoted arguments, so the shell never reads the name as code."
+          }
+        },
+        {
+          "id": "weather-retry",
+          "tag": "fixbug",
+          "title": "Fix weather staying empty after a failed start",
+          "details": "A weather fetch that could not start left the shell without weather until the next reload. It now tries up to three more times, four seconds apart, and stops as soon as weather loads.",
+          "report": {
+            "where": "Weather service (Weather.qml)",
+            "wrong": "A fetch that failed to start left the page empty, with no retry.",
+            "changed": "Up to three one-shot retries, reset when weather loads."
+          }
+        },
+        {
+          "id": "quiet-startup",
+          "tag": "fixbug",
+          "title": "Fix QML warnings at start and reload",
+          "details": "The shell's own small windows now load as named types, and the lock screen's frozen backdrop no longer warns while it loads. Starting or reloading the shell no longer fills the log with QML warnings.",
+          "report": {
+            "where": "Core windows, lock screen backdrop, Control Center and Audio start-up",
+            "wrong": "Start and reload wrote QML warnings, and a few start-up values could be read before they existed.",
+            "changed": "The core windows are registered in core/qmldir, the backdrop source is a sibling item, and the two start-up reads are guarded."
+          }
+        },
+        {
+          "id": "edit-panel-stars",
+          "tag": "fixbug",
+          "title": "Fix the Edit panel star and the wheel over the colours",
+          "details": "The star now lands on the row you picked after coming back from the colour page, and the mouse wheel over colour chips or sliders changes only the colour instead of switching the look in use.",
+          "report": {
+            "where": "Edit panel (LookEditor.qml)",
+            "wrong": "The star could sit above the wrong row after the colour page closed, and the wheel over the colour page changed the selected look.",
+            "changed": "The star waits for the card to settle and measures the real row; the wheel turns looks only on the empty backdrop."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.4.3",
       "date": "2026-12-09",
       "posts": [
