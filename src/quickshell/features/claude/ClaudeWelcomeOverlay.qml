@@ -5,6 +5,8 @@ import Quickshell.Io
 
 // The Claude Panel on screen: a full-screen overlay that only takes the pointer over the card (or the folded dome)
 // and the keyboard only while the open Studio shows, so the rest of the desktop keeps working.
+// It sits on the Top layer: over normal windows, but under Anserin's own panels (the Hub, Control Center and its
+// popups are on the Overlay layer), so moving the pointer to a screen edge still opens them and they stay clickable.
 PanelWindow {
     id: win
     property var targetScreen: null
@@ -23,7 +25,7 @@ PanelWindow {
 
     screen: targetScreen || Quickshell.screens[0]
     WlrLayershell.namespace: "anserin-claude"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: experience.wantsKeyboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { left: true; right: true; top: true; bottom: true }
