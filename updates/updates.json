@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "0.5.1",
+      "date": "2026-12-10",
+      "posts": [
+        {
+          "id": "agents-panel-edge-panels",
+          "tag": "fixbug",
+          "title": "The side panels open while the Agents panel is up",
+          "details": "With the Agents panel open (or folded into the corner), moving the pointer to the left or right screen edge now opens the left panel and the Control Center again, and they stay on top of the Agents card so they can be clicked. The card itself still floats over ordinary windows, but now sits under Anserin's own panels.",
+          "report": {
+            "where": "Agents panel, left panel (Hub and workspace capsule), Control Center",
+            "wrong": "While the Agents panel was open or folded, the side panels could not be called from the screen edges, and a panel opened another way was painted behind the Agents card and swallowed its clicks.",
+            "changed": "The edge strips stay active while the Agents panel is up, and the panel window moved to the layer above normal windows but below the shell's own panels."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.5.0",
       "date": "2026-12-10",
       "posts": [
