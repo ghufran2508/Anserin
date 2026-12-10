@@ -55,7 +55,7 @@ Measured on Arch Linux with Hyprland (`eDP-1`, 60 fps `threaded` render loop):
 
 | State | Usage |
 | --- | --- |
-| **Anserin idle** | **~377 MB PSS** after a fresh start or reload (all Anserin processes)<br />A |
+| **Anserin idle** | **~377 MB PSS** after a fresh start or reload (all Anserin processes)|
 | **Closed panels (60 s idle)** | Unloads hidden panels, clears image/QML caches, and releases hidden GPU resources automatically |
 | **Reload shell** | Clean restart without locking the screen. Measured: ~511 MB after about an hour of use, back to ~330 MB after reload |
 
