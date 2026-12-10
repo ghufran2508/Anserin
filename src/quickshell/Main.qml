@@ -99,7 +99,7 @@ PanelWindow {
     readonly property bool needsPopupInput: lockPicker.active || openModalCount > 0
 
     readonly property bool hostEdgeTriggers: !masterWindow.isVisible && !ScreenEdges.modern && !Config.sessionLocked
-        && !masterWindow.isFullscreenActive && !LauncherController.isVisible && !ClipboardController.isVisible && !ClaudePanel.shown
+        && !masterWindow.isFullscreenActive && !LauncherController.isVisible && !ClipboardController.isVisible
     readonly property bool hostLeftEdge: hostEdgeTriggers && PanelLayout.capsuleScreen === ""
 
     Region {
