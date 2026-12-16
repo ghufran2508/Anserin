@@ -620,7 +620,7 @@ ShellRoot {
                         property rect drawBox: Qt.rect(0, 0, 0, 0)
                         property real scrollRemainder: 0
                         onWheel: wheel => {
-                            // inf desktop: no wheel action for now (view zoom is on hold)
+                            // inf desktop: C++ plugin owns wheel zoom; suppress Scrollable Tiling wheel here
                             if (TerminalAppearance.infiniteActive) {
                                 wheel.accepted = true;
                                 return;

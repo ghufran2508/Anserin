@@ -3,13 +3,36 @@
 return function(options)
     local Layout = dofile(assert(options.layout_file, "Missing layout module path"))
     local api = {enabled = false}
+    local function read_guard(path)
+        if not path then return true, "ok" end
+        local fn = loadfile(path, "t", {})
+        if not fn then return false, "guard_missing" end
+        local ok, data = pcall(fn)
+        if not ok or type(data) ~= "table" then return false, "guard_invalid" end
+        if data.compatible == true and data.maintenance ~= true then
+            return true, tostring(data.reason or "ok")
+        end
+        return false, tostring(data.reason or "hyprland_updated")
+    end
+    local guard_ok, guard_reason = read_guard(options.guard_file)
+    local feature_enabled = options.enabled ~= false
+    local available = guard_ok and feature_enabled
+    api.available = available
+    api.maintenance = not guard_ok
+    api.guard_reason = guard_reason
+    local function infzoom(cmd)
+        if hl.plugin and hl.plugin.anserin and hl.plugin.anserin.infzoom then
+            local ok, res = pcall(hl.plugin.anserin.infzoom, cmd)
+            return ok and res == true
+        end
+        return false
+    end
     -- How the canvas is moved: "anserin" ways are fixed, "custom" ones use keys chosen in Settings
     -- (defaults as in the original repo: hold SUPER + ALT and move the mouse, SUPER + SHIFT / SUPER + CTRL + arrows).
     local PAN_SPEED, STEP, MIN_SIZE, EDGE_MARGIN = 1.6, 90, 100, 10
     local pan_mode = options.pan_mode == "custom" and "custom" or "anserin"
     local move_mode = options.move_mode == "custom" and "custom" or "anserin"
     local resize_mode = options.resize_mode == "custom" and "custom" or "anserin"
-    local cell_scale = math.max(50, math.min(150, tonumber(options.cell_scale) or 100)) / 100
     local MOD_KEYS = {SUPER = {"Super_L", "Super_R"}, CTRL = {"Control_L", "Control_R"}, ALT = {"Alt_L", "Alt_R"}, SHIFT = {"Shift_L", "Shift_R"}}
     local function mod_list(value, fallback)
         local list = {}
@@ -174,27 +197,31 @@ return function(options)
         return {left = monitor.x + (reserved.left or 0), top = monitor.y + (reserved.top or 0),
             right = monitor.x + width - (reserved.right or 0), bottom = monitor.y + height - (reserved.bottom or 0)}
     end
-    -- One cell of the monitor split 2x2 by Hyprland's own tiling (gaps and borders included), so every window on the
-    -- canvas is the same rectangle as a quarter-screen tile.
+    -- Full usable work area of the monitor (outer gaps and borders included), so every window on the
+    -- canvas is full-screen size when zoomed back in to 100%.
     local function cell_size(monitor)
         local area = bounds(monitor)
         local function side(value, key) return type(value) == "table" and (value[key] or 0) or (tonumber(value) or 0) end
-        local inner, outer = hl.get_config("general:gaps_in"), hl.get_config("general:gaps_out")
+        local outer = hl.get_config("general:gaps_out")
         local border = tonumber(hl.get_config("general:border_size")) or 0
-        local w = (area.right - area.left - side(outer, "left") - side(outer, "right") - side(inner, "left") - side(inner, "right")) / 2 - 2 * border
-        local h = (area.bottom - area.top - side(outer, "top") - side(outer, "bottom") - side(inner, "top") - side(inner, "bottom")) / 2 - 2 * border
-        return math.max(1, math.floor(w * cell_scale + .5)), math.max(1, math.floor(h * cell_scale + .5))
+        local w = area.right - area.left - side(outer, "left") - side(outer, "right") - 2 * border
+        local h = area.bottom - area.top - side(outer, "top") - side(outer, "bottom") - 2 * border
+        return math.max(1, math.floor(w + .5)), math.max(1, math.floor(h + .5))
     end
-    local function attach(window, group)
+    local function attach(window, group, keep_size)
         local record = remember(window)
         record.group_monitor, record.group_workspace = group.monitor, group.workspace
-        -- Every window becomes one 2x2 cell, around its own centre (a box drawn with the right button sets its own).
-        record.cw, record.ch = cell_size(window.monitor)
+        -- Existing windows become full usable screen size; newly opened windows keep their own size.
+        if keep_size then
+            record.cw, record.ch = math.max(1, window.size.x), math.max(1, window.size.y)
+        else
+            record.cw, record.ch = cell_size(window.monitor)
+        end
         record.cx = record.x + (record.w - record.cw) / 2 - group.x
         record.cy = record.y + (record.h - record.ch) / 2 - group.y
         save()
         if not window.floating then hl.dispatch(hl.dsp.window.float({window = "address:" .. window.address, action = "toggle"})) end
-        -- Floating can choose a new size; put the original one back.
+        -- Floating can choose a new size; put the intended one back.
         geometry(window, group.x + record.cx, group.y + record.cy, record.cw, record.ch)
     end
     local function animate(group, targets)
@@ -291,14 +318,41 @@ return function(options)
             if not group or (record.group_monitor == group.monitor and record.group_workspace == group.workspace) then originals[id] = nil end
         end
     end
+    if not available then
+        local function noop() end
+        api.toggle = noop
+        api.arrange = noop
+        api.pan = noop
+        api.pan_begin = noop
+        api.pan_alive = noop
+        api.pan_end = noop
+        api.spawn_terminal = noop
+        function api.restore()
+            infzoom("off")
+            if next(groups) or next(originals) then
+                pcall(restore)
+                groups = {}; originals = {}; api.enabled = false; pcall(save)
+            end
+        end
+        local function cleanup_disabled()
+            if not hl.get_active_monitor() then return end
+            if next(groups) or next(originals) then api.restore() end
+        end
+        hl.on("hyprland.start", cleanup_disabled)
+        hl.on("config.reloaded", cleanup_disabled)
+        _G.MoInfiniteDesktop = api
+        return api
+    end
     -- Toggles the mode on one workspace of a monitor; turning it on needs at least one window there.
     local function toggle_workspace(monitor, workspace)
         local key = group_key(monitor.id, workspace.id)
         local group = groups[key]
         if group then
+            infzoom("off")
             restore(group); groups[key] = nil
             if _G.AnserinScrollable and AnserinScrollable.resume then AnserinScrollable.resume(workspace) end
         else
+            infzoom("unfullscreen")
             group = {monitor = monitor.id, workspace = workspace.id, x = 0, y = 0}
             local current = windows(group)
             if #current == 0 then return end
@@ -321,6 +375,7 @@ return function(options)
             for _, window in ipairs(current) do remember(window) end
             for _, window in ipairs(current) do attach(window, group) end
             arrange(group)
+            infzoom("enter")
         end
         api.enabled = current_group() ~= nil
         save()
@@ -342,6 +397,7 @@ return function(options)
     end
     function api.arrange() local group = current_group(); if group then arrange(group) end end
     function api.restore()
+        infzoom("off")
         restore(); groups = {}; originals = {}; api.enabled = false; save()
     end
     function api.pan(dx, dy, screen)
@@ -447,11 +503,14 @@ return function(options)
     -- A box drawn with the right mouse button on the empty desktop opens a terminal of that size and place (global
     -- layout coordinates). The shell runs the command; the window is matched by its class when it opens.
     local SPAWN_CLASS = "anserin-infterm"
+    if hl.window_rule then
+        hl.window_rule({name = "anserin-infterm-float", match = {class = "^(" .. SPAWN_CLASS .. ")$"}, float = true, suppress_event = "maximize"})
+    end
     local spawn
     function api.spawn_terminal(x, y, w, h, command)
         for _, v in ipairs({x, y, w, h}) do assert(type(v) == "number" and math.abs(v) < math.huge, "Invalid terminal box") end
         assert(type(command) == "string" and command ~= "", "Missing terminal command")
-        if not current_group() or w < 120 or h < 80 then return end
+        if not current_group() or w < 24 or h < 24 then return end
         spawn = {x = x, y = y, w = w, h = h, frames = 0}
         hl.dispatch(hl.dsp.exec_cmd(command))
         if timer then timer:set_timeout(16) end
@@ -459,8 +518,12 @@ return function(options)
     local function place_spawned(window, group)
         local r, box = originals[window.stable_id], spawn
         spawn = nil
+        r.group_monitor, r.group_workspace = group.monitor, group.workspace
         r.cx, r.cy, r.cw, r.ch = box.x - group.x, box.y - group.y, box.w, box.h
-        save(); geometry(window, box.x, box.y, box.w, box.h)
+        save()
+        if window.fullscreen ~= 0 then infzoom("unfullscreen") end
+        if not window.floating then hl.dispatch(hl.dsp.window.float({window = "address:" .. window.address, action = "toggle"})) end
+        geometry(window, box.x, box.y, box.w, box.h)
     end
     local function center(window)
         local group = current_group()
@@ -625,8 +688,12 @@ return function(options)
         motion = nil
         sync_positions(group)
         local r = remember(window); r.new = true
-        attach(window, group)
-        if spawn and window.class == SPAWN_CLASS then place_spawned(window, group) else place_new(window, group) end
+        if spawn and window.class == SPAWN_CLASS then
+            place_spawned(window, group)
+        else
+            attach(window, group, true)
+            place_new(window, group)
+        end
     end
     local function adopt_arrivals()
         for id, frames in pairs(arriving) do
@@ -640,6 +707,7 @@ return function(options)
     hl.on("window.open", function(window)
         if not window or not window.monitor or not window.workspace or type(window.workspace.id) ~= "number" or window.workspace.id <= 0
             or not groups[group_key(window.monitor.id, window.workspace.id)] then return end
+        if window.fullscreen == 1 then infzoom("unfullscreen") end
         if eligible(window) then adopt(window)
         else
             -- a paused tiling layout (Scrollable) never sizes it: floating gives it one, then it joins the canvas
@@ -668,7 +736,10 @@ return function(options)
                 changed = true
             end
         end
-        if changed then api.enabled = current_group() ~= nil; save() end
+        if changed then
+            if not current_group() then infzoom("off") end
+            api.enabled = current_group() ~= nil; save()
+        end
     end
     local function tick()
         local super = super_down()
@@ -678,13 +749,14 @@ return function(options)
         local keyed_pan = pan_mode == "custom" and active
         timer:set_timeout((super or tap or motion or grab or spawn or next(arriving) or (dragging.idle or 99) < 20 or next(pending)) and 16
             or (keyed_pan and 33 or 100))
-        border_resize(active)
+        local zoom_cam = active and infzoom("is_zoom_mode")
+        border_resize(active and not zoom_cam)
         if keyed_pan and not grab and mods_down(pan_keys) then start_grab(group, true) end
         if api.enabled ~= active then api.enabled = active; save() end
         if spawn then spawn.frames = spawn.frames + 1; if spawn.frames > 600 then spawn = nil end end
         if next(arriving) then adopt_arrivals() end
         if grab then follow_grab(); group = current_group() end
-        if group and not grab then edge_push(group, super) end
+        if group and not grab and not zoom_cam then edge_push(group, super) end
         if group and sync_positions(group) then motion = nil end
         for key in pairs(pending) do
             local live = {}
