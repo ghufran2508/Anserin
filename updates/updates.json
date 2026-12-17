@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "0.5.3",
+      "date": "2026-12-17",
+      "posts": [
+        {
+          "id": "optional-panel-wallpaper-keybinds",
+          "tag": "feature",
+          "title": "Optional shortcuts for Wallpaper, Left panel and Right panel",
+          "details": "Control -> Keybind now lists three extra Anserin shortcuts: Wallpaper (the full-screen wallpaper picker), Left panel and Right panel (Overview). All three start unbound so nothing is added to your Hyprland binds until you pick keys yourself, and resetting clears them back to None. Panels opened by a shortcut stay open without auto-hiding until you press Esc or press the shortcut again, and the panel window now takes exclusive keyboard focus while open so Esc works at once without clicking.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "no extra",
+            "disk": "+2 KB"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.5.2",
       "date": "2026-12-17",
       "posts": [
