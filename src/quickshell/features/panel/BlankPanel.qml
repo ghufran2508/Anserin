@@ -385,6 +385,7 @@ Item {
 
     // a night look is smaller than the window it lives in: only the part it fills counts
     readonly property bool pointerIn: night ? slotHover.hovered || Boolean(look.item && look.item.hovered) : panelHover.hovered
+    readonly property bool pinnedByKey: typeof masterWindow !== "undefined" && Boolean(masterWindow.pinnedByKey)
     onPointerInChanged: if (pointerIn) hoverSeen = true
     HoverHandler {
         id: panelHover
@@ -393,8 +394,8 @@ Item {
         id: autoHideTimer
         // a little longer while the pointer has not reached the panel yet (it is still on the screen edge)
         interval: root.hoverSeen ? root.autoHideDelay : root.autoHideDelay + 2500
-        // not while typing in the Launcher page's search field
-        running: root.visible && root.autoHideEnabled && !root.pointerIn && !closeSequence.running && !root.popupOpen && !PanelLayout.bubbleFull
+        // not while opened by keybind or typing in a field
+        running: root.visible && root.autoHideEnabled && !root.pinnedByKey && !root.pointerIn && !closeSequence.running && !root.popupOpen && !PanelLayout.bubbleFull
                  && !root.fileTyping
                  && !root.pageTyping
                  && !(root.page === root.launcherPageIndex && root.launcherTyping)
