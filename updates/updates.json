@@ -1,6 +1,23 @@
 {
   "versions": [
     {
+      "version": "0.5.4",
+      "date": "2026-12-18",
+      "posts": [
+        {
+          "id": "responsive-edge-panels",
+          "tag": "fixbug",
+          "title": "Fix left and right panels overflowing small or scaled screens",
+          "details": "Both edge panels now fit inside the monitor's logical resolution on smaller displays or higher Hyprland monitor scales (such as 1080p at 1.5x or 1366x768). Previously, the right panel's fixed 824 px height could push the Overview / Control bar and the Edit panel pencil button above the top of the screen while taking nearly half its width. Screens at 1600x900 and larger keep their exact original panel sizes, and embedded pages inside the left panel now scale cleanly to fit narrower widths.",
+          "report": {
+            "where": "Right panel (Control Center), left panel (Hub) and its embedded Music, Timer, Calculator, Network and Weather pages",
+            "wrong": "WindowRegistry.js used fixed 540x824 and 717x693 sizes without clamping to the monitor's logical bounds or preventing negative y offsets, clipping the top header and Edit panel pencil icon off-screen on displays shorter than 824 px.",
+            "changed": "Clamped both edge panels to fit within the screen's logical width and height with safe margins and non-negative coordinates, made HubDefaultView body height adapt to shorter windows, and bound embedded page size factors to the available panel space."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.5.3",
       "date": "2026-12-17",
       "posts": [
