@@ -1,6 +1,34 @@
 {
   "versions": [
     {
+      "version": "0.5.2",
+      "date": "2026-12-17",
+      "posts": [
+        {
+          "id": "kb-wait-orphan-fix",
+          "tag": "fixbug",
+          "title": "Stop orphaned keyboard watcher processes from piling up",
+          "details": "Locking the screen or closing lock screen previews could leave hundreds of background kb_wait.sh, socat and grep processes running after their parent exited. On Hyprland, keyboard layout faces now listen directly to Hyprland events without spawning an external watcher, unused lock screen polling loops were removed, and the fallback watcher runs as a single process that cleans up its children even on force-kill. Sway workspace and focus watchers were tightened the same way.",
+          "report": {
+            "where": "Lock screen (Lock.qml), keyboard layout faces (KbFace, SideKbFace), kb_wait.sh and Sway/focus watchers",
+            "wrong": "An unused lock screen poller ping-ponged kb_wait.sh every ~50 ms while locked, and QProcess teardown (SIGKILL) orphaned the bash subshell together with socat and grep under PPID 1.",
+            "changed": "Removed the unused Lock.qml watcher loop, switched Hyprland layout updates to Hyprland.onRawEvent, rewrote kb_wait.sh as a single exec'd Python process with PR_SET_PDEATHSIG, disabled watchers in lock previews, and hardened Sway/focus/sound watchers."
+          }
+        },
+        {
+          "id": "inf-desktop-gpu-zoom",
+          "tag": "feature",
+          "title": "Native GPU zoom and ABI guard for Infinite Desktop",
+          "details": "Infinite Desktop now uses a native Hyprland C++ plugin for smooth GPU camera zoom and pan while keeping windows crisp at full work-area size and wallpaper still. Right-click opens Quick Action and right-click drag spawns a normal Kitty terminal at the drawn size. An ABI guard checks the installed Hyprland version at startup, config reload and package update, automatically pausing the plugin and switching the settings card to maintenance mode if Hyprland updates past the tested ABI.",
+          "resources": {
+            "ram": "about 0.2 MB inside Hyprland (168 KB RSS measured)",
+            "cpu": "0 at rest; active only while zooming or panning",
+            "disk": "+84 KB source (+291 KB built plugin)"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.5.1",
       "date": "2026-12-10",
       "posts": [
