@@ -36,13 +36,18 @@ Item {
     // in place (not slid away) while waiting to slide out from the capsule, so it is drawn where it will show
     transform: Translate { x: root.awaitingUnfold ? 0 : -panel.width * (1 - root.introContent) }
 
+    // Shrink body height cleanly if the panel window is clamped shorter on small/scaled screens;
+    // unchanged (613 px) on 1600x900 and larger.
+    readonly property real joinRoom: ScreenEdges.modern ? Math.min(root.s(40), Math.max(0, (panel.height - root.s(460)) / 2)) : 0
+    readonly property real bodyH: Math.min(root.s(613), Math.max(root.s(360), panel.height - joinRoom * 2))
+
     // Flat on the screen edge and rounded on the inside; the concave joins sit just above and below it.
     EdgeBackground {
         id: body
         y: (parent.height - height) / 2
         x: 0
         width: parent.width
-        height: root.s(613)
+        height: panel.bodyH
         edge: "left"
         color: ScreenEdges.modern ? ThemeBackend.base : Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.97)
         cornerRadius: ScreenEdges.modern ? ScreenEdges.rounding : Math.min(ThemeBackend.borderRadius, root.s(28))
@@ -54,9 +59,9 @@ Item {
         objectName: "blank-panel-chrome"
         // the wider left strip, where the panel meets the screen frame, is kept free for a workspace module
         x: root.s(64)
-        y: (parent.height - root.s(613)) / 2 + root.s(12)
+        y: (parent.height - panel.bodyH) / 2 + root.s(12)
         width: parent.width - x - root.s(12)
-        height: root.s(613) - root.s(24)
+        height: panel.bodyH - root.s(24)
         opacity: root.contentShown
         readonly property real topH: root.s(52)
         readonly property real sideW: root.s(64)
@@ -357,7 +362,7 @@ Item {
         crumbListModel: root.crumbs
         x: folderButton.x + folderButton.width + root.s(10)
         y: chrome.y
-        width: cornerHub.x - root.s(10) - x
+        width: Math.max(0, cornerHub.x - root.s(10) - x)
         height: chrome.topH
     }
 

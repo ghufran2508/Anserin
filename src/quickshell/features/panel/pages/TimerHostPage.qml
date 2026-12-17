@@ -16,7 +16,9 @@ Item {
 
     Loader {
         active: !host.horizon
-        readonly property real factor: 1.3
+        readonly property real factor: (host.width > 0 && host.height > 0)
+            ? Math.max(0.55, Math.min(1.3, host.width / Math.max(1, host.s(380)), host.height / Math.max(1, host.s(330))))
+            : 1.3
         property var scaleFunc: v => host.s(v) * factor
         property string activeEdge: "left"
         property bool isCurrentTarget: host.active

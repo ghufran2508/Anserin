@@ -31,12 +31,14 @@ Item {
         active: host.style === "smart"
         width: 565
         height: 525
-        scale: host.width / 565
+        scale: (host.width > 0 && host.height > 0) ? Math.min(host.width / 565, host.height / 525) : 1.0
+        x: (host.width - width * scale) / 2
+        y: (host.height - height * scale) / 2
         transformOrigin: Item.TopLeft
         sourceComponent: SmartWeather.SmartWeatherPage {
             running: host.active
             liveTime: true
-            cornerRadius: Math.min(ThemeBackend.borderRadius, 20) / Math.max(0.01, host.width / 565)
+            cornerRadius: Math.min(ThemeBackend.borderRadius, 20) / Math.max(0.01, (host.width > 0 && host.height > 0) ? Math.min(host.width / 565, host.height / 525) : 1.0)
             showArc: Config.getSetting("panel.smartWeather.arc", true) !== false
         }
     }
