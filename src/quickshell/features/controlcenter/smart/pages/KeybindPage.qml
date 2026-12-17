@@ -62,7 +62,7 @@ Column {
         function onSaved(label, keys) {
             if (!page.app) return;
             page.app.sfx.playLock();
-            page.app.showToast(keys !== "" ? label + ": " + keys : label + ": back to its keys");
+            page.app.showToast(keys !== "" ? label + ": " + keys : label + ": cleared");
         }
     }
 

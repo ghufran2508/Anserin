@@ -79,9 +79,10 @@ PanelWindow {
 
     WlrLayershell.namespace: "qs-master"
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: !masterWindow.isVisible ? WlrKeyboardFocus.None
+        : (masterWindow.openModalCount > 0 ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
 
     exclusionMode: ExclusionMode.Ignore
-    focusable: masterWindow.isVisible
 
     implicitWidth: masterWindow.screen ? masterWindow.screen.width : 0
     implicitHeight: masterWindow.screen ? masterWindow.screen.height : 0
@@ -96,6 +97,7 @@ PanelWindow {
     readonly property Item popupOverlay: contentItem ? contentItem.Overlay.overlay : null
     property int openModalCount: 0
     property bool shortcutListening: false
+    property bool pinnedByKey: false
     readonly property bool needsPopupInput: lockPicker.active || openModalCount > 0
 
     readonly property bool hostEdgeTriggers: !masterWindow.isVisible && !ScreenEdges.modern && !Config.sessionLocked
@@ -647,7 +649,8 @@ PanelWindow {
     // a window that can be asked for: a layout of its own, or Settings ("guide"), shown in Control Center > Control
     function opens(name) { return name === "guide" || !!getLayout(name); }
 
-    function switchWidget(newWidget, arg) {
+    function switchWidget(newWidget, arg, pinOpen) {
+        const shouldPin = Boolean(pinOpen);
         // There is no Bar, so no popups of its own: Network and Music open as pages of the left panel.
         const panelPage = ({ network: "network", music: "music" })[newWidget];
         if (panelPage) {
@@ -669,6 +672,7 @@ PanelWindow {
             }
         }
         if (newWidget === "hidden" && masterWindow.isClosing) return;
+        masterWindow.pinnedByKey = (newWidget !== "hidden") && shouldPin;
         if (newWidget !== "hidden") {
             purgeStartTimer.stop();
             purgeTrimTimer.stop();

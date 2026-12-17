@@ -179,7 +179,7 @@ Item {
     }
     readonly property bool shortcutListening: root.visible && Boolean(look.item && look.item.shortcutListening)
     onShortcutListeningChanged: if (typeof masterWindow !== "undefined" && masterWindow && masterWindow.shortcutListening !== undefined) masterWindow.shortcutListening = shortcutListening
-    readonly property bool holdOpen: isDraggingVol || isDraggingBri || isDraggingMic || Wallpaper.lockPickInline || StageDockManager.liveWarningPending || waitForPointer || shortcutListening || (typeof masterWindow !== "undefined" && masterWindow.openModalCount > 0)
+    readonly property bool holdOpen: isDraggingVol || isDraggingBri || isDraggingMic || Wallpaper.lockPickInline || StageDockManager.liveWarningPending || waitForPointer || shortcutListening || (typeof masterWindow !== "undefined" && (masterWindow.openModalCount > 0 || Boolean(masterWindow.pinnedByKey)))
 
     function popupOpen() {
         const ov = Overlay.overlay;
