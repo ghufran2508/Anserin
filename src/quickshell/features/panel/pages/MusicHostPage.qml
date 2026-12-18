@@ -9,6 +9,7 @@ Item {
     id: host
     property var panel: null
     property bool active: false
+    property bool frameless: false
 
     function s(v) { return panel ? panel.s(v) : Scaler.s(v); }
 
@@ -25,6 +26,7 @@ Item {
             height: host.s(565) * factor
             sizeFactor: factor
             playIntro: false
+            frameless: host.frameless
             visible: host.active
         }
     }

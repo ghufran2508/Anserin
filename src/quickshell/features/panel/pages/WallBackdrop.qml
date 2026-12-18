@@ -8,8 +8,9 @@ import "../../../"
 ClippingRectangle {
     id: frame
     property string screenName: ""
-    radius: ThemeBackend.clampedBorderRadius
-    color: ThemeBackend.surface0
+    property bool frameless: false
+    radius: frameless ? 0 : ThemeBackend.clampedBorderRadius
+    color: frameless ? "transparent" : ThemeBackend.surface0
 
     property string path: ""
     function refresh() {
@@ -39,7 +40,7 @@ ClippingRectangle {
     MultiEffect {
         anchors.fill: wp
         source: wp
-        visible: frame.visible && wp.status === Image.Ready
+        visible: !frame.frameless && frame.visible && wp.status === Image.Ready
         blurEnabled: true
         blur: 0.6
         blurMax: 32
@@ -49,6 +50,7 @@ ClippingRectangle {
     }
     Rectangle {
         anchors.fill: parent
+        visible: !frame.frameless
         gradient: Gradient {
             GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.base, 0.15) }
             GradientStop { position: 0.55; color: Qt.alpha(ThemeBackend.base, 0.45) }

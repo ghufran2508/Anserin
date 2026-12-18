@@ -9,6 +9,7 @@ Item {
     id: host
     property var panel: null
     property bool active: false
+    property bool frameless: false
 
     readonly property string style: PanelLayout.style("weather")
     readonly property bool usual: style === "classic" || style === "dashboard"
@@ -38,7 +39,8 @@ Item {
         sourceComponent: SmartWeather.SmartWeatherPage {
             running: host.active
             liveTime: true
-            cornerRadius: Math.min(ThemeBackend.borderRadius, 20) / Math.max(0.01, (host.width > 0 && host.height > 0) ? Math.min(host.width / 565, host.height / 525) : 1.0)
+            cornerRadius: host.frameless ? 0 : Math.min(ThemeBackend.borderRadius, 20) / Math.max(0.01, (host.width > 0 && host.height > 0) ? Math.min(host.width / 565, host.height / 525) : 1.0)
+            frameless: host.frameless
             showArc: Config.getSetting("panel.smartWeather.arc", true) !== false
         }
     }
@@ -50,6 +52,7 @@ Item {
         visible: active
         sourceComponent: SmartWeather.MinimalWeatherPage {
             running: host.active
+            frameless: host.frameless
             cornerRadius: Math.min(ThemeBackend.clampedBorderRadius, 22)
             onTypingChanged: if (host.panel) host.panel.pageTyping = typing
             Component.onDestruction: if (host.panel) host.panel.pageTyping = false

@@ -8,6 +8,7 @@ Item {
     id: host
     property var panel: null
     property bool active: false
+    property bool frameless: false
 
     function s(v) { return panel ? panel.s(v) : Scaler.s(v); }
 
@@ -27,6 +28,7 @@ Item {
         height: host.s(330) * factor
         asynchronous: true
         source: Qt.resolvedUrl("../../quickactions/actions/Timer.qml")
+        onLoaded: if (item && "frameless" in item) item.frameless = Qt.binding(() => host.frameless)
     }
     Loader {
         anchors.fill: parent
