@@ -53,6 +53,8 @@ hl.on("config.reloaded", sync_inf_zoom_plugin)
 load_if_present(home .. "/.config/anserin/hyprland/keybinds.lua")
 -- Your own binds moved to other keys in Control -> Keybind (src/scripts/user-keybinds.py); your hyprland.lua is unchanged.
 load_if_present(home .. "/.config/anserin/hyprland/user-keybinds.lua")
+-- Monitor scale overrides chosen in Control -> Display -> General; your hyprland.lua is unchanged.
+load_if_present(home .. "/.config/anserin/hyprland/monitors.lua")
 
 -- Your close-window keys close the Claude Code panel instead while the pointer is over it (it floats over the windows,
 -- so it is closed like a program of its own). The keys come from your own hl.dsp.window.close() binds, written to
