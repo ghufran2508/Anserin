@@ -4,7 +4,7 @@
   user-keybinds.py list                          JSON for the page
   user-keybinds.py set-user <id> <keys>          move one of the user's own binds (id = its original keys)
   user-keybinds.py reset-user <id>               put it back on its original keys
-  user-keybinds.py set-anserin <id> <keys>       Anserin's own shortcut (clipboard, control, lock, screenshot, wallpaper, left-panel, right-panel)
+  user-keybinds.py set-anserin <id> <keys>       Anserin's own shortcut (clipboard, control, lock, screenshot, wallpaper, left-panel, right-panel, ai-panel)
   user-keybinds.py reset-anserin <id>
 
 The user's binds are read from their Hyprland Lua config by hypr-binds-read.lua (it records every hl.bind without
@@ -42,6 +42,7 @@ ANSERIN_LABELS = {
     'wallpaper': 'Wallpaper',
     'left-panel': 'Left panel',
     'right-panel': 'Right panel',
+    'ai-panel': 'AI panel',
 }
 ANSERIN_IDS = set(ANSERIN_LABELS)
 GROUPS = ['apps', 'windows', 'workspaces', 'media', 'other']
@@ -281,12 +282,21 @@ def anserin_items(choices):
     except (OSError, ValueError):
         state = []
     items = []
+    seen = set()
     for item in state:
-        if item.get('id') not in ANSERIN_IDS:
+        aid = item.get('id')
+        if aid not in ANSERIN_IDS:
             continue
-        items.append({'id': item['id'], 'label': item.get('label', item['id']), 'icon': item.get('icon', '󰌌'),
+        seen.add(aid)
+        items.append({'id': aid, 'label': item.get('label', aid), 'icon': item.get('icon', '󰌌'),
                       'keys': item.get('keys', ''), 'wanted': item.get('wanted', ''),
-                      'changed': item['id'] in choices['anserin']})
+                      'changed': aid in choices['anserin']})
+    for aid, label in ANSERIN_LABELS.items():
+        if aid in seen:
+            continue
+        picked = choices['anserin'].get(aid, '')
+        items.append({'id': aid, 'label': label, 'icon': '󰚩' if aid == 'ai-panel' else '󰌌',
+                      'keys': picked, 'wanted': picked, 'changed': aid in choices['anserin']})
     return items
 
 

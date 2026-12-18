@@ -32,6 +32,7 @@ SHORTCUTS = [
     ('wallpaper', 'Wallpaper', '󰸉', '', '', ['msg', 'toggle', 'wallpaper']),
     ('left-panel', 'Left panel', '󰘢', '', '', ['msg', 'toggle', 'blankpanel']),
     ('right-panel', 'Right panel', '󰘣', '', '', ['msg', 'toggle', 'controlcenter']),
+    ('ai-panel', 'AI panel', '󰚩', '', '', ['ipc', 'call', 'claude', 'toggle']),
 ]
 
 
