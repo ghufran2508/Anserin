@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
+import Quickshell
+import Quickshell.Hyprland
 import "../../"
 import "../bar"
 import "."
@@ -32,9 +34,20 @@ Item {
     // While the panel slides in/out, snap the rail directly instead of running CPU Canvas repaints mid-slide.
     onActiveRailTargetYChanged: if (!root.visible || root.introContent < 0.99) railY.snap(panel.activeRailTargetY)
 
-    opacity: root.introContent
-    // in place (not slid away) while waiting to slide out from the capsule, so it is drawn where it will show
-    transform: Translate { x: root.awaitingUnfold ? 0 : -panel.width * (1 - root.introContent) }
+    readonly property real dots: { const w = QsWindow.window, m = w && w.screen ? Hyprland.monitorFor(w.screen) : null; return m && m.scale > 0 ? m.scale : 1; }
+    visible: root.introContent > 0.001
+    // in place (almost invisible) while waiting for the capsule handoff, then opens with Horizon's star iris
+    opacity: root.awaitingUnfold ? 0.002 : 1
+    layer.enabled: !root.awaitingUnfold && root.introContent > 0.001 && root.introContent < 0.999
+    layer.smooth: true
+    layer.textureSize: Qt.size(Math.max(1, Math.round(width * panel.dots)), Math.max(1, Math.round(height * panel.dots)))
+    layer.effect: ShaderEffect {
+        property variant source
+        property vector2d size: Qt.vector2d(width, height)
+        property color accent: ThemeBackend.mauve
+        property real open: root.introContent
+        fragmentShader: "file://" + Caching.anserinDir + "/assets/shaders/night/iris.frag.qsb"
+    }
 
     // Shrink body height cleanly if the panel window is clamped shorter on small/scaled screens;
     // unchanged (613 px) on 1600x900 and larger.

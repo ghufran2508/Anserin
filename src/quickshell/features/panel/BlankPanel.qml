@@ -357,7 +357,7 @@ Item {
     }
 
     NumberAnimation {
-        id: intro; target: root; property: "introContent"; to: 1; duration: root.night ? Night.opening(root.worn) : 320; easing.type: root.night ? Easing.OutQuart : Easing.OutCubic
+        id: intro; target: root; property: "introContent"; to: 1; duration: root.night ? Night.opening(root.worn) : Night.opening("horizon"); easing.type: Easing.OutQuart
         onFinished: if (root.fromCapsule) PanelLayout.hideCapsule()
     }
     // the capsule has unfolded into this shape: show the panel over it as it is, take the workspaces, fade the
@@ -373,7 +373,7 @@ Item {
     Timer { id: unfoldSafety; interval: 45; onTriggered: root.reveal() }
     SequentialAnimation {
         id: closeSequence
-        NumberAnimation { target: root; property: "introContent"; to: 0; duration: root.night ? 340 : 260; easing.type: root.night ? Easing.OutQuad : Easing.InCubic }
+        NumberAnimation { target: root; property: "introContent"; to: 0; duration: 340; easing.type: Easing.OutQuad }
         ScriptAction {
             script: {
                 const done = root.exitCallback;
@@ -436,7 +436,6 @@ Item {
         width: root.s(40)
         height: PanelLayout.strip ? PanelLayout.strip.height : 0
         opacity: root.fromCapsule ? 1 : root.introContent
-        transform: Translate { x: root.fromCapsule || root.night ? 0 : -root.width * (1 - root.introContent) }
         HoverHandler { id: slotHover }
     }
 

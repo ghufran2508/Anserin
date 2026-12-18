@@ -8,6 +8,7 @@ Item {
     id: host
     property var panel: null
     property bool active: false
+    property bool frameless: false
 
     function s(v) { return panel ? panel.s(v) : Scaler.s(v); }
     readonly property string style: PanelLayout.style("network")
@@ -26,6 +27,7 @@ Item {
             item.width = Qt.binding(() => host.s(720) * classicFactor);
             item.height = Qt.binding(() => host.s(600) * classicFactor);
             item.sizeFactor = Qt.binding(() => classicFactor);
+            item.frameless = Qt.binding(() => host.frameless);
             item.visible = true;
         }
     }
@@ -46,6 +48,7 @@ Item {
         onLoaded: {
             if (!item) return;
             item.style = Qt.binding(() => host.style);
+            item.frameless = Qt.binding(() => host.frameless);
             item.shown = Qt.binding(() => host.active);
         }
     }

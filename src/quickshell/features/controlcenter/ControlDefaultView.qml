@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
 import "../../"
 import "../../ui"
 import "../bar"
@@ -17,8 +19,18 @@ Item {
     readonly property real radius: ScreenEdges.modern ? ScreenEdges.rounding : Math.min(ThemeBackend.borderRadius, view.ctrl.s(28))
     // room above and below the body for the concave joins into the screen frame
     readonly property real joinRoom: ScreenEdges.modern ? radius : 0
-    opacity: view.ctrl.introContent
-    transform: Translate { x: view.ctrl.slideDistance * (1.0 - view.ctrl.introContent) }
+    readonly property real dots: { const w = QsWindow.window, m = w && w.screen ? Hyprland.monitorFor(w.screen) : null; return m && m.scale > 0 ? m.scale : 1; }
+    visible: view.ctrl.introStar > 0.001
+    layer.enabled: view.ctrl.introStar > 0.001 && view.ctrl.introStar < 0.999
+    layer.smooth: true
+    layer.textureSize: Qt.size(Math.max(1, Math.round(width * view.dots)), Math.max(1, Math.round(height * view.dots)))
+    layer.effect: ShaderEffect {
+        property variant source
+        property vector2d size: Qt.vector2d(width, height)
+        property color accent: ThemeBackend.mauve
+        property real open: view.ctrl.introStar
+        fragmentShader: "file://" + Caching.anserinDir + "/assets/shaders/night/iris.frag.qsb"
+    }
 
     // Same surface the Edge bar uses: flat on the screen edge, rounded on the inside,
     // with concave joins where it meets the frame.
