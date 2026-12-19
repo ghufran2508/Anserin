@@ -1,6 +1,67 @@
 {
   "versions": [
     {
+      "version": "0.5.5",
+      "date": "2026-12-19",
+      "posts": [
+        {
+          "id": "short-break-from-new-features",
+          "tag": "special",
+          "title": "Taking a short 1-2 week break from new features",
+          "details": "Going through a heartbreak right now, so I'm taking a short 1-2 week break from working on new features.\n\nI'll still be around to fix bugs — if you run into any issues, please open a report on GitHub Issues and I'll take care of it. Thank you for understanding and for using Anserin."
+        },
+        {
+          "id": "ai-panel-keybind-and-skip-intro",
+          "tag": "feature",
+          "title": "AI Panel shortcut and Skip opening animation",
+          "image": "docs/updates/0.5.5-ai-panel-settings.jpg",
+          "images": [
+            { "label": "AI Panel Settings", "src": "docs/updates/0.5.5-ai-panel-settings.jpg" },
+            { "label": "Control Center Keybind", "src": "docs/updates/0.5.5-keybind-control-center.jpg" }
+          ],
+          "details": "You can now assign a global Hyprland shortcut to toggle the AI Panel and optionally skip its opening animation on launch.\n\nWhere to find it — inside AI Panel: open the left Activity Bar and click the gear icon (Settings) to toggle Skip opening animation under PANEL SETTINGS and record or clear Toggle AI Panel under KEYBIND.\n\nWhere to find it — inside Control Center: open Control -> Keybind under the ANSERIN section, where AI panel sits alongside Wallpaper, Left panel and Right panel with automatic conflict checking.\n\nThe shortcut starts unbound until you set one yourself, and Skip opening animation only skips the initial launch intro while keeping fold/unfold and agent switching animations intact.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "no extra",
+            "disk": "+14 KB"
+          }
+        },
+        {
+          "id": "adjustable-display-ui-scale",
+          "tag": "feature",
+          "title": "Adjustable monitor UI Scale in Display settings",
+          "details": "Control Center -> Control -> Display -> General now lets you adjust each monitor's UI Scale with a slider instead of a read-only readout.\n\nThe slider spans 0.5x to 3.0x and snaps only to crisp scales that divide your monitor's resolution cleanly, showing the resulting logical resolution live (for example, 1.2x · 1600x900). Changes apply when you release the slider (or via Shift + Scroll with a 1-second debounce so normal scrolling never alters scale by accident), preserve multi-monitor positions, and persist across Hyprland reloads and reboots via ~/.config/anserin/hyprland/monitors.lua.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "no extra",
+            "disk": "+6 KB"
+          }
+        },
+        {
+          "id": "horizon-frameless-module-styles",
+          "tag": "improved",
+          "title": "Non-Horizon module styles blend seamlessly inside Horizon",
+          "details": "Before: picking a non-Horizon style (Default, Smart, Minimal or Gargantua) for User, System, Music, Weather, Network or Timer while using the Horizon panel look drew an outer card frame and solid background box over the starry sky.\n\nNow: non-Horizon module styles render frameless inside Horizon so they sit directly on the starry sky at the exact same 565x525 size, while Default look and Panel Editor keep their normal card frames.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "no extra",
+            "disk": "+4 KB"
+          }
+        },
+        {
+          "id": "default-panel-iris-animation",
+          "tag": "improved",
+          "title": "Default edge panels use the Horizon star iris animation",
+          "details": "Before: the left and right Default edge panels opened and closed with a plain slide/fade transition.\n\nNow: both Default edge panels open and close with the Horizon star iris shader tinted with your Matugen accent colour (700 ms open, 340 ms close). The shader layer only runs during the transition and turns off completely at rest.",
+          "resources": {
+            "ram": "no extra",
+            "cpu": "brief GPU shader during open/close only",
+            "disk": "no extra (-0.3 KB)"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.5.4",
       "date": "2026-12-18",
       "posts": [
